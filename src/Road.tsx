@@ -10,10 +10,11 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { seasonReward, itemName, milestoneOptionsV22, trainerOptions, type Option, type SeasonReward } from '../core/economy.ts'
 import { nameOf, type Game } from '../core/fold.ts'
-import { GEMS, MAX_LEVEL, MILESTONE_EVERY, POWER_LEVEL, POWER_PARTNER_X, POWER_TRAINER, TRAINER_HEARTS, evolveAt, graduateAt, xpForLevel } from '../core/rules.ts'
+import { GEMS, HEART_CAP, MAX_LEVEL, MILESTONE_EVERY, POWER_LEVEL, POWER_PARTNER_X, POWER_TRAINER, TRAINER_HEARTS, evolveAt, graduateAt, xpForLevel } from '../core/rules.ts'
 import { SPECIES } from '../core/species.ts'
 import { Win } from './App.tsx'
 import { PERKS22 } from './Champion.tsx'
+import { heartsOf } from './Feed.tsx'
 import { Coin, Gem, ItemIcon } from './Item.tsx'
 import { KMedal } from './Kit.tsx'
 import { still } from './lib/art.ts'
@@ -181,9 +182,11 @@ function TrainerRoad({ game }: { game: Game }) {
   const had = PERKS22.filter((p) => hearts >= p.at)
   const from = Math.max(0, level * TRAINER_HEARTS, ...had.map((p) => p.at))
   const power = Math.round(POWER_TRAINER * 100)
+  const bestFriends = [game.partner, ...game.queue, ...game.graduates].filter((m) => heartsOf(m) >= HEART_CAP).length
   return (
     <section className="sec">
-      <p className="muted">Trainer level {level} · {hearts.toLocaleString('en-IN')} ♥ across all your Pokemon. Every {TRAINER_HEARTS} is a level, with no last one.</p>
+      <p className="muted">Trainer level {level} · {hearts.toLocaleString('en-IN')} ♥ across all your Pokemon. Every {TRAINER_HEARTS} is a level, with no last one. Perks you earn lie in your Bag as keepsakes.</p>
+      <p className="muted">A Pokemon at {HEART_CAP} hearts is a Best Friend: it can hold a Mega Stone.{bestFriends > 0 ? ` You have ${bestFriends}.` : ''}</p>
       <div className="k-road">
         {(level > 0 || had.length > 0) && (
           <div className="k-step done collected" data-n="✓">

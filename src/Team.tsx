@@ -275,7 +275,7 @@ function dropsFor(game: Game, uid: string): Drag['can'] {
 const HINT_KEY = 'pokedex.teamhint.v1'
 const hinted = (): boolean => { try { return localStorage.getItem(HINT_KEY) === '1' } catch { return false } }
 
-/** `under`: what goes under the six places (the Feed button, the partner's state). `between`: what goes between the party and the lab (the signatures, the trainer's perks), so a long lab comes last. */
+/** `under`: what goes under the six places (the Feed button, the partner's state). `between`: what goes between the party and the lab (before version 22, the signatures and the perks), so a long lab comes last. */
 export function TeamScreen({ game, onInfo, under, between }: { game: Game; onInfo: (uid: string) => void; under?: ReactNode; between?: ReactNode }) {
   const [menu, setMenu] = useState<Menu | null>(null)
   /** a sheet of cards: pick who goes to a place (`pick`), or where someone goes (`chooser`) */

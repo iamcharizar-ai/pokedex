@@ -41,7 +41,7 @@ import { play } from './lib/sfx.ts'
 import { useItem } from './lib/store.ts'
 import { aim } from './lib/aim.ts'
 import { OPEN_COUNTER } from './lib/deeplink.ts'
-import { BondPerks, BpIcon, CollectorWin, LabWin, MonExtras, evolutionsFor } from './Champion.tsx'
+import { BondPerks, BpIcon, CollectorWin, LabWin, MonExtras, PERKS22, evolutionsFor } from './Champion.tsx'
 import { FeedSheet, treatsIn } from './Feed.tsx'
 import { FeedBlock, RoleControl, TeamScreen, monCardOf } from './Team.tsx'
 import { HoloTilt } from './fx/Holo.tsx'
@@ -627,7 +627,12 @@ export function forgedStones(game: Game): Record<string, Mon[]> {
 const stoneOrder = (stones: Record<string, Mon[]>): string[] =>
   Object.keys(stones).sort((a, b) => (SPECIES[a.replace(/-mega[xy]?$/, '')]?.d ?? 9999) - (SPECIES[b.replace(/-mega[xy]?$/, '')]?.d ?? 9999) || a.localeCompare(b))
 
-/** What the Bag holds, thing by thing (badges and Mega Stones too), for what is new in it. A thing on the partner counts: taking it off is not finding it. */
+/** A Trainer perk once earned lies in the Bag as a keepsake: `perk:<hearts>`, like a badge (it is not in `game.inv`: it cannot be used or spent). */
+const PERK = 'perk:'
+export const keepsakePerks = (game: Game): string[] => (game.v22 ? PERKS22.filter((p) => game.trainer.hearts >= p.at).map((p) => PERK + p.at) : [])
+const perkOf = (id: string | null) => PERKS22.find((p) => PERK + p.at === id)
+
+/** What the Bag holds, thing by thing (badges, Mega Stones and perks too), for what is new in it. A thing on the partner counts: taking it off is not finding it. */
 export function bagCounts(game: Game): Record<string, number> {
   const out: Record<string, number> = {}
   for (const id of Object.keys(game.inv)) if ((game.inv[id] ?? 0) > 0 && ITEMS[id]) out[id] = game.inv[id]
@@ -636,6 +641,7 @@ export function bagCounts(game: Game): Record<string, number> {
   LEAGUES.forEach((l, li) => l.gyms.forEach((_, gi) => { if (badgeWon(game.league, li, gi)) out[`badge:${li}:${gi}`] = 1 }))
   const stones = forgedStones(game)
   for (const f of Object.keys(stones)) out[STONE + f] = stones[f].length
+  for (const id of keepsakePerks(game)) out[id] = 1
   return out
 }
 
@@ -655,6 +661,13 @@ export function Bag({ game, news }: { game: Game; news: ItemNews }) {
     ids.forEach((id) => used.add(id))
     return [name, ids] as const
   }).filter(([, ids]) => ids.length > 0)
+  // the Trainer's perks lie with the Keepsakes
+  const perkIds = keepsakePerks(game)
+  if (perkIds.length) {
+    const at = groups.findIndex(([name]) => name === 'Keepsakes')
+    if (at < 0) groups.push(['Keepsakes', perkIds] as const)
+    else groups[at] = ['Keepsakes', [...groups[at][1], ...perkIds]] as const
+  }
   // everything that is not one of the groups above: gear, guards, incense, an egg, a chest, a scene
   // the bought scenes are a pocket of their own, with the ordinary scene first
   const themeIds = owned.filter((id) => ITEMS[id].kind === 'theme')
@@ -690,6 +703,8 @@ export function Bag({ game, news }: { game: Game; news: ItemNews }) {
     : (() => { const c: (string | null)[] = [...at[1]].sort((x, y) => layout.indexOf(x) - layout.indexOf(y)); while (c.length < Math.max(18, Math.ceil(c.length / 9) * 9)) c.push(null); return c })()
   const nameOfThing = (id: string): string => {
     if (id === SCENE_DEFAULT) return 'Rotating scene'
+    const perk = perkOf(id)
+    if (perk) return perk.name
     if (id.startsWith(STONE)) return megaStoneName(id.slice(STONE.length))
     if (!id.startsWith('badge:')) return itemName(id)
     const [li, gi] = id.split(':').slice(1).map(Number)
@@ -758,6 +773,14 @@ export function Bag({ game, news }: { game: Game; news: ItemNews }) {
           icon={<DefaultSceneIcon />} tip={{ title: 'Rotating scene', note: <>{worn ? 'In use' : 'Not in use'} · follows the wild Pokemon, the clock and your sleep</> }} />
       )
     }
+    const perk = perkOf(id)
+    if (perk) {
+      const fresh = news.isNew(id)
+      return (
+        <Slot key={id} className={`${cls} ${fresh ? 'fresh' : ''}`} data-place={i} data-flip={id} onPointerDown={press(id)} {...look(id)} onClick={() => tap(id, i)} aria-label={`${perk.name}, a keepsake${fresh ? ', new' : ''}. Open`}
+          icon={<ItemIcon id={perk.icon} size={32} />} tip={{ title: perk.name, note: <>{fresh ? 'New · ' : ''}Keepsake · {perk.text}</> }} />
+      )
+    }
     if (id.startsWith(STONE)) {
       const form = id.slice(STONE.length), holders = stones[form] ?? [], fresh = news.isNew(id)
       return (
@@ -795,11 +818,11 @@ export function Bag({ game, news }: { game: Game; news: ItemNews }) {
   return (
     <Win title="Bag" tone="purple" aside={balls || berries ? <>{balls > 0 && `${balls} ${balls === 1 ? 'ball' : 'balls'}`}{balls > 0 && berries > 0 && ' · '}{berries > 0 && `${berries} ${berries === 1 ? 'berry' : 'berries'}`}</> : game.keyStone ? <><ItemIcon id="key-stone" size={24} /> Key Stone</> : undefined}>
       <div className="inv">
-        {(owned.length > 0 || badges > 0 || stoneIds.length > 0) && (
+        {(owned.length > 0 || badges > 0 || stoneIds.length > 0 || perkIds.length > 0) && (
           <div className="inv-tabs" role="tablist" aria-label="Bag pockets" data-noswipe>
             {tabs.map(([name, ids]) => (
               <button key={name} type="button" role="tab" aria-selected={at[0] === name} className={`inv-tab ${at[0] === name ? 'on' : ''} ${ids.some(news.isNew) ? 'fresh' : ''}`} onClick={() => { setTab(name); play('click') }} title={`${name} · ${ids.length}${ids.some(news.isNew) ? ' · something new' : ''}`}>
-                {name === 'Badges' ? <ItemIcon id="town-map" size={26} /> : name === 'Scenes' ? <DefaultSceneIcon size={24} /> : name === 'Mega Stones' ? <MegaStone mega={ids[0].slice(STONE.length)} size={24} title="" /> : <ItemIcon id={name === 'Everything' ? 'seal-bag' : ids[0]} size={26} />}
+                {name === 'Badges' ? <ItemIcon id="town-map" size={26} /> : name === 'Scenes' ? <DefaultSceneIcon size={24} /> : name === 'Mega Stones' ? <MegaStone mega={ids[0].slice(STONE.length)} size={24} title="" /> : <ItemIcon id={name === 'Everything' ? 'seal-bag' : perkOf(ids[0])?.icon ?? ids[0]} size={26} />}
               </button>
             ))}
           </div>
@@ -812,7 +835,7 @@ export function Bag({ game, news }: { game: Game; news: ItemNews }) {
               <button type="button" className="inv-btn" onClick={() => { glide.current = true; saveNow(tidy(ordered)); setCarry(null); play('click') }} title="Lay everything down again in order, with no gaps">Tidy</button>
             </span>
           </div>
-          {owned.length === 0 && badges === 0 && stoneIds.length === 0 && <p className="inv-empty">No items yet. The Mart opens each morning, and feats hand out the rest.</p>}
+          {owned.length === 0 && badges === 0 && stoneIds.length === 0 && perkIds.length === 0 && <p className="inv-empty">No items yet. The Mart opens each morning, and feats hand out the rest.</p>}
           <div className={`inv-grid ${arrange ? 'arranging' : ''}`}>{cells.map(cell)}</div>
           <span className="inv-title">Money and marks</span>
           <div className="inv-grid inv-hotbar">
@@ -834,6 +857,19 @@ export function Bag({ game, news }: { game: Game; news: ItemNews }) {
               <h2 className="k-type">{badgeName(t)}</h2>
               <p>Won from {t.name}, {l.name}.</p>
               <p className="muted">Badges lie in the Bag with everything else. Drag one, or use Arrange, to put it where you like.</p>
+            </div>
+          </Sheet>
+        )
+      })()}
+      {perkOf(open) && (() => {
+        const perk = perkOf(open)!
+        return (
+          <Sheet title={perk.name} onClose={() => setOpen(null)}>
+            <div className="ware-sheet">
+              <span className="ware-sheet-art"><ItemIcon id={perk.icon} size={96} /></span>
+              <h2 className="k-type">{perk.name}</h2>
+              <p>{perk.text}</p>
+              <p className="muted">A keepsake of your own: earned at {perk.at} hearts across all your Pokemon. It works by itself, for good, and cannot be used up. The Trainer's road, on the level ring, shows what comes next.</p>
             </div>
           </Sheet>
         )
@@ -1088,7 +1124,7 @@ export function TeamTab({ game, under, choices }: { game: Game; under: ReactNode
       <div className="pview" key={view}>
         {view === 'team' && (
           <>
-            <TeamScreen game={game} onInfo={setPage} under={under} between={<>{!game.v22 && <Deck game={game} />}{game.v13 && <BondPerks game={game} />}</>} />
+            <TeamScreen game={game} onInfo={setPage} under={under} between={<>{!game.v22 && <Deck game={game} />}{game.v13 && !game.v22 && <BondPerks game={game} />}</>} />
             {!game.v14 && bench.length > 0 && (
               <Win title="Fully trained, off the party" tone="dark" aside={String(bench.length)}>
                 <BallBox mons={bench} onOpen={setPage} empty="" />
