@@ -126,9 +126,9 @@ function PartnerRoad({ game }: { game: Game }) {
   const { partner, level } = game
   const end = partner.graduated ? MAX_LEVEL : graduateAt(SPECIES[partner.base]?.x ?? 1)
   const evos = evolutionsAhead(game, end)
-  // the last level pays no choice: the partner steps aside the moment it gets there (core/fold.ts gain)
+  // the last level pays its choice too, just before the next Pokemon steps up (core/fold.ts gain, from LAST_GIFT)
   const gifts: number[] = []
-  for (let n = (Math.floor(level / MILESTONE_EVERY) + 1) * MILESTONE_EVERY; n < end; n += MILESTONE_EVERY) gifts.push(n)
+  for (let n = (Math.floor(level / MILESTONE_EVERY) + 1) * MILESTONE_EVERY; n <= end; n += MILESTONE_EVERY) gifts.push(n)
   const stops = [...new Set([...gifts, ...evos.keys(), end])].filter((n) => n > level).sort((a, b) => a - b)
   const passed = Math.floor(level / MILESTONE_EVERY) * MILESTONE_EVERY
   const from = passed > 1 ? xpForLevel(passed) : 0
