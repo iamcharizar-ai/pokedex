@@ -41,6 +41,7 @@ export function monCardOf(m: Mon, game: Game): MonCardData {
   return {
     form: m.form, name: nameOf(m.form), shiny: m.shiny, level: lv, into, hearts, need, type: SPECIES[m.form].t,
     sig: game.v16 ? { icon: s.icon, name: s.name } : undefined,
+    rarity: SPECIES[m.form].r ?? 'C',
     // the green arrow: one berry you hold finishes its next bond level (not "there are berries somewhere")
     canFeed: need !== null && bestBerry(game, m) >= need - hearts,
     // version 23: a Mega only while its stone's day is on the Momentum row
@@ -331,7 +332,7 @@ export function TeamScreen({ game, onInfo, under, between }: { game: Game; onInf
               return (
                 <div key={i} role="listitem" data-place={i} data-flip={m?.uid} className={`pl ${mark({ slot: i })}`}>
                   {m
-                    ? <MonCard {...cp(m)} role={i === 0 ? 'partner' : 'party'} ribbon={RIBBON[i]} held={drag?.uid === m.uid} onClick={openMenu(m, i)} onPointerDown={press(m)} aria-haspopup="menu" />
+                    ? <MonCard {...cp(m)} holo role={i === 0 ? 'partner' : 'party'} ribbon={RIBBON[i]} held={drag?.uid === m.uid} onClick={openMenu(m, i)} onPointerDown={press(m)} aria-haspopup="menu" />
                     : <MonCard state="empty" look={look} emptyText={free ? 'Add' : 'Open'} disabled={free === 0} onClick={() => { setPick(i); play('tap') }} aria-label={free ? `Open place ${i + 1}: pick someone from the lab` : `Open place ${i + 1}: nobody in the lab to add`} />}
                 </div>
               )

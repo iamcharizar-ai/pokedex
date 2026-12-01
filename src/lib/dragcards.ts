@@ -89,6 +89,9 @@ export function startPress(init: { x: number; y: number; id: number; type: strin
     clearTimeout(cue)
     card.classList.remove('pressing')
     ghost = lift.cloneNode(true) as HTMLElement
+    // a copied canvas comes blank: the card in the hand keeps the finish it was lifted with
+    const painted = lift.querySelectorAll('canvas')
+    ghost.querySelectorAll('canvas').forEach((c, i) => { if (painted[i]?.width && c.width) c.getContext('2d')?.drawImage(painted[i], 0, 0) })
     ghost.classList.add('mc-ghost')
     if (icon) ghost.classList.add('inv-ghost')
     ghost.removeAttribute('aria-haspopup')

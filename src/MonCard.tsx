@@ -4,6 +4,8 @@
 // It reads nothing from the game: Team.tsx turns a Mon into these props (monCardOf), the gallery makes them by hand.
 // The card's shape is ObjCard (the same anatomy for any thing); this file only fills it with a Pokemon.
 import { useEffect, useState, type ButtonHTMLAttributes, type Ref } from 'react'
+import { finishFor, type Rarity } from './fx/finish.ts'
+import { HoloCanvas } from './fx/Holo.tsx'
 import { ItemIcon } from './Item.tsx'
 import { ObjCard, type CardLook } from './ObjCard.tsx'
 import { IcArrowUp, IcHeart, IcStar } from './lib/icons.tsx'
@@ -35,6 +37,8 @@ export interface MonCardData {
   mega?: boolean
   /** fully trained (the banner turns gold) */
   trained?: boolean
+  /** how rare its line is: it decides the live finish, where a card is asked for one */
+  rarity?: Rarity
 }
 
 export type CardState = 'card' | 'empty' | 'locked'
@@ -58,6 +62,10 @@ interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'role'> {
   emptyText?: string
   /** 'hero': the large card a Pokemon's page opens on */
   size?: 'hero'
+  /** give it the live finish its traits earn (fx/finish.ts). Asked for only where few cards stand: the party and a Pokemon's own page */
+  holo?: boolean
+  /** with `holo`: draw the finish on a coarse pixel grid (the kit page compares the two) */
+  pixel?: boolean
   ref?: Ref<HTMLButtonElement>
 }
 
@@ -79,7 +87,7 @@ function cardFit(box: Box | undefined, narrow: boolean, hero = false): { style: 
   return { style: { transform: `translate(${f.x}px, ${f.y}px) scale(${f.k.toFixed(3)})` }, smooth: f.smooth }
 }
 
-export function MonCard({ mon, state = 'card', role = 'lab', ribbon, look = 'classic', box, dimmed, held, selected, emptyText = 'Open', size, className = '', ref, ...rest }: Props) {
+export function MonCard({ mon, state = 'card', role = 'lab', ribbon, look = 'classic', box, dimmed, held, selected, emptyText = 'Open', size, holo, pixel, className = '', ref, ...rest }: Props) {
   // hooks first: a card and an open place share this component
   const narrow = useNarrow()
   const fit = look === 'full' && mon ? cardFit(box, narrow, size === 'hero') : null
@@ -99,9 +107,13 @@ export function MonCard({ mon, state = 'card', role = 'lab', ribbon, look = 'cla
         <span className="mc-hearts-t">{mon.canFeed && <IcArrowUp size={12} />}<IcHeart size={11} />{mon.hearts}/{mon.need}</span>
       </span>
     )
-  const art = look === 'full'
+  const sprite = look === 'full'
     ? <span className="mc-fit" style={fit?.style}><img src={big ?? still(mon.form, mon.shiny)} alt="" width={96} height={96} className={`sprite mc-sprite ${big ? 'smooth' : ''}`} draggable={false} loading="lazy" decoding="async" /></span>
     : <img src={still(mon.form, mon.shiny)} alt="" width={96} height={96} className="sprite mc-sprite" draggable={false} loading="lazy" decoding="async" />
+  const finish = holo && !locked
+    ? finishFor({ rarity: mon.rarity ?? 'C', type: mon.type, shiny: mon.shiny, mega: mon.mega, partner: role === 'partner', hero: size === 'hero' }, typeColor(mon.type))
+    : null
+  const art = finish ? <><HoloCanvas spec={{ finish, hero: size === 'hero', pixel }} />{sprite}</> : sprite
   return (
     <ObjCard
       ref={ref}

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { Ball, KeyStone } from './Ball.tsx'
 import { useBoxes } from './Fit.tsx'
+import { HoloKit } from './fx/HoloKit.tsx'
 import { MonCard } from './MonCard.tsx'
 import { IcClose } from './lib/icons.tsx'
 import { Foundations } from './screens/Foundations.tsx'
@@ -145,6 +146,7 @@ export function KitPage() {
       <h1 className="k-type">The kit</h1>
       <p>Every piece the new Pokedex screens will be built from, in our own colours. Stand-in art only; nothing here touches your game. Press things: buttons sink, the bar fills, the reveals replay.</p>
 
+      <HoloKit />
       <Foundations />
       <Toasts />
 

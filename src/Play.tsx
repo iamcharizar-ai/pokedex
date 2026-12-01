@@ -44,6 +44,7 @@ import { OPEN_COUNTER } from './lib/deeplink.ts'
 import { BondPerks, BpIcon, CollectorWin, LabWin, MonExtras, evolutionsFor } from './Champion.tsx'
 import { FeedSheet, treatsIn } from './Feed.tsx'
 import { FeedBlock, RoleControl, TeamScreen, monCardOf } from './Team.tsx'
+import { HoloTilt } from './fx/Holo.tsx'
 import { MonCard } from './MonCard.tsx'
 import { useBoxes } from './Fit.tsx'
 
@@ -934,7 +935,9 @@ export function MonPage({ m, game, onClose }: { m: Mon; game: Game; onClose: () 
       <div className="monpage">
         {/* the page opens on the Pokemon's own card, a size up: level, bond, type and signature are on it already */}
         <div className="mp-hero">
-          <MonCard mon={monCardOf(m, game)} look="full" size="hero" box={boxes?.[m.form]} role={isPartner ? 'partner' : inTeam ? 'party' : 'lab'} ribbon={isPartner ? 'Partner' : undefined} disabled tabIndex={-1} aria-hidden />
+          <HoloTilt>
+            <MonCard mon={monCardOf(m, game)} look="full" size="hero" holo box={boxes?.[m.form]} role={isPartner ? 'partner' : inTeam ? 'party' : 'lab'} ribbon={isPartner ? 'Partner' : undefined} disabled tabIndex={-1} aria-hidden />
+          </HoloTilt>
           <div className="mp-facts">
             <h2 className="k-type">{nameOf(m.form)}{m.shiny && <span className="chip">shiny</span>}</h2>
             <div className="mp-types">
