@@ -2,7 +2,7 @@
 //   node --test tools/holo.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { GOLD_EDGE, PRISM, finishFor, paletteFor, toHex, toHsl } from '../src/fx/finish.ts'
+import { GOLD_EDGE, PRISM, finishFor, paletteFor, revealFinish, tagsFor, toHex, toHsl } from '../src/fx/finish.ts'
 
 const FIRE = '#ee8130'
 const of = (t) => finishFor({ type: 'Fire', rarity: 'C', ...t }, FIRE)
@@ -31,6 +31,25 @@ test('shiny sparkles, a Mega wears the prism, the partner a gold edge', () => {
 test('the card you open is alive whatever its rarity', () => {
   assert.ok(of({ hero: true }).flow > 0)
   assert.equal(of({ hero: true }).spark, 0)
+})
+
+test('a Pokemon arriving is lit whatever its rarity, and rarity still shows', () => {
+  const reveal = (t) => revealFinish('ordinary', { type: 'Fire', rarity: 'C', ...t }, FIRE)
+  assert.ok(reveal({}).flow >= 0.9 && reveal({}).streak === 1)
+  assert.deepEqual([reveal({}).spark, reveal({}).rim], [0, 0])
+  assert.deepEqual([reveal({ rarity: 'L' }).spark, reveal({ rarity: 'L' }).rim], [1, 1])
+  assert.equal(reveal({ shiny: true }).spark, 1)
+})
+
+test('news with no Pokemon is lit only when it is big or rare', () => {
+  assert.equal(revealFinish('ordinary'), null)
+  assert.deepEqual(revealFinish('big').edge, GOLD_EDGE)
+  assert.deepEqual(revealFinish('rare').colours, PRISM)
+})
+
+test('the tags say why it glows', () => {
+  assert.deepEqual(tagsFor({ rarity: 'C' }), ['Common'])
+  assert.deepEqual(tagsFor({ rarity: 'L', shiny: true, mega: true }), ['Legendary', 'Shiny', 'Mega'])
 })
 
 test('a palette is four colours made from the type, readable even for a dull one', () => {

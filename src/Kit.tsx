@@ -5,8 +5,10 @@
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { Ball, KeyStone } from './Ball.tsx'
 import { useBoxes } from './Fit.tsx'
+import { Burst, Tags, litFor, type Lit } from './fx/Burst.tsx'
 import { HoloKit } from './fx/HoloKit.tsx'
 import { MonCard } from './MonCard.tsx'
+import { still } from './lib/art.ts'
 import { IcClose } from './lib/icons.tsx'
 import { Foundations } from './screens/Foundations.tsx'
 import { Toasts } from './Toasts.tsx'
@@ -68,10 +70,12 @@ export function KCard({ stage = 1, mega, missing, level, gem, gemColor, ball, ba
  */
 export type Tier = 'ordinary' | 'big' | 'rare'
 const SPARKS: Record<Tier, number> = { ordinary: 10, big: 18, rare: 28 }
-export function KReveal({ tier = 'ordinary', title, children, replay = 0, wait = false, force = false, onOpen }: {
+export function KReveal({ tier = 'ordinary', title, children, replay = 0, wait = false, force = false, onOpen, lit }: {
   tier?: Tier; title: string; children: ReactNode; replay?: number
   /** stay in idle until it is tapped (or `force` turns true): a reward that waits to be opened */
   wait?: boolean; force?: boolean; onOpen?: () => void
+  /** the live finish that opens behind it, and the tags written on it (fx/Burst.tsx). Nothing of it shows before it opens, so it gives nothing away */
+  lit?: Lit
 }) {
   const [phase, setPhase] = useState<'appear' | 'idle' | 'open'>('appear')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -88,7 +92,9 @@ export function KReveal({ tier = 'ordinary', title, children, replay = 0, wait =
   useEffect(() => { if (phase === 'open') onOpen?.() }, [phase])
   const n = SPARKS[tier]
   return (
-    <div className={`k-reveal ${tier === 'ordinary' ? '' : tier} ${phase}`} onClick={hurry} role="img" aria-label={title}>
+    <div className={`k-reveal ${tier === 'ordinary' ? '' : tier} ${lit?.finish ? 'lit' : ''} ${phase}`} onClick={hurry} role="img" aria-label={phase === 'open' && lit?.tags.length ? `${title}: ${lit.tags.join(', ')}` : title}>
+      {phase === 'open' && lit?.finish && <Burst finish={lit.finish} />}
+      {phase === 'open' && lit && <Tags tags={lit.tags} />}
       <span className="rays" />
       <span className="ring" />
       <span className="obj">{children}</span>
@@ -261,15 +267,16 @@ export function KitPage() {
 
       <KRibbon metal="gold">The reveal: appear, idle, open</KRibbon>
       <KPanel>
-        <KReveal tier={tier} replay={replay} title={tier === 'ordinary' ? 'Gotcha!' : tier === 'big' ? 'New badge!' : 'Mega, for good!'}>
-          {tier === 'ordinary' ? <Ball ball="great" size={96} /> : tier === 'big' ? <KMedal color="#f5b800"><Star /></KMedal> : <KeyStone size={110} />}
+        <KReveal key={tier} tier={tier} replay={replay} title={tier === 'ordinary' ? 'Gotcha!' : tier === 'big' ? 'New badge!' : 'A shiny legend!'}
+          lit={litFor(tier, tier === 'ordinary' ? { form: 'charmander' } : tier === 'rare' ? { form: 'mewtwo', shiny: true } : undefined)}>
+          {tier === 'big' ? <KMedal color="#f5b800"><Star /></KMedal> : <img src={still(tier === 'rare' ? 'mewtwo' : 'charmander', tier === 'rare')} alt="" width={128} height={128} />}
         </KReveal>
         <div className="kit-row" style={{ marginTop: 14 }}>
           <KButton onClick={() => show('ordinary')}>Ordinary</KButton>
           <KButton tone="main" onClick={() => show('big')}>Big</KButton>
           <KButton tone="ok" onClick={() => show('rare')}>Rare</KButton>
         </div>
-        <p className="kit-note">Three tiers, one recipe. Ordinary is a level or a catch; big is an evolution or a badge; rare is the Key Stone, a Mega, a Champion, a shiny. The tier changes the colour, the rays, the ring and how many sparks, all at once. It plays by itself; a tap only hurries it. The reward is already saved before any of this starts.</p>
+        <p className="kit-note">Three tiers, one recipe. Ordinary is a level or a catch; big is an evolution or a badge; rare is the Key Stone, a Mega, a Champion, a shiny. The tier changes the colour, the rays, the ring and how many sparks, all at once. As it opens, the live finish bursts out behind a Pokemon (its rarity decides the light) and behind a big or rare moment. It plays by itself; a tap only hurries it. The reward is already saved before any of this starts.</p>
       </KPanel>
 
       <KRibbon>A window, and the bottom bar</KRibbon>

@@ -59,6 +59,29 @@ const BY_RARITY: Record<Rarity, { flow: number; streak: number; spark: number; r
   L: { flow: 1, streak: 1, spark: 1, rim: 1, spread: 85 },
 }
 
+/** How big a moment a reveal tells (Kit.tsx KReveal's tiers). */
+export type RevealTier = 'ordinary' | 'big' | 'rare'
+const GOLD: Finish['colours'] = ['#a8600a', '#e8a400', '#ff9438', '#ffe27a']
+
+/**
+ * The finish behind a reveal. A Pokemon arriving is always a moment, so even a common one gets moving colour and the light
+ * bands, and its rarity adds what it adds on a card. Anything else is lit only when the moment is big (gold) or rare (the
+ * prism); an ordinary notice stays quiet.
+ */
+export function revealFinish(tier: RevealTier, mon?: Traits, typeColour = '#5a78c8'): Finish | null {
+  if (mon) {
+    const f = finishFor({ ...mon, hero: true }, typeColour)!
+    return { ...f, flow: Math.max(f.flow, 0.9), streak: 1 }
+  }
+  if (tier === 'ordinary') return null
+  if (tier === 'big') return { flow: 0.9, streak: 1, spark: 0, rim: 0, colours: GOLD, edge: GOLD_EDGE }
+  return { flow: 1, streak: 1, spark: 1, rim: 1, colours: PRISM, edge: [PRISM[2], PRISM[3]] }
+}
+
+const RARITY_NAME: Record<Rarity, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', L: 'Legendary' }
+/** The words a reveal puts on a Pokemon, so the player knows why it glows as it does. */
+export const tagsFor = (t: Pick<Traits, 'rarity' | 'shiny' | 'mega'>): string[] => [RARITY_NAME[t.rarity] ?? RARITY_NAME.C, ...(t.shiny ? ['Shiny'] : []), ...(t.mega ? ['Mega'] : [])]
+
 /** The finish for one card, or null when it stays as the plain card. `typeColour` is the type's colour as a hex string. */
 export function finishFor(t: Traits, typeColour: string): Finish | null {
   const base = BY_RARITY[t.rarity] ?? BY_RARITY.C

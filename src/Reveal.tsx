@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { itemName } from '../core/economy.ts'
 import { nameOf, spritePath, type Game, type Moment } from '../core/fold.ts'
+import { Burst, Tags, litFor, type Lit } from './fx/Burst.tsx'
 import { Coin, ItemIcon } from './Item.tsx'
 import { flyReward } from './lib/fly.ts'
 import { K, motion, motionConfig, run } from './lib/fx.ts'
@@ -21,7 +22,7 @@ import { markTold } from './lib/store.ts'
 import { RANK, useOverlay } from './screens/overlay.ts'
 
 // ── an evolution ────────────────────────────────────────────────────────────
-export function EvoReveal({ from, to, title, replay = 0 }: { from: string; to: string; title: string; replay?: number }) {
+export function EvoReveal({ from, to, title, replay = 0, lit }: { from: string; to: string; title: string; replay?: number; /** the finish that opens behind the new form once it stands there */ lit?: Lit }) {
   const [shown, setShown] = useState<'was' | 'now'>('was')
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -44,8 +45,10 @@ export function EvoReveal({ from, to, title, replay = 0 }: { from: string; to: s
     return () => { live = false; window.clearTimeout(t1); window.clearTimeout(t2); el.getAnimations({ subtree: true }).forEach((a) => a.cancel()) }
   }, [from, to, replay])
   return (
-    <div ref={root} className="evo" role="img" aria-label={title}>
+    <div ref={root} className={`evo ${lit?.finish ? 'lit' : ''}`} role="img" aria-label={shown === 'now' && lit?.tags.length ? `${title}: ${lit.tags.join(', ')}` : title}>
       <span className="evo-dim" />
+      {shown === 'now' && lit?.finish && <Burst finish={lit.finish} />}
+      {shown === 'now' && lit && <Tags tags={lit.tags} />}
       <span className="evo-burst"><span className="evo-rays" /></span>
       <span className="evo-bloom" />
       <span className="evo-wing l" /><span className="evo-wing r" />
@@ -61,10 +64,12 @@ export function EvoReveal({ from, to, title, replay = 0 }: { from: string; to: s
 
 // ── a reward that waits to be opened ────────────────────────────────────────
 type Phase = 'popup' | 'idle' | 'play' | 'end'
-export function Capsule({ box, rarity = 'common', title, line, children, onDone }: {
+export function Capsule({ box, rarity = 'common', title, line, children, onDone, lit }: {
   /** what stands closed (a chest, an egg, a ball) */
   box: ReactNode
   rarity?: RarityName
+  /** the finish on the card behind what comes out, and its tags */
+  lit?: Lit
   title: string
   line?: string
   /** what it held */
@@ -110,6 +115,8 @@ export function Capsule({ box, rarity = 'common', title, line, children, onDone 
   return (
     <div className={`capsule r-${rarity} p-${phase}`} role="dialog" aria-modal="true" aria-label={title} onClick={tap}>
       <div ref={host} className="capsule-stage">
+        {phase === 'end' && lit?.finish && <Burst finish={lit.finish} card />}
+        {phase === 'end' && lit && <Tags tags={lit.tags} />}
         {phase !== 'end' && <span ref={boxEl} className="capsule-box">{box}</span>}
         {phase === 'end' && <div ref={prize} className="capsule-prize">{children}</div>}
       </div>
@@ -185,9 +192,10 @@ export function HatchOpener({ game, toldKeys }: { game: Game; toldKeys: Set<stri
   const h = queue[0]
   const turn = useOverlay(Boolean(h), RANK.hatch)
   if (!h || !turn) return null
+  const shiny = [game.partner, ...game.queue, ...game.graduates].find((m) => m.uid === h.uid)?.shiny
   return (
-    <Capsule key={h.uid} box={<ItemIcon id={h.egg ?? 'rare-egg'} size={120} />} rarity="epic" title={`${nameOf(h.form)}!`} line="The egg hatched. It is in My Pokemon." onDone={() => setQueue((q) => q.slice(1))}>
-      <img src={spritePath(h.form)} alt="" width={128} height={128} className="sprite" />
+    <Capsule key={h.uid} box={<ItemIcon id={h.egg ?? 'rare-egg'} size={120} />} rarity="epic" title={`${nameOf(h.form)}!`} line="The egg hatched. It is in My Pokemon." lit={litFor('big', { form: h.form, shiny })} onDone={() => setQueue((q) => q.slice(1))}>
+      <img src={spritePath(h.form, shiny)} alt="" width={128} height={128} className="sprite" />
     </Capsule>
   )
 }

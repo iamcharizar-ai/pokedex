@@ -14,7 +14,25 @@
 .holo-tilt.hot .mc-fit { animation: holo-hop 0.7s cubic-bezier(0.3, 0.7, 0.4, 1) infinite; }
 @keyframes holo-hop { 0%, 100% { translate: 0 0; scale: 1.06 0.94; } 45% { translate: 0 -10px; scale: 0.96 1.05; } }
 
+/* ── behind a reveal: the finish opens outward as the thing is shown ── */
+.holo-burst { position: absolute; inset: 0; pointer-events: none; animation: holo-burst 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.holo-burst > .holo { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* a card-shaped panel behind the object, for the reveals that stand on a bare screen */
+.holo-burst.card { inset: 10px 54px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #5a6fc0, #1b2448 80%); /* what shows with no WebGL */ border: 3px solid #eef2fa; border-radius: 12px; box-shadow: 0 0 0 2px var(--k-edge), 0 8px 0 2px var(--k-edge), 0 0 34px rgba(255, 255, 255, 0.28); }
+@keyframes holo-burst { from { clip-path: circle(8% at 50% 50%); filter: brightness(2.4); } to { clip-path: circle(120% at 50% 50%); filter: brightness(1); } }
+/* the rays over a lit stage are only a hint */
+.k-reveal.lit.open .rays { opacity: 0.35; }
+.evo.lit .evo-burst { filter: opacity(0.45); }
+/* on the card behind a hatched Pokemon the tags stand along its foot */
+.capsule-stage .holo-tags { top: auto; bottom: 20px; left: 0; right: 0; justify-content: center; }
+/* the lab's slanted tags */
+.holo-tags { position: absolute; left: 10px; top: 10px; z-index: 4; display: flex; gap: 6px; animation: holo-tags 0.45s 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.holo-tags b { padding: 1px 10px 2px; font: 400 14px/1.4 var(--k-face); letter-spacing: 0.04em; text-transform: uppercase; color: #fff; background: #17111f; transform: skewX(-9deg); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.holo-tags b.light { color: #17111f; background: #fff; }
+@keyframes holo-tags { from { opacity: 0; translate: -18px 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .holo-lean { transform: none; transition: none; }
   .holo-tilt.hot .mc-fit { animation: none; }
+  .holo-burst, .holo-tags { animation: none; }
 }

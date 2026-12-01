@@ -9,7 +9,8 @@ Written 1 Dec 2026.
 | 0. Prototype | Built, at `?kit` on the live app: both looks, with a frame-rate readout. **Smooth** is the one in the game; the pixel grid stays there to compare |
 | 1. Engine and hero card | Built: `src/fx/` (rule in `finish.ts`, drawing in `holo.ts`) |
 | 3. Party | Built, by the table in section 3 |
-| 2. Reveals, 4. Buttons and rewards, 5. Quieten | Not started |
+| 2. Reveals | Built (`src/fx/Burst.tsx`): the news window (a Pokemon by its rarity; other big or rare news in gold or prism) and the egg hatch, with rarity tags. Chests as before |
+| 4. Buttons and rewards, 5. Quieten | Not started |
 
 Not yet measured: how it runs on a real phone. Checked only on a desktop and in a headless browser.
 

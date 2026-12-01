@@ -254,7 +254,7 @@ function tick(now: number): void {
   before = now
   const still = calm()
   // what the player opened is in front: only its own cards move
-  const sheets = document.querySelectorAll('.sheet, .recap')
+  const sheets = document.querySelectorAll('.sheet, .recap, .capsule')
   const front = sheets.length ? sheets[sheets.length - 1] : null
   const order = [...cards.values()].sort((a, b) => Number(Boolean(b.spec.hero)) - Number(Boolean(a.spec.hero)))
   let live = 0, waiting = false

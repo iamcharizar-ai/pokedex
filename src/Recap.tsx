@@ -13,6 +13,7 @@ import { Ball, BallItem, KeyStone } from './Ball.tsx'
 import { ItemIcon } from './Item.tsx'
 import { KReveal, type Tier } from './Kit.tsx'
 import { EvoReveal } from './Reveal.tsx'
+import { litFor } from './fx/Burst.tsx'
 import { party } from './lib/fx.ts'
 import { told } from './lib/told.ts'
 import { newsKey } from '../core/events.ts'
@@ -210,6 +211,10 @@ export function Recap({ game, today, toldKeys }: { game: Game; today: string; to
   const days = new Set(told.map((x) => x.m.day))
   const tier = tierOf(top.m)
   const evolving = top.t.art === 'evolve' && top.t.form && top.t.from
+  // the live finish behind it: from the Pokemon it shows (its rarity), else from how big the news is
+  const shows = top.t.form && (top.t.art === 'mon' || top.t.art === 'catch' || top.t.art === 'evolve') ? top.t.form : null
+  const shiny = top.t.shiny ?? ('uid' in top.m ? [game.partner, ...game.queue, ...game.graduates].find((x) => x.uid === (top.m as { uid: string }).uid)?.shiny : false)
+  const lit = litFor(tier, shows ? { form: shows, shiny, mega: top.m.kind === 'mega' || (top.m.kind === 'form' && top.m.what === 'mega') } : undefined)
   const close = () => setFresh([])
   const tap = () => { if (opened || evolving) close(); else setForce(true) }
   const onOpen = () => { setOpened(true); if (tier === 'rare') party(win.current, 60) }
@@ -219,8 +224,8 @@ export function Recap({ game, today, toldKeys }: { game: Game; today: string; to
         <div className="rc-body">
         <div className="rc-eyebrow">{days.size > 1 ? 'While you were away' : top.m.day === today ? 'Today' : fmtDay(top.m.day)}</div>
         {evolving
-          ? <EvoReveal from={still(top.t.from!)} to={spritePath(top.t.form!)} title={top.t.title} />
-          : <KReveal tier={tier} title={top.t.title} wait={tier !== 'ordinary'} force={force} onOpen={onOpen}><Art t={top.t} /></KReveal>}
+          ? <EvoReveal from={still(top.t.from!, shiny)} to={spritePath(top.t.form!, shiny)} title={top.t.title} lit={lit} />
+          : <KReveal key={keyOf(top.m)} tier={tier} title={top.t.title} wait={tier !== 'ordinary'} force={force} onOpen={onOpen} lit={lit}><Art t={shiny ? { ...top.t, shiny } : top.t} /></KReveal>}
         <p style={opened || evolving ? undefined : { visibility: 'hidden' }}>{top.t.line}</p>
         {rest.length > 0 && (
           <ul className="rc-list">
