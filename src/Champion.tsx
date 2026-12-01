@@ -83,7 +83,7 @@ function PerksV21({ game }: { game: Game }) {
 }
 
 /** Version 22 (8): a Trainer level every 100 hearts across everything you own, with no last one, and three perks on the way. */
-const PERKS22: { name: string; icon: string; at: number; text: string }[] = [
+export const PERKS22: { name: string; icon: string; at: number; text: string }[] = [
   { name: 'Pickup', icon: 'itemfinder', at: 10, text: 'On a day with a pillar your partner may find something: coins, a berry, a ball, a Rare Candy, a stone or a fossil.' },
   { name: 'Endure', icon: 'guard-spec', at: 100, text: 'One empty day in seven costs nothing.' },
   { name: 'Close bond', icon: 'soothe-bell', at: 300, text: '+10% XP every day.' },

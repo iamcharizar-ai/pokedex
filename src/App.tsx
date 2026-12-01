@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { OPEN_COUNTER } from './lib/deeplink.ts'
 import { flushSync } from 'react-dom'
 import { isGym, isShelved, leaderOf, nameOf, spritePath, type Game, type Mon, type Moment } from '../core/fold.ts'
@@ -32,7 +32,7 @@ import { typeColor } from './screens/types.ts'
 import { Sheet } from './screens/Sheet.tsx'
 import { Tour } from './screens/Tour.tsx'
 import { TOUR_KEY, shouldTour } from './screens/tour.ts'
-import { SeasonRoad } from './Road.tsx'
+import { LevelSheet, SeasonRoad } from './Road.tsx'
 import { BattlePrep, FrontierWin, LegendWin, TodayEffects } from './Champion.tsx'
 import { FACILITIES } from '../core/frontier.ts'
 import { BOSS_HEAL, KILL_CAP, THROWS, THROW_AT } from '../core/boss.ts'
@@ -1164,7 +1164,7 @@ const ICON: Record<Tab, ReactNode> = Object.fromEntries(
 /** 16,510 → 16.5k: for a pill on a narrow screen. Below 10,000 the number is shown as it is. */
 const short = (n: number): string => (n < 10_000 ? n.toLocaleString('en-IN') : n < 1_000_000 ? `${(n / 1000).toFixed(n < 100_000 ? 1 : 0).replace(/\.0$/, '')}k` : `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`)
 
-/** Always in view: the partner's face in a ring that fills with its level, the two things you spend, Collect, and the season. */
+/** Always in view: the level ring (tap it for the level road), the two things you spend, Collect, and the season. */
 function TopBar({ game, today, status, loading, onHelp }: { game: Game; today: string; status: string[]; loading: boolean; onHelp: () => void }) {
   const seen = Object.keys(game.dex).filter((id) => !SPECIES[id]?.f).length
   const v5 = !loading
@@ -1173,16 +1173,24 @@ function TopBar({ game, today, status, loading, onHelp }: { game: Game; today: s
   const into = clamp01(game.v22 ? game.into / game.need : game.season.into / game.season.need)
   const prize = nx.coins ? `${nx.coins} coins` : nx.gems ? `${nx.gems} gems` : nx.item ? itemName(nx.item) : 'a prize'
   const R = 27, C = 2 * Math.PI * R
+  const [road, setRoad] = useState(false)
+  const closeRoad = useCallback(() => setRoad(false), [])
+  const ring = (
+    <>
+      <svg viewBox="0 0 64 64" aria-hidden>
+        <circle cx="32" cy="32" r={R} className="track" />
+        <circle cx="32" cy="32" r={R} className="fill" strokeDasharray={`${C * into} ${C}`} transform="rotate(-90 32 32)" />
+      </svg>
+      {v5 ? (game.v22 ? <Ball ball="poke" size={32} /> : nx.coins ? <Coin size={30} /> : nx.gems ? <Gem size={30} /> : nx.item ? <ItemIcon id={nx.item} size={24} /> : <Ball ball="poke" size={32} />) : <Ball ball="poke" size={32} />}
+      {v5 && <b className="tb-lv">{game.v22 ? `Lv ${game.level}` : `Step ${game.season.step}`}</b>}
+    </>
+  )
   return (
     <header className="topbar tb">
-      <span className="tb-ring" title={game.v22 ? `Level ${game.level}: ${Math.round(game.into).toLocaleString('en-IN')} of ${game.need.toLocaleString('en-IN')} XP to the next` : `Season step ${game.season.step}: ${game.season.into.toLocaleString('en-IN')} of ${game.season.need.toLocaleString('en-IN')} XP of the month's work, then ${prize}`} role="img" aria-label={`Season step ${game.season.step}, ${Math.round(into * 100)} percent to the next, which pays ${prize}`}>
-        <svg viewBox="0 0 64 64" aria-hidden>
-          <circle cx="32" cy="32" r={R} className="track" />
-          <circle cx="32" cy="32" r={R} className="fill" strokeDasharray={`${C * into} ${C}`} transform="rotate(-90 32 32)" />
-        </svg>
-        {v5 ? (game.v22 ? <Ball ball="poke" size={32} /> : nx.coins ? <Coin size={30} /> : nx.gems ? <Gem size={30} /> : nx.item ? <ItemIcon id={nx.item} size={24} /> : <Ball ball="poke" size={32} />) : <Ball ball="poke" size={32} />}
-        {v5 && <b className="tb-lv">{game.v22 ? `Lv ${game.level}` : `Step ${game.season.step}`}</b>}
-      </span>
+      {v5 && game.v22
+        ? <button type="button" className="tb-ring" onClick={() => { play('tap'); setRoad(true) }} aria-haspopup="dialog" aria-label={`${nameOf(game.partner.form)}, level ${game.level}, ${Math.round(into * 100)} percent to the next. Open the level road`} title={`Level ${game.level}: ${Math.round(game.into).toLocaleString('en-IN')} of ${game.need.toLocaleString('en-IN')} XP to the next. Tap for the level road`}>{ring}</button>
+        : <span className="tb-ring" title={`Season step ${game.season.step}: ${game.season.into.toLocaleString('en-IN')} of ${game.season.need.toLocaleString('en-IN')} XP of the month's work, then ${prize}`} role="img" aria-label={`Season step ${game.season.step}, ${Math.round(into * 100)} percent to the next, which pays ${prize}`}>{ring}</span>}
+      {road && <LevelSheet game={game} onClose={closeRoad} />}
       <div className="tb-main">
         <div className="tb-row">
           {v5
