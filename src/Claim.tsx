@@ -16,7 +16,7 @@ import { itemName, type Option } from '../core/economy.ts'
 import { CLAIM_AUTO } from '../core/rules.ts'
 import type { Game, Held } from '../core/fold.ts'
 import { Coin, Gem, ItemIcon } from './Item.tsx'
-import { flyReward, type Pocket } from './lib/fly.ts'
+import { cheer, flyReward, type Pocket } from './lib/fly.ts'
 import { play } from './lib/sfx.ts'
 import { useItem } from './lib/store.ts'
 import { Sheet } from './screens/Sheet.tsx'
@@ -53,6 +53,7 @@ export function CollectButton({ game, today }: { game: Game; today: string }) {
   /** One side of a choice: the button names it, and its pay flies from the button pressed. */
   const choose = (h: Held, i: 0 | 1, el: HTMLElement) => {
     const parts = partsOf(h.choice![i])
+    cheer(el)
     parts.forEach((p, j) => flyReward(el, p.item ? `+${p.n} ${itemName(p.item)}` : `+${p.n}`, p.pocket, j * 90))
     play('collect')
     setSaid(`Chose ${h.choice![i].name}`)
@@ -65,6 +66,8 @@ export function CollectButton({ game, today }: { game: Game; today: string }) {
       const parts = partsOf(h)
       if (el) parts.forEach((p, j) => flyReward(el, p.item ? `+${p.n} ${itemName(p.item)}` : `+${p.n}`, p.pocket, (i * parts.length + j) * 90))
     })
+    // each slot pops once, in step with its sound (identical rewards share a slot)
+    ;[...new Set(list.map((h) => refs.current.get(h.key)))].forEach((el, i) => { if (el) cheer(el, i * 110) })
     // a chain climbs: each chip a step higher than the last
     list.forEach((_, i) => window.setTimeout(() => play('collect', i * 2), i * 110))
     setSaid(`Collected ${list.map((h) => h.title).join(', ')}`)

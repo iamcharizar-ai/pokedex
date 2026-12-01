@@ -8,6 +8,33 @@ const reduced = (): boolean => window.matchMedia?.('(prefers-reduced-motion: red
 export type Pocket = 'coins' | 'gems' | 'bag'
 const targetOf = (p: Pocket): Element | null => document.querySelector(`[data-reward-target="${p}"]`)
 
+const SPARKS = ['#ffe27a', '#ffffff', '#ff9ac8', '#7fe3ff']
+
+/** The pop where a reward is taken: a flash, a ring and sparks thrown out (screens/lively.css). Read before the reward's
+ *  slot leaves the page; it stands on its own, so nothing that closes takes it along. */
+export function cheer(from: Element, delay = 0): void {
+  if (reduced()) return
+  const r = from.getBoundingClientRect()
+  const at = document.createElement('div')
+  at.className = 'cheer'
+  at.setAttribute('aria-hidden', 'true')
+  at.style.left = `${r.left + r.width / 2}px`
+  at.style.top = `${r.top + r.height / 2}px`
+  at.style.setProperty('--w', `${delay}ms`)
+  for (const name of ['cheer-flash', 'cheer-ring']) at.appendChild(Object.assign(document.createElement('i'), { className: name }))
+  for (let i = 0; i < 12; i++) {
+    const s = Object.assign(document.createElement('i'), { className: 'cheer-spark' })
+    s.style.setProperty('--a', `${i * 30 + (i % 2) * 11}deg`)
+    s.style.setProperty('--d', String(46 + ((i * 29) % 34)))
+    s.style.setProperty('--c', SPARKS[i % SPARKS.length])
+    at.appendChild(s)
+  }
+  document.body.appendChild(at)
+  // counted from the first frame it can be drawn in: claiming recomputes the game before then, which on a long ledger takes
+  // longer than the pop lasts (it was gone before it was seen)
+  requestAnimationFrame(() => window.setTimeout(() => at.remove(), 900 + delay))
+}
+
 export function flyReward(from: Element, label: string, pocket: Pocket, delay = 0): void {
   const target = targetOf(pocket)
   if (!target || reduced()) return

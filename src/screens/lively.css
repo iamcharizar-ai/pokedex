@@ -1,0 +1,54 @@
+/* Buttons and rewards with some life in them (CARD-VISUALS-PLAN.md, phase 4): the card lab's button.
+   One feel for everything you press to get something: it springs under a finger, and a slanted light
+   crosses it. Gold, the big green confirm and the Feed button catch the light on their own now and
+   then; the smaller ones only when pointed at or pressed. All of it moves `scale` and a layer of its
+   own (::after), so it adds to a button's other motion (`breathe`) instead of replacing it. */
+
+/* the spring: down fast, back with an overshoot */
+.k-btn { transition: transform 0.07s, box-shadow 0.07s, filter 0.12s, scale 0.34s cubic-bezier(0.2, 2.2, 0.4, 1); }
+.party-feed, .pill-btn.gold, .pill-btn.green { position: relative; transition: transform var(--t-pop) var(--ease-out), box-shadow 0.07s, filter var(--t-fade) linear, scale 0.34s cubic-bezier(0.2, 2.2, 0.4, 1); }
+.k-btn:not(:disabled):active, .party-feed:not(:disabled):active, .pill-btn.gold:not(:disabled):active, .pill-btn.green:not(:disabled):active, .tb-collect:active { scale: 0.92; transition-duration: 0.06s; }
+.tb-collect { transition: scale 0.34s cubic-bezier(0.2, 2.2, 0.4, 1); }
+
+@media (hover: hover) {
+  .k-btn.main:not(:disabled):hover, .k-btn.ok:not(:disabled):hover, .party-feed:not(:disabled):hover, .pill-btn.gold:not(:disabled):hover, .pill-btn.green:not(:disabled):hover { scale: 1.04; filter: brightness(1.08); }
+}
+
+/* the light: one slanted band, parked off the button until it crosses */
+.k-btn.main:not(:disabled)::after, .k-btn.ok:not(:disabled)::after, .party-feed:not(:disabled)::after,
+.pill-btn.gold:not(:disabled)::after, .pill-btn.green:not(:disabled)::after, .tb-collect.has::after,
+.collect .inv-slot::after, .road-sheet .k-step.now::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.72) 50%, transparent 60%) no-repeat 140% 0 / 220% 100%;
+}
+.k-btn.main:not(:disabled)::after, .k-btn.ok.big:not(:disabled)::after, .party-feed:not(:disabled)::after, .tb-collect.has::after { animation: lively-shine 3.4s ease-in-out 0.5s infinite; }
+.k-btn.main:not(:disabled):is(:hover, :active)::after, .k-btn.ok:not(:disabled):is(:hover, :active)::after, .party-feed:not(:disabled):is(:hover, :active)::after,
+.pill-btn.gold:not(:disabled):is(:hover, :active)::after, .pill-btn.green:not(:disabled):is(:hover, :active)::after { animation: lively-cross 0.55s ease-out; }
+
+/* ── rewards ── */
+/* what waits in Collect catches the light, one after another */
+.collect .inv-slot::after { animation: lively-shine 3s ease-in-out infinite; }
+.collect .collect-cell:nth-child(4n + 2) .inv-slot::after { animation-delay: 0.18s; }
+.collect .collect-cell:nth-child(4n + 3) .inv-slot::after { animation-delay: 0.36s; }
+.collect .collect-cell:nth-child(4n) .inv-slot::after { animation-delay: 0.54s; }
+/* and the stop you are on, on the level road */
+.road-sheet .k-step.now::after { opacity: 0.4; animation: lively-shine 3.4s ease-in-out 0.4s infinite; }
+
+/* a reward taken: a flash, a ring and sparks where it lay (lib/fly.ts cheer) */
+.cheer { position: fixed; z-index: 400; width: 0; height: 0; pointer-events: none; }
+.cheer > * { position: absolute; left: 0; top: 0; display: block; translate: -50% -50%; opacity: 0; animation-delay: var(--w, 0ms); animation-fill-mode: both; }
+.cheer-flash { width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle, #fff 0, rgba(255, 236, 150, 0.85) 30%, transparent 68%); animation: cheer-flash 0.4s ease-out; }
+.cheer-ring { width: 56px; height: 56px; border: 4px solid #ffe27a; border-radius: 50%; box-shadow: 0 0 16px var(--gold-glow); animation: cheer-ring 0.55s cubic-bezier(0.1, 0.8, 0.3, 1); }
+.cheer-spark { width: 9px; height: 9px; border-radius: 2px; background: var(--c, #ffe27a); box-shadow: 0 0 8px var(--c, #ffe27a); animation: cheer-spark 0.7s cubic-bezier(0.1, 0.8, 0.3, 1); }
+
+@keyframes lively-shine { 0% { background-position: 140% 0; } 24%, 100% { background-position: -40% 0; } }
+@keyframes lively-cross { from { background-position: 140% 0; } to { background-position: -40% 0; } }
+@keyframes cheer-flash { 0% { opacity: 1; scale: 0.3; } 100% { opacity: 0; scale: 1.5; } }
+@keyframes cheer-ring { 0% { opacity: 1; scale: 0.4; } 100% { opacity: 0; scale: 2.4; } }
+@keyframes cheer-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-8px) scale(1.3); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1px)) scale(0.3); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .k-btn, .party-feed, .pill-btn.gold, .pill-btn.green, .tb-collect { transition: none; }
+  .k-btn:active, .k-btn:hover, .party-feed:active, .party-feed:hover, .pill-btn:active, .pill-btn:hover, .tb-collect:active { scale: 1 !important; }
+  .k-btn::after, .party-feed::after, .pill-btn::after, .tb-collect::after, .collect .inv-slot::after, .road-sheet .k-step.now::after { display: none; }
+}
