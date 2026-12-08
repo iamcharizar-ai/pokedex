@@ -14,7 +14,7 @@ const params = typeof location === 'undefined' ? new URLSearchParams() : new URL
 export const FIXTURE: Fixture | null = fixture(params.get('fixture'), params.get('band'), params.get('shelve'))
 
 /** What the app keeps per device about what it has already told. */
-const TOLD = ['pokedex.seen.v1', 'pokedex.toasted.v1', 'pokedex.opened.v1', 'pokedex.hatched.v1']
+const TOLD = ['pokedex.seen.v1', 'pokedex.toasted.v1', 'pokedex.opened.v1', 'pokedex.hatched.v1', 'pokedex.hatchopened.v1']
 
 if (FIXTURE && typeof Storage !== 'undefined') {
   const prefix = `fx.${FIXTURE.name}.`

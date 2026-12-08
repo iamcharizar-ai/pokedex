@@ -19,6 +19,7 @@ import { capsuleBurst, capsulePopup, confetti, evoUnlocked, type RarityName } fr
 import { play } from './lib/sfx.ts'
 import { newsKey } from '../core/events.ts'
 import { markTold } from './lib/store.ts'
+import { owedHatches, type Hatch } from './lib/hatch.ts'
 import { RANK, useOverlay } from './screens/overlay.ts'
 
 // ── an evolution ────────────────────────────────────────────────────────────
@@ -168,33 +169,54 @@ export function ChestOpener({ game, toldKeys }: { game: Game; toldKeys: Set<stri
 }
 
 // ── eggs, as they hatch ─────────────────────────────────────────────────────
-const HATCH_KEY = 'pokedex.hatched.v1'
-type Hatch = Extract<Moment, { kind: 'hatch' }>
-const loadHatched = (): Set<string> | null => {
-  try { const raw = localStorage.getItem(HATCH_KEY); return raw ? new Set(JSON.parse(raw) as string[]) : null } catch { return null }
+/** Hatches this device has opened (their uids). A hatch is owed an opening until the player has tapped it open here. */
+const HATCH_KEY = 'pokedex.hatchopened.v1'
+/** The older record, of hatches merely seen: it only tells an existing device from a brand new one. */
+const HATCH_SEEN_KEY = 'pokedex.hatched.v1'
+const loadOpened = (): Set<string> | null => {
+  try {
+    const raw = localStorage.getItem(HATCH_KEY)
+    if (raw) return new Set(JSON.parse(raw) as string[])
+    // a device that has run before opens what it never opened; a brand new one opens nothing, for history is not news
+    return localStorage.getItem(HATCH_SEEN_KEY) ? new Set() : null
+  } catch { return null }
 }
 
-/** The egg on screen, tapped open: what hatched comes out of it. The first run on a device hatches nothing. */
-export function HatchOpener({ game, toldKeys }: { game: Game; toldKeys: Set<string> }) {
+/**
+ * The egg on screen, tapped open: what hatched comes out of it. The first run on a device hatches nothing.
+ * An egg is opened here even when Life OS has already said it hatched (that is a toast, and it is gone in seconds),
+ * and one that was not opened, because the app was shut or Life OS was in front, opens at the next start.
+ */
+export function HatchOpener({ game }: { game: Game }) {
   const [queue, setQueue] = useState<Hatch[]>([])
-  const seen = useRef<Set<string> | null | undefined>(undefined)
+  const opened = useRef<Set<string> | null | undefined>(undefined)
   const count = game.moments.length
   useEffect(() => {
-    if (seen.current === undefined) seen.current = loadHatched()
+    if (opened.current === undefined) opened.current = loadOpened()
     const all = game.moments.filter((m): m is Hatch => m.kind === 'hatch')
-    const known = seen.current
-    // one Life OS has already told is not hatched again here, and one hatched here is recorded for it (core/events.ts)
-    const fresh = known ? all.filter((h) => !known.has(h.uid) && !toldKeys.has(newsKey(h))) : []
-    seen.current = new Set(all.map((h) => h.uid))
-    try { localStorage.setItem(HATCH_KEY, JSON.stringify([...seen.current])) } catch { /* it would only hatch twice */ }
-    if (fresh.length) { markTold(fresh.map(newsKey)); setQueue((q) => [...q, ...fresh]) }
+    if (!opened.current) {
+      // the first run on a device: everything so far counts as opened
+      opened.current = new Set(all.map((h) => h.uid))
+      try { localStorage.setItem(HATCH_KEY, JSON.stringify([...opened.current])) } catch { /* it would only be asked again */ }
+      return
+    }
+    const owed = owedHatches(all, opened.current, game.today.day)
+    setQueue((q) => [...q, ...owed.filter((h) => !q.some((x) => x.uid === h.uid))])
   }, [count])
   const h = queue[0]
   const turn = useOverlay(Boolean(h), RANK.hatch)
   if (!h || !turn) return null
   const shiny = [game.partner, ...game.queue, ...game.graduates].find((m) => m.uid === h.uid)?.shiny
+  const done = () => {
+    // opened for good once the player has tapped through it, and told to Life OS so it does not toast it later
+    opened.current = new Set([...(opened.current ?? []), h.uid])
+    try { localStorage.setItem(HATCH_KEY, JSON.stringify([...opened.current])) } catch { /* it would only open twice */ }
+    markTold([newsKey(h)])
+    setQueue((q) => q.slice(1))
+  }
+  const line = h.dupe ? `You had ${nameOf(h.form)} already, so it gave yours hearts instead.` : 'The egg hatched. It is in My Pokemon.'
   return (
-    <Capsule key={h.uid} box={<ItemIcon id={h.egg ?? 'rare-egg'} size={120} />} rarity="epic" title={`${nameOf(h.form)}!`} line="The egg hatched. It is in My Pokemon." lit={litFor('big', { form: h.form, shiny })} onDone={() => setQueue((q) => q.slice(1))}>
+    <Capsule key={h.uid} box={<ItemIcon id={h.egg ?? 'rare-egg'} size={120} />} rarity="epic" title={`${nameOf(h.form)}!`} line={line} lit={litFor('big', { form: h.form, shiny })} onDone={done}>
       <img src={spritePath(h.form, shiny)} alt="" width={128} height={128} className="sprite" />
     </Capsule>
   )

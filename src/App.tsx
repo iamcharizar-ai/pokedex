@@ -1322,7 +1322,7 @@ export default function App() {
       {!loading && <Toasts game={game} today={view.today} toldKeys={view.told} />}
       {!loading && <PartyAutoFill game={game} />}
       {!loading && <ChestOpener game={game} toldKeys={view.told} />}
-      {!loading && <HatchOpener game={game} toldKeys={view.told} />}
+      {!loading && <HatchOpener game={game} />}
       {!loading && tour && <Tour onClose={closeTour} />}
       <main className="pager" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
         {loading && (
