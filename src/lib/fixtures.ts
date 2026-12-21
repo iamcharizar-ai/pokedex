@@ -24,7 +24,7 @@ import { addDays, mondayOf } from '../../core/facts.ts'
 import { GAME_START, tagOf } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
 
-export const FIXTURES = ['empty', 'week', 'late', 'boss'] as const
+export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 export interface Fixture {
   name: FixtureName
@@ -114,7 +114,14 @@ function boss(): Fixture {
 
 const empty = (): Fixture => ({ name: 'empty', today: addDays(GAME_START, 9), note: 'A new device: a habit library and nothing ticked.', config: config(), events: [] })
 
-const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss }
+function max():Fixture {
+  const today='2026-12-23'
+  const events:LedgerEvent[]=[]
+  for(let i=-13;i<=0;i++) events.push(...day(addDays(today,i),4,true,1))
+  for(const [i,m] of ['pursuit','focus','rush'].entries()) events.push(use(addDays(today,i-2),'technique','',m))
+  return {name:'max',today,events,config:config(),note:'Max day after three different moves with a Frontier exhibition ready.'}
+}
+const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max }
 export const isFixture = (x: string | null | undefined): x is FixtureName => typeof x === 'string' && (FIXTURES as readonly string[]).includes(x)
 /** Fourteen nights a band measured, the last (this morning's) scoring `last`: Sleep becomes a pillar paid by the score, and the Last night section has something to show. */
 function withBand(f: Fixture, last: number | null): Fixture {

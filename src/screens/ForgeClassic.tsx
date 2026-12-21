@@ -302,7 +302,7 @@ export function KeyStoneSource({ game }: { game: Game }) {
  * set), a month reviewed (a Comet) and a boss beaten.
  */
 export function NextShards({ game }: { game: Game }) {
-  // version 22: shards come from a pillar's track and nowhere else, bar the Comet a month's review pays (no feat, no kit, no boss pays one)
+  // Pillar tracks with the next available shard.
   if (game.v22) {
     const tracks = MARK_TAGS.filter((t) => MARKS[t].shard && !isShelved(game, t))
       .map((t) => ({ t, ...game.tracks[t] }))
@@ -310,6 +310,7 @@ export function NextShards({ game }: { game: Game }) {
     return (
       <div className="nextshards">
         <span className="k-label">Where the next shards come from</span>
+          <p className="muted">Use all three moves in one week for a shard. A month-end review in LifeOS earns a Comet that fits any socket.</p>
         {tracks.map(({ t, pips, of }) => (
           <div key={t} className="nextshard">
             <ItemIcon id={MARKS[t].shard!} size={24} />
@@ -340,6 +341,7 @@ export function NextShards({ game }: { game: Game }) {
   return (
     <div className="nextshards">
       <span className="k-label">Where the next shards come from</span>
+          <p className="muted">Use all three moves in one week for a shard. A month-end review in LifeOS earns a Comet that fits any socket.</p>
       {rows.map((r) => (
         <div key={r.name} className="nextshard">
           <ItemIcon id={r.icon} size={24} />

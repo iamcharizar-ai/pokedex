@@ -22,6 +22,7 @@ import { useBoxes } from './Fit.tsx'
 import { typeColor } from './screens/types.ts'
 import { fmtDay, still } from './lib/art.ts'
 import { play } from './lib/sfx.ts'
+import { FrontierBoard, LegendAtlas } from './screens/Special.tsx'
 import { useItem } from './lib/store.ts'
 import { heartsOf } from './Feed.tsx'
 import { Count } from './Play.tsx'
@@ -221,6 +222,7 @@ function FacilityCard({ f, game }: { f: Facility; game: Game }) {
 }
 export function FrontierWin({ game }: { game: Game }) {
   const symbols = game.frontier.reduce((n, r) => n + (r.silver ? 1 : 0) + (r.gold ? 1 : 0), 0)
+  if (game.v23) return <Win title="Battle Frontier" tone="purple" aside={symbols+' / 14 Symbols'}><FrontierBoard game={game}/></Win>
   const won = (f: Facility) => Boolean(game.frontier.find((x) => x.id === f.id)?.gold)
   // a facility with both Symbols has nothing left to chase: it steps down to a chip at the end
   // version 18: a facility for a kind of work with no habit on the Life OS list waits out of sight until it has one again
@@ -251,6 +253,7 @@ export function LegendWin({ game }: { game: Game }) {
   const [all, setAll] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const boxes = useBoxes()
+  if (game.v23) return <LegendAtlas game={game}/>
   // version 22 (10.3): every legend is one deed (a Gold Symbol, or a Champion); a key with no deed is not listed unless you hold it
   const keys = Object.entries(LEGEND_KEYS).filter(([id]) => !game.v22 || id in LEGEND_DEEDS || (game.inv[id] ?? 0) > 0)
   const caught = (form: string) => Boolean(game.dex[form]?.own)

@@ -20,7 +20,7 @@ const hitOf = (game: Game, ball: string): number => {
 export function reachNote(game: Game): string | undefined {
   const w = game.wild
   if (!w || w.caught) return undefined
-  const balls = Object.keys(BALLS).filter((b) => (game.inv[b] ?? 0) > 0 && BALLS[b].hp < 1_000_000).sort((a, b) => hitOf(game, b) - hitOf(game, a))
+  const balls = Object.keys(BALLS).filter((b) => (game.inv[b] ?? 0) > 0 && BALLS[b].hp < 1_000_000).sort((a, b) => hitOf(game, b) - hitOf(game, a) || BALLS[a].hp - BALLS[b].hp)
   if (!balls.length) return undefined
   if (hitOf(game, balls[0]) >= w.hp) return `A ${itemName(balls[0])} catches it`
   const reach = balls.reduce((n, b) => n + hitOf(game, b) * (game.inv[b] ?? 0), 0)

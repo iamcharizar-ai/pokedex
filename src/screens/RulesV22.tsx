@@ -14,14 +14,17 @@ export function RulesV22Body({ v23 = false }: { v23?: boolean }) {
       <Rule title="Do the day" tone="gold" pic={<>{chip(String(TIER_XP.pillar))}{chip(String(TIER_XP.core))}{chip(String(TIER_XP.standard))}{chip(String(TIER_XP.basic))}</>}>
         Every habit you tick pays XP to your partner: a pillar {TIER_XP.pillar}, a core habit {TIER_XP.core}, the small ones {TIER_XP.standard} or {TIER_XP.basic}. Everything the game does starts from a tick in Life OS.
       </Rule>
+      <Rule title="Daily technique" tone="green" pic={icons('poke-ball', 'rare-candy')}>
+        Choose one move each day. Coding, a Strong workout, Arbor and Woodshed each add one charge. Partial skill or guitar practice counts. Each charge adds 6 wild damage with Pursuit, 25 partner XP with Focus or 60 gym damage with Rush. Change moves on consecutive days for 25% extra, then 50% from the third day. More practice powers up the move you picked. Damage stops at zero HP. Use all three moves in a Monday–Sunday week to earn one rotating shard in Collect.
+      </Rule>
       <Rule title="One day, four things" tone="blue" pic={icons('poke-ball', 'iron', 'master-ball')}>
         Every tick trains your partner and takes one HP off the wild Pokemon. Pillars fight the gym leader. The week's card fights the boss. Whatever you do in a day, it is one of these.
       </Rule>
       <Rule title="Pillars and the day's tier" tone="red" pic={<>{chip('1')}{chip('2')}{chip('3')}{chip('Max', false)}</>}>
-        An effort pillar is any pillar but Sleep. A good night counts as a pillar only beside one: a night alone pays its own XP and nothing else. The day's tier is the pillars done, 1 to 3. A Max day is every pillar on your list and three-quarters of the chores.
+        An effort pillar is any pillar but Sleep. A good night counts as a pillar only beside one: a night alone pays its own XP and nothing else. The day's tier is the pillars done, 1 to 3. Finish every listed pillar and at least three-quarters of your chores for a Max day. Pick one extra reward on Today. Dynamax uses your partner’s primary type and Gigantamax unlocks its signature move. Max Guard gives berries instead.
       </Rule>
       <Rule title="The wild Pokemon" tone="red" pic={icons('poke-ball', 'great-ball')}>
-        One habit ticked is one HP off, and nothing multiplies it. A common one has {WILD_TICKS.C} HP, an uncommon {WILD_TICKS.U}, a rare {WILD_TICKS.R}, a legendary {WILD_TICKS.L}. Tick everything on a day and it is caught on the spot (and your partner Dynamaxes). It flees after {WILD_STAY.C} days, {WILD_STAY.R} for a rare one.
+        Each completed habit removes one HP. Pursuit and thrown balls can take off more. A common one has {WILD_TICKS.C} HP, an uncommon {WILD_TICKS.U}, a rare {WILD_TICKS.R}, a legendary {WILD_TICKS.L}. Tick everything on a day and it is caught on the spot. It flees after {WILD_STAY.C} days, {WILD_STAY.R} for a rare one.
       </Rule>
       <Rule title="Balls choose a time" tone="red" pic={icons('great-ball', 'quick-ball', 'timer-ball')}>
         A Great Ball takes {BALL_TICKS['great-ball']} HP any day. A Quick Ball takes {BALL_TICKS['quick-ball'].first} on the day the wild Pokemon appears and {BALL_TICKS['quick-ball'].after} after. A Timer Ball takes {BALL_TICKS['timer-ball'].base}, and {BALL_TICKS['timer-ball'].perDay} more for each day it has waited (up to ten). A Master Ball catches anything, and cannot be bought.
@@ -33,7 +36,7 @@ export function RulesV22Body({ v23 = false }: { v23?: boolean }) {
         Your partner and up to five more fight together. Each adds its level and its bond, doubled when its type beats the leader's, doubled again {v23 ? 'while its Mega Stone is on the Momentum row' : 'with a Mega Stone'}, and your partner counts twice. Every Trainer level adds {Math.round(POWER_TRAINER * 100)}% on top. It is the one number behind every strike and the boss.
       </Rule>
       <Rule title="Tracks" tone="gold" pic={<>{chip(`${TRACK_LEN}`)}{icons('red-shard', 'rare-egg')}</>}>
-        Each pillar has a track of {TRACK_LEN} pips: a day of Code, Arbor or Guitar, a good night beside a pillar, or a routine of your Strong split you have not done on this track yet. A full track is a prize to choose in Collect: that pillar's shard, or its egg. Shards come from nowhere else.
+        Each pillar has a track of {TRACK_LEN} pips: a day of Code, Arbor or Guitar, a good night beside a pillar, or a routine of your Strong split you have not done on this track yet. A full track is a prize to choose in Collect: that pillar's shard, or its egg. The weekly move challenge also gives a shard.
       </Rule>
       <Rule title="Berries" tone="green" pic={icons('hondew-berry', 'kelpsy-berry', 'qualot-berry')}>
         Every pillar you do drops its own berry. Fed to a Pokemon it gives {BERRY_PLAIN} hearts, or {BERRY_FAVOURITE} to the Pokemon that likes it best: the berry of its first type's kind of work. So the pillars you do decide who becomes your Best Friend.
@@ -51,7 +54,7 @@ export function RulesV22Body({ v23 = false }: { v23?: boolean }) {
         Every {TRAINER_HEARTS} hearts across all your Pokemon is a Trainer level, with no last one: a choice of two gifts and a little more party power for good. On the way: Pickup at 10 hearts, Endure (one empty day a week costs nothing) at {TRAINER_HEARTS}, and +10% XP at {3 * TRAINER_HEARTS}.
       </Rule>
       <Rule title="Mega" tone="purple" pic={icons('red-shard', 'blue-shard', 'green-shard', 'key-stone')}>
-        With the Key Stone, a fully trained Best Friend can hold a Mega Stone: three shards of three different colours and {FORGE_COINS.toLocaleString('en-IN')} coins. {v23 ? 'The stone is kept for good. Its Pokemon is a Mega on the days the stone is on your Momentum row (a good day carries one once four of the last seven have counted), and then it fights, or researches in the Lab, twice as well.' : "It doubles that Pokemon's share of the party's power."}
+        With the Key Stone, forge a Mega Stone for a fully trained Best Friend. You need {FORGE_COINS.toLocaleString('en-IN')} coins and {v23 ? 'three shards matching its recipe. Colours can repeat.' : 'three different shard colours.'} A Comet Shard fits any socket. {v23 ? 'The stone is kept for good. With both forms forged, choose which one gets the next slot in the Forge. Its Pokemon is a Mega on the days the stone is on your Momentum row (a good day carries one once four of the last seven have counted), and then it fights, or researches in the Lab, twice as well.' : "It doubles that Pokemon's share of the party's power."}
       </Rule>
       <Rule title="Eggs and fossils" tone="blue" pic={icons('rare-egg', 'trail-egg', 'helix-fossil')}>
         The Nursery warms what you put in it with the steps your band counts: a track's egg 40,000, a Trail Egg 30,000 (one for every 100,000 steps walked), a Mystery Egg 60,000, a fossil {FOSSIL_STEPS.toLocaleString('en-IN')} to bring it back. A second place costs {NURSERY_PLACE_COINS.toLocaleString('en-IN')} coins.
@@ -72,10 +75,10 @@ export function RulesV22Body({ v23 = false }: { v23?: boolean }) {
         Every Monday a boss comes with a card of tasks sized to your last three weeks: the pillars you do, a task for any you have been skipping, good nights and steady days. The card is its HP. Beat it and it joins you as itself, at level 1: a beaten Gengar is a Gengar, not a Gastly. It never evolves; it is fully trained at level {graduateAt(3)}, and then it can forge its Mega like any other.
       </Rule>
       <Rule title="The Battle Frontier" tone="purple" pic={icons('rainbow-pass', 'relic-statue')}>
-        Seven facilities, each a run of one kind of day, and the only streaks in the game: the Tower for days that count, one for each pillar, the Pyramid for Max days. A Silver Symbol and a Gold Symbol pay gems, and a Gold Symbol a Legend key.
+        The seven facilities reward different activities. The Tower counts days that build Momentum, five facilities track individual pillars and the Pyramid counts Max days. A Silver Symbol and a Gold Symbol pay gems, and a Gold Symbol a Legend key.
       </Rule>
       <Rule title="Legends" tone="gold" pic={icons('red-orb', 'blue-orb', 'soul-dew')}>
-        Each Legend key has one deed: a Gold Symbol, or the Champion of a league. Use a key and that legend comes as the next wild Pokemon, caught by your days. Every eighth boss and every twenty-fifth wild Pokemon is a legendary too.
+        Gold Symbols and Champions give keys. Use all three daily moves in one week to choose one extra key in Journey → Frontier. Silver opens a route and Gold adds more choices. Use a key and that legend comes as the next wild Pokemon, caught by your days. Every eighth boss and every twenty-fifth wild Pokemon is a legendary too.
       </Rule>
       <Rule title="Feats" tone="gold" pic={icons('key-stone')}>
         Feats are milestones: a first, a hundred, a year of something. A week running of any kind of work earns the Key Stone. They pay gems and the odd keepsake.

@@ -10,6 +10,11 @@ import {
 } from '../core/rules.ts'
 import { MARKS, EGG_KINDS, RARE_EGG_GEMS, BOND_STEP, MASTERY_MAX, MASTERY_STEP, SELL, itemName as econName, masteryCost } from '../core/economy.ts'
 import { MILESTONE_EVERY, CRIT_MULT, DYNAMAX, LEVEL_POWER, MAX_LEVEL, MEGA_BONUS, MEGA_BOND, RESEARCH_SLOTS, RESEARCH_WILD, RESEARCH_WILD_MAX, TEAM_BONUS, TEAM_LEVEL, TEAM_NATURE, type Tag as TagKind } from '../core/rules.ts'
+import { WornTitle } from './screens/Keepsakes.tsx'
+import { MaxPanel } from './screens/Special.tsx'
+import { useBack } from './lib/backs.ts'
+import { ForgeLink } from './screens/Forge.tsx'
+import { Commands, MoveRecord, WeeklyQuest } from './screens/Commands.tsx'
 import { SPECIES } from '../core/species.ts'
 import { Ball, BallItem, KeyStone, MegaStone, megaStoneName } from './Ball.tsx'
 import { FeatsWin } from './Feats.tsx'
@@ -192,7 +197,8 @@ function Scene({ game }: { game: Game }) {
     return { path, gif, hold: !gif && !boxes, crop: !gif ? boxes?.[form] : undefined }
   }
   const foeArt = wild ? art(wild.form, wild.shiny) : null
-  const meArt = art(game.display, partner.shiny)
+  const back = useBack(game.display,partner.shiny)
+  const meArt = back ?? art(game.display, partner.shiny)
   // the partner's experience: today's part drawn brighter, and what today paid beside it
   const gained = Math.max(0, game.into - game.intoBeforeToday)
   const at = (sp: { x: number; y: number }) => ({ left: sp.x * k, top: (sp.y + 1) * k })
@@ -231,14 +237,14 @@ function Scene({ game }: { game: Game }) {
       )}
       <div className="pad me-pad" style={at(lay.me)} role="button" tabIndex={0} aria-label={`Pat ${nameOf(game.display)}`} onClick={() => pat('me')} onKeyDown={press('me')}>
         {/* a perfect day: a Gigantamax form when it has one, else it Dynamaxes (the same Pokemon, the next whole size up, glowing red) */}
-        <span className="lit"><GridSprite src={meArt.path} k={k} maxW={Math.round(cw * 0.6)} maxH={Math.round(ch * 0.78)} animated={meArt.gif} crop={meArt.crop} hold={meArt.hold} className={`${game.asleep ? 'asleep' : ''} ${aura === 'gmax' && game.display === partner.form ? 'dynamax' : ''}`} /></span>
+        <span className="lit" onErrorCapture={back?.fail}><GridSprite key={meArt.path} src={meArt.path} k={k} maxW={Math.round(cw * 0.6)} maxH={Math.round(ch * 0.78)} animated={meArt.gif} crop={meArt.crop} hold={meArt.hold} className={`${game.asleep ? 'asleep' : ''} ${aura === 'gmax' && game.display === partner.form ? 'dynamax' : ''}`} /></span>
         {game.asleep && <span className="zzz" aria-hidden>Zzz</span>}
       </div>
       <div className={`np np-me ${aura ?? ''}`}>
         <b className="np-name">
-          <span className="np-nm">{nameOf(game.display)}</span>
+          <span className="np-nm">{nameOf(partner.form)}</span>
           {partner.shiny && <IcStar size={13} />}
-          {aura === 'mega' && <span className="np-tag mega">Mega</span>}
+          {aura === 'mega' && <span className="np-tag mega">{game.display.endsWith('megax')?'Mega X':game.display.endsWith('megay')?'Mega Y':'Mega'}</span>}
           {aura === 'gmax' && <span className="np-tag gmax">{game.display === partner.form ? 'Dynamax' : 'G-Max'}</span>}
         </b>
         <b className="np-lv">Lv {game.level}</b>
@@ -260,7 +266,8 @@ function Talk({ game, pillars, sleepH }: { game: Game; pillars: HabitFact[]; sle
   const me = nameOf(game.display)
   const left = today.total - today.done
   // the next thing you can still do: Sleep is the band's, never a next step
-  const next = pillars.find((h) => h.frac < 1 && h.tag !== 'sleep' && !h.measured)
+  const remaining = pillars.filter(h=>h.frac<1 && h.tag!=='sleep' && !h.measured)
+  const next = remaining.find(h=>!game.league.waiting && game.league.weak.includes(h.tag)) ?? remaining[0]
   const say: ReactNode = wild?.caught ? <>Gotcha! {nameOf(wild.form)} was caught!</>
     : game.fled ? <>The wild {nameOf(game.fled)} got away. A new one is here.</>
     : game.asleep ? <>{me} is dozing.</>
@@ -526,12 +533,29 @@ function LeaderTile({ game }: { game: Game }) {
 }
 
 /** Today: what is happening now, and nothing that belongs to another tab. */
-function PartnerTab({ game, facts, nights, onShop }: { game: Game; facts: DayFacts[]; nights: Record<string, SleepNight>; onShop: () => void }) {
+function PartnerTab({ game, facts, nights, onShop, onForge }: { onForge:()=>void; game: Game; facts: DayFacts[]; nights: Record<string, SleepNight>; onShop: () => void }) {
   const habits = facts[facts.length - 1]?.habits ?? []
   return (
     <div className="home daypage">
       <div className="day-main">
-        <Scene game={game} />
+        <div className="encounter">
+          <div className="enc-head"><WornTitle game={game}/><span>{game.wild?.caught ? 'Captured' : 'Wild encounter'}</span><b>{game.wild ? SPECIES[game.wild.form].t : 'Field'} {game.wild && SPECIES[game.wild.form].t2}</b></div>
+          <Scene game={game} />
+          <MaxPanel game={game}/>
+          <Commands key={game.today.day} game={game} fact={facts.at(-1)} />
+          <div className="quick-items">
+            <ForgeLink game={game} onOpen={onForge}/>
+            <details className="quick-bag" onToggle={e=>{
+              const tray=e.currentTarget
+              if (tray.open && tray.getBoundingClientRect().bottom>window.innerHeight-90)
+                tray.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+            }}>
+              <summary>Bag <span>＋</span></summary>
+              <div className="tray-label">{reachNote(game) ?? 'Throw, feed and guard'}</div>
+              <Actions game={game} onShop={onShop} />
+            </details>
+          </div>
+        </div>
         <FirstRun game={game} first={habits.find((h) => h.pillar && h.tag !== 'sleep')} />
         <SlipNote game={game} />
         {game.warnings.map((w) => <p key={w} className="notice warn">{w}</p>)}
@@ -544,9 +568,7 @@ function PartnerTab({ game, facts, nights, onShop }: { game: Game; facts: DayFac
         {game.sleep.state !== 'measured' && <div className="day-late"><Nursery game={game} onShop={onShop} /></div>}
       </div>
       <div className="day-side">
-      <Win title="Throw and feed" tone="gold" aside={reachNote(game)}>
-        <Actions game={game} onShop={onShop} />
-      </Win>
+      <WeeklyQuest game={game} />
       <BattlePrep game={game} />
       <Win title="Challenges" tone="red">
         <div className="duels">
@@ -738,7 +760,18 @@ function DexTab({ game }: { game: Game }) {
     return out
   }, [all, game.dex])
   const entries = useMemo(() => all.filter(([id]) => regionOf(id) === region).sort((a, b) => a[1].d - b[1].d), [all, region])
-  const shown = entries.filter(([id]) => (show === 'all' ? true : show === 'own' ? game.dex[id]?.own : show === 'seen' ? game.dex[id] : !game.dex[id]))
+  const [query,setQuery] = useState('')
+  const [element,setElement] = useState('')
+  const [shiny,setShiny] = useState(false)
+  const search = query.trim().toLowerCase().replace(/^#/,'')
+  const elements = useMemo(()=>Array.from(new Set(all.flatMap(([,r])=>r.t2 ? [r.t,r.t2] : [r.t]))).sort(), [all])
+  const shown = entries.filter(([id,r])=>{
+    const entry = game.dex[id]
+    if (shiny && !entry?.shiny) return false
+    if (element && (r.t!==element && r.t2!==element || !entry)) return false
+    if (search && Number(search)!==r.d && !(entry && r.n.toLowerCase().includes(search))) return false
+    return show==='all' || (show==='own' ? entry?.own : show==='seen' ? entry : !entry)
+  })
   const locked = region > game.regions
   const raisedIn = entries.filter(([id]) => owned.get(id)?.graduated).length
   const seenTotal = Object.keys(game.dex).filter((id) => !SPECIES[id]?.f).length
@@ -781,6 +814,14 @@ function DexTab({ game }: { game: Game }) {
         </div>
       </header>
 
+      <div className="dex-tools" data-noswipe>
+        <input type="search" placeholder="Name or #" aria-label="Search this region" value={query} onChange={e=>setQuery(e.target.value)}/>
+        <select aria-label="Seen type" value={element} onChange={e=>setElement(e.target.value)}>
+          <option value="">All types</option>{elements.map(t=><option key={t}>{t}</option>)}
+        </select>
+        <button type="button" aria-pressed={shiny} onClick={()=>setShiny(!shiny)}>✦ Shiny</button>
+        {(query || shiny || element) && <div>{shown.length} matches in {REGIONS[region-1]} <button type="button" onClick={()=>{setQuery('');setShiny(false);setElement('')}}>Clear search</button></div>}
+      </div>
       <div className="seg2" role="group" aria-label="Show">
         {([['all', 'All'], ['own', 'Caught'], ['seen', 'Seen'], ['unseen', 'Not seen']] as [Show, string][]).map(([id, text]) => (
           <button key={id} type="button" aria-pressed={show === id} className={show === id ? 'on' : ''} onClick={() => setShow(id)}>{text}</button>
@@ -794,7 +835,7 @@ function DexTab({ game }: { game: Game }) {
           return (
             <button key={id} type="button" className={`dx ${e ? 'seen' : ''} ${e?.own ? 'own' : ''} ${(r.m ?? []).some((f) => game.dex[f]?.own) ? 'mg' : ''}`} onClick={() => setOpen(id)} title={e ? r.n : `#${r.d}`} aria-label={e ? `${r.n}, number ${r.d}${e.own ? ', caught' : ', seen'}${mon?.graduated ? ', fully trained' : ''}` : `Not seen, number ${r.d}`}>
               <img src={still(id, e?.shiny)} alt="" loading="lazy" decoding="async" width={56} height={56} className={`sprite ${e ? '' : 'unseen'}`} style={fit(id)} />
-              <span className="dx-no">{dexNo(r.d)}</span>
+              <span className="dx-no">{dexNo(r.d)}</span><strong>{e ? r.n : '???'}</strong>
               {e?.own && (mon?.ball ? <Ball ball={mon.ball} size={16} className="dx-ball" /> : <i className="dx-ball plain" aria-hidden />)}
               {mon?.graduated && <i className="dx-star" title="Fully trained" aria-hidden>★</i>}
               {e?.shiny && <i className="dx-shine" title="Shiny" aria-hidden>✦</i>}
@@ -933,10 +974,11 @@ function TrainerTab({ game }: { game: Game }) {
     else acc.push([m.day, [m]])
     return acc
   }, [])
-  // three screens: where you are going, what there is to earn, and what has happened
-  const [view, setView] = useState<'roads' | 'goals' | 'history'>('roads')
+  // Journey also gives the Frontier and its Legend keys a common destination.
+  const [view, setView] = useState<'roads' | 'goals' | 'history' | 'frontier'>('roads')
   const menu: [typeof view, string, string, ReactNode][] = [
     ['roads', 'Roads', 'town-map', `${badgesWon(game)}`],
+    ['frontier','Frontier','rainbow-pass',null],
     ['goals', 'Goals', 'star-piece', null],
     ['history', 'History', 'photo-album', game.hall.length || null],
   ]
@@ -950,17 +992,23 @@ function TrainerTab({ game }: { game: Game }) {
           </button>
         ))}
       </nav>
+      {view === 'roads' && <WeeklyQuest game={game} />}
+      {view === 'history' && <MoveRecord game={game} />}
       <div className="pview two" key={view}>
         {view === 'roads' && (
           <>
             <div className="pcol"><Road game={game} />{!game.v22 && <SeasonRoad game={game} />}</div>
-            <div className="pcol"><FrontierWin game={game} /></div>
+            <div className="pcol"><BossLog game={game} /></div>
           </>
         )}
+        {view === 'frontier' && <>
+          <div className="pcol"><FrontierWin game={game} /></div>
+          <div className="pcol"><LegendWin game={game} /></div>
+        </>}
         {view === 'goals' && (
           <>
             <div className="pcol"><Quests game={game} /><FeatsWin game={game} /></div>
-            <div className="pcol"><LegendWin game={game} /><BossLog game={game} /></div>
+            <div className="pcol"><WeeklyQuest game={game} /></div>
           </>
         )}
         {view === 'history' && (
@@ -1140,7 +1188,7 @@ function RulesTab({ onTour, game }: { onTour: () => void; game: Game }) {
         <div className="kit-row" style={{ marginTop: 14 }}>
           <button type="button" className="pill-btn" onClick={onTour}>Show the tour</button>
           <button type="button" className={`k-btn ${sound ? 'ok' : ''}`} aria-pressed={sound} onClick={() => { setSoundOn(!sound); setSound(!sound); if (!sound) play('buy') }}>Sound and buzz: {sound ? 'on' : 'off'}</button>
-          <span className="muted">Rules version {game.v22 ? 22 : 11}. The game began {fmtDay(GAME_START)}.</span>
+          <span className="muted">Rules version {game.v23 ? 23 : game.v22 ? 22 : 11}. The game began {fmtDay(GAME_START)}.</span>
         </div>
       </div>
     </section>
@@ -1181,7 +1229,7 @@ function TopBar({ game, today, status, loading, onHelp }: { game: Game; today: s
         <circle cx="32" cy="32" r={R} className="track" />
         <circle cx="32" cy="32" r={R} className="fill" strokeDasharray={`${C * into} ${C}`} transform="rotate(-90 32 32)" />
       </svg>
-      {v5 ? (game.v22 ? <Ball ball="poke" size={32} /> : nx.coins ? <Coin size={30} /> : nx.gems ? <Gem size={30} /> : nx.item ? <ItemIcon id={nx.item} size={24} /> : <Ball ball="poke" size={32} />) : <Ball ball="poke" size={32} />}
+      {v5 ? (game.v22 ? <img className="sprite ring-partner" alt="" width={36} height={36} src={still(game.display,game.partner.shiny)}/> : nx.coins ? <Coin size={30} /> : nx.gems ? <Gem size={30} /> : nx.item ? <ItemIcon id={nx.item} size={24} /> : <Ball ball="poke" size={32} />) : <Ball ball="poke" size={32} />}
       {v5 && <b className="tb-lv">{game.v22 ? `Lv ${game.level}` : `Step ${game.season.step}`}</b>}
     </>
   )
@@ -1249,6 +1297,8 @@ export default function App() {
     el.addEventListener('transitionend', done)
   }
   /** a tab tapped: slide to it from its side */
+  const [openForge,setOpenForge] = useState(false)
+  useEffect(()=>{ if(tab==='team') setOpenForge(false) },[tab])
   const slideTo = (id: Tab) => {
     if (id === tab || sliding.current || peek) return
     play('tap')
@@ -1298,8 +1348,8 @@ export default function App() {
   }
   const screen = (id: Tab) => (
     <>
-      {id === 'partner' && <PartnerTab game={view.game} facts={view.facts} nights={view.nights} onShop={() => slideTo('shop')} />}
-      {id === 'team' && <TeamTab game={view.game} under={<PartyNotes game={view.game} />} choices={<Choices game={view.game} />} />}
+      {id === 'partner' && <PartnerTab game={view.game} facts={view.facts} nights={view.nights} onForge={()=>{setOpenForge(true);slideTo('team')}} onShop={() => slideTo('shop')} />}
+      {id === 'team' && <TeamTab openForge={openForge} game={view.game} under={<PartyNotes game={view.game} />} choices={<Choices game={view.game} />} />}
       {id === 'shop' && <ShopTab game={view.game} />}
       {id === 'dex' && <DexTab game={view.game} />}
       {id === 'trainer' && <TrainerTab game={view.game} />}
@@ -1316,7 +1366,7 @@ export default function App() {
   const loading = view.status === 'connecting'
   const status = view.status === 'live' ? ['live', 'Synced'] : view.status === 'connecting' ? ['connecting', 'Loading'] : view.status === 'error' ? ['error', 'Offline'] : ['off', 'Local only']
   return (
-    <div className="shell">
+    <div className="shell" data-tab={tab}>
       {FIXTURE && <a className="fixturetag" href={location.pathname} title={`${FIXTURE.note} Nothing here is your game, and nothing is saved. Tap to leave.`}>Fixture: {FIXTURE.name} · {fmtDay(FIXTURE.today)} · not your game ✕</a>}
       <TopBar game={game} today={view.today} status={status} loading={loading} onHelp={() => setHelp(true)} />
       {!loading && <Toasts game={game} today={view.today} toldKeys={view.told} />}

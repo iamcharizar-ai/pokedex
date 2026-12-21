@@ -1,0 +1,69 @@
+/* Frontier passport, encounters, keepsakes and the Forge planner. */
+.frontier-board,.casebook,.trophies,.summon-list,.atlas { display:grid; min-width:0; gap:10px; }
+.frontier-board,.atlas,.max-panel,.casebook,.stone-plan,.summon-list { font:500 14px/1.42 var(--px); color:var(--text); text-align:left; }
+:is(.frontier-board,.atlas,.max-panel,.casebook,.stone-plan) h2 { margin:0; font:400 22px/1.18 var(--k-face); color:var(--text); }
+:is(.frontier-board,.atlas,.max-panel,.casebook,.stone-plan,.summon-list) p { margin:4px 0; color:var(--text-2); font-size:13px; line-height:1.45; }
+:is(.brain-card,.max-panel,.stone-plan) header,.key-head,.run-info,.run-medals,.stone-line { display:flex; align-items:center; gap:10px; }
+:is(.brain-card,.max-panel,.stone-plan) header img,.atlas-grid img,.brain-list img,.summon-list img { object-fit:contain; image-rendering:pixelated; }
+:is(.brain-card,.max-panel,.stone-plan) header img { flex:none; filter:drop-shadow(0 5px 3px #0006); }
+:is(.brain-card,.max-panel,.stone-plan) header small,.exhibition>small,.key-head small,.trophies small { font:700 11px/1.4 var(--px); letter-spacing:1px; color:#e1c9ff; }
+.brain-list { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+.brain-list button,.atlas-grid button,.max-picks button,.atlas-tabs button { position:relative; border:1px solid var(--hair); border-radius:11px; padding:4px 1px; background:#112431; color:var(--text-2); cursor:pointer; font:600 11px var(--px); }
+.brain-list button { display:grid; justify-items:center; align-content:end; gap:3px; font-size:clamp(9px,2.6vw,12px); padding:5px 0 8px; }
+.brain-list img { width:100%; height:auto; max-width:60px; }
+.brain-list i { width:11px; height:5px; border-radius:2px; background:#51626a; }
+.brain-list i.silver { background:#cddeef; }
+.brain-list i.gold { background:#ffce55; }
+.brain-list button[aria-pressed=true] { border-color:#d5b5ff; background:#48366a; color:white; }
+.brain-card,.atlas-detail,.stone-plan { padding:14px; background:radial-gradient(ellipse at 12% 0,#563f7a,#292749 50%,#1c2438); border:1px solid #b89ff062; border-radius:18px; }
+.run-track { height:8px; border-radius:6px; margin:12px 0 6px; background:#101823; overflow:hidden; }
+.run-track i { display:block; background:linear-gradient(90deg,#ac89ff,#75f9d6); height:100%; }
+.run-info,.run-medals { justify-content:space-between; font-size:12px; }
+.run-info b,.run-info strong,.stone-line b { color:var(--mint); }
+.run-medals { margin:10px 0; color:#d5dbe3; flex-wrap:wrap; }
+.run-medals span:last-child { color:#ffdb80; }
+.exhibition { border-top:1px solid #ffffff26; padding-top:10px; }
+.exhibition button,.summon-list button,.trophies button { display:flex; gap:9px; align-items:center; text-align:left; width:100%; border:1px solid #81e2d744; color:var(--text); padding:8px; border-radius:12px; background:#0d1c2bad; font:600 12px var(--px); cursor:pointer; }
+.exhibition button { margin-top:7px; }
+.exhibition button:disabled,.trophies button:disabled { cursor:default; opacity:.83; border-color:var(--hair); }
+.exhibition button strong,.trophies button strong { display:block; font:400 16px var(--k-face); }
+.exhibition button b,.summon-list button strong,.trophies button b { margin-left:auto; color:var(--mint); }
+.exhibition button:enabled,.summon-list button,.trophies button[aria-pressed=true] { background:#153b43; border-color:#7eeaca88; }
+.atlas { scroll-margin-top:84px; }
+.atlas-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }
+.atlas-tabs button { padding:10px 2px; font-size:13px; }
+.atlas-tabs button[aria-pressed=true],.atlas-grid button[aria-pressed=true] { background:#28504d; border-color:var(--mint); color:var(--mint); }
+.atlas-detail { background:linear-gradient(130deg,#3a3828,#112531); border-color:#eaca6a5c; }
+.key-head small { color:#ffdc77; }
+.atlas-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(94px,1fr)); gap:7px; }
+.atlas-grid button { display:grid; justify-items:center; padding:9px 0; font-size:13px; }
+.atlas-grid button i { position:absolute; top:2px; left:2px; }
+.atlas-grid small,.summon-list small { font:500 11px var(--px); color:#d2e7e9; display:block; }
+.max-panel { padding:10px 14px 14px; background:linear-gradient(125deg,#6a214d,#321c3e); }
+.max-panel header small { color:#ffb5db; }
+.max-picks { display:flex; gap:8px; margin-top:5px; }
+.max-picks button { flex:1; background:#231728; border-color:#ff96c082; padding:9px 2px; }
+.max-picks button:disabled { cursor:default; }
+.max-picks strong { display:block; color:#ffc0da; font:400 16px var(--k-face); }
+.max-picks span { display:flex; justify-content:center; align-items:center; font-size:13px; }
+.max-picks small { font-size:11px; }
+.trophies button { background:#122633; padding:12px; gap:12px; }
+.trophies button:disabled img { filter:grayscale(1); }
+.trophies button small { color:#b3c7d3; }
+.trophies button strong { margin-bottom:4px; color:var(--text); font-size:19px; }
+.trophies button b { font-size:13px; }
+.worn { display:flex; align-items:center; gap:5px; }
+.enc-head .worn::before,.worn+span { display:none; }
+.stone-line { font-size:13px; }
+.stone-plan { background:linear-gradient(130deg,#422862,#172f3f); }
+.stone-plan>p { margin:9px 0 0; }
+.forge-steps { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:10px; }
+.forge-steps span { border-radius:8px; background:#101825; padding:6px; font-size:12px; color:#ffdf9f; }
+.forge-steps [data-ready=true] { background:#153b43; color:var(--mint); }
+.forge-steps [data-ready=true]::before { content:'✓ '; }
+.attune button { padding:10px 14px; border:none; border-radius:10px; background:#dac5ff; color:#131424; font:bold 14px var(--px); cursor:pointer; }
+.attune button[aria-pressed=true] { background:var(--mint); }
+.encounter .scene.v2 .np-me:is(.gmax,.mega) { width:min(255px,59%); right:6px; bottom:6px; }
+.encounter .scene.v2 .np-me:is(.gmax,.mega) .np-name { font-size:14px; }
+.encounter .scene.v2 .np-me:is(.gmax,.mega) .np-tag { font-size:10px; padding-inline:4px; }
+

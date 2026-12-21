@@ -13,6 +13,7 @@ import { nameOf, type Game } from '../core/fold.ts'
 import { GEMS, HEART_CAP, MAX_LEVEL, MILESTONE_EVERY, POWER_LEVEL, POWER_PARTNER_X, POWER_TRAINER, TRAINER_HEARTS, evolveAt, graduateAt, xpForLevel } from '../core/rules.ts'
 import { SPECIES } from '../core/species.ts'
 import { Win } from './App.tsx'
+import { Keepsakes } from './screens/Keepsakes.tsx'
 import { PERKS22 } from './Champion.tsx'
 import { heartsOf } from './Feed.tsx'
 import { Coin, Gem, ItemIcon } from './Item.tsx'
@@ -219,11 +220,12 @@ function TrainerRoad({ game }: { game: Game }) {
 
 /** What the level ring opens. It opens on the partner, whose level the ring shows; the Trainer's road is one tap beside it. */
 export function LevelSheet({ game, onClose }: { game: Game; onClose: () => void }) {
-  const [view, setView] = useState<'partner' | 'trainer'>('partner')
+  const [view, setView] = useState<'partner' | 'trainer' | 'case'>('partner')
   const menu: [typeof view, string, ReactNode, number][] = [
     ['partner', nameOf(game.partner.form), <img key="p" className="sprite road-tab-pic" src={still(game.partner.form, game.partner.shiny)} alt="" width={36} height={36} />, game.level],
     ['trainer', 'Trainer', <ItemIcon key="t" id="member-card" size={24} />, game.trainer.level],
   ]
+  if(game.v23) menu.push(['case','Keepsakes',<ItemIcon key="case" id="relic-band" size={26}/>,game.megas.length])
   return (
     <Sheet title="Level road" onClose={onClose}>
       <div className="road-sheet">
@@ -231,12 +233,12 @@ export function LevelSheet({ game, onClose }: { game: Game; onClose: () => void 
         <nav className="pmenu" style={{ ['--n' as string]: menu.length } as CSSProperties} role="tablist" aria-label="Whose levels">
           {menu.map(([id, name, icon, badge]) => (
             <button key={id} type="button" role="tab" aria-selected={view === id} className={`pmenu-btn ${view === id ? 'on' : ''}`} onClick={() => { setView(id); play('tap') }}>
-              <span className="pmenu-icon">{icon}<i className="pmenu-badge">{badge}</i></span>
+              <span className="pmenu-icon">{icon}{id!=='case' && <i className="pmenu-badge">{badge}</i>}</span>
               <b>{name}</b>
             </button>
           ))}
         </nav>
-        {view === 'partner' ? <PartnerRoad game={game} /> : <TrainerRoad game={game} />}
+        {view === 'case' ? <Keepsakes game={game}/> : view === 'partner' ? <PartnerRoad game={game} /> : <TrainerRoad game={game} />}
       </div>
     </Sheet>
   )

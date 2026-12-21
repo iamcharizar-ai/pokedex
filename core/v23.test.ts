@@ -226,6 +226,17 @@ test('a forged Mega is a Mega only while its stone is on the row: the row shows 
   const forge = { item: 'comet-shard,comet-shard,comet-shard', uid: ch.uid, what: 'forge', to: 'charizard-megax' }
   const fed = play(feeds, 3)
   const made = play([...feeds, forge], 3)
+  // Six Comets let us register both versions in the same test ledger.
+  const both = (choice:string) => foldGame([...base.slice(0,N-1),
+    {...base[N-1],reviews:6,uses:[...feeds,forge,{...forge,to:'charizard-megay'},{item:'',what:'attune',uid:ch.uid,to:choice}]},
+    great(N)],{instant:true})
+  for (const form of ['charizard-megax','charizard-megay']) {
+    const game=both(form)
+    assert.equal(game.graduates.find(m=>m.uid===ch.uid)?.preferredMega,form)
+    assert.deepEqual(game.megas,[{uid:ch.uid,form}])
+    assert.equal(game.row.filter(d=>d.stone).length,1)
+  }
+  assert.equal(both('venusaur-mega').graduates.find(m=>m.uid===ch.uid)?.preferredMega,undefined)
   assert.deepEqual(made.graduates.find((m) => m.uid === ch.uid)!.megas, ['charizard-megax'], 'forged')
   // the stone sits on the newest good day, which keeps it on the row longest; nothing is lit before there is a stone
   assert.ok(fed.megas.length === 0 && fed.row.every((d) => d.stone === null), 'no stone, no Mega')

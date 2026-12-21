@@ -14,6 +14,7 @@ import { SPECIES } from '../core/species.ts'
 import { GymBadge, TAG_NAME, Win, badgesWon, plural } from './App.tsx'
 import { Ball, BallItem, MegaStone, megaStoneName } from './Ball.tsx'
 import { MEGASTONE_ART } from './lib/megastone-art.ts'
+import { Summon } from './screens/Special.tsx'
 import { Forge } from './screens/Forge.tsx'
 import { Sheet } from './screens/Sheet.tsx'
 import { MiniScene } from './screens/Stage.tsx'
@@ -108,6 +109,25 @@ function flyBall(img: Element | null | undefined, ms: number): void {
 }
 
 /** Throw a ball at the wild Pokemon, or feed the partner. A thrown ball flies first, then lands. */
+import { Scouting } from './screens/Commands.tsx'
+
+function bestBalls(game:Game) {
+  return Object.keys(BALLS).filter(b=>(game.inv[b]??0)>0).sort((a,b)=>
+    Number(BALLS[a].hp>=1_000_000)-Number(BALLS[b].hp>=1_000_000)
+    || hitOf(game,b)-hitOf(game,a) || BALLS[a].hp-BALLS[b].hp)
+}
+
+function BagCheck({game}:{game:Game}) {
+  const balls = bestBalls(game)
+  const n = balls.reduce((sum,b)=>sum+(game.inv[b]??0),0)
+  const w = game.wild
+  const reach = balls.filter(b=>BALLS[b].hp<1_000_000).reduce((sum,b)=>sum+hitOf(game,b)*(game.inv[b]??0),0)
+  return <section className="field-panel stock">
+    <small>BAG CHECK　/　{n} {n===1?'BALL':'BALLS'}</small>
+    <p>{!w || w.caught ? 'Stock up for the next encounter.' : reach<w.hp ? 'Short by '+(w.hp-reach)+' HP without a Master Ball. Weaken '+nameOf(w.form)+' or buy more balls.' : 'You have enough to catch '+nameOf(w.form)+' without a Master Ball.'}</p>
+  </section>
+}
+
 export function Actions({ game, onShop }: { game: Game; onShop: () => void }) {
   const [flying, setFlying] = useState<string | null>(null)
   const [feeding, setFeeding] = useState(false)
@@ -116,6 +136,7 @@ export function Actions({ game, onShop }: { game: Game; onShop: () => void }) {
   const wild = game.wild && !game.wild.caught
   const throwIt = (item: string, from?: Element) => {
     if (flying) return
+    if (BALLS[item].hp>=1_000_000 && !window.confirm('Spend a Master Ball on '+nameOf(game.wild!.form)+'?')) return
     setFlying(item)
     flyBall(from?.querySelector('img'), 650)
     play('throw')
@@ -123,7 +144,7 @@ export function Actions({ game, onShop }: { game: Game; onShop: () => void }) {
     const sound = hitOf(game, item) >= (game.wild?.hp ?? 1) ? 'catch' : 'hit'
     timer.current = setTimeout(() => { useItem(item, '', 'throw'); setFlying(null); play(sound); aim(0) }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650)
   }
-  const balls = Object.keys(BALLS).filter((b) => (game.inv[b] ?? 0) > 0).sort((a, b) => hitOf(game, b) - hitOf(game, a))
+  const balls = bestBalls(game)
   const berries = Object.keys(BERRY_HEARTS).filter((b) => (game.inv[b] ?? 0) > 0)
   const hearts = (game.partner.together ?? 0) + (game.partner.fed ?? 0)
   // a ball held over the wild Pokemon ghosts its throw on the scene's HP bar (lib/aim.ts)
@@ -140,7 +161,7 @@ export function Actions({ game, onShop }: { game: Game; onShop: () => void }) {
       {balls.map((b) => {
         const hp = hitOf(game, b)
         const double = BALLS[b].vs && hp > 0 && hp >= (BALLS[b].hp * 2)
-        return socket(b, <BallItem id={b} size={48} />, itemName(b), BALLS[b].hp >= 1_000_000 ? 'catches it' : `−${hp} HP${double ? ' ×2' : ''}`, { n: game.inv[b], disabled: !wild || Boolean(flying), ready: Boolean(wild), title: ITEMS[b]?.text, aim: Math.min(hp, game.wild?.hp ?? 0), onClick: (e) => throwIt(b, e.currentTarget) })
+        return socket(b, <BallItem id={b} size={48} />, itemName(b), wild && hp === game.wild?.hp ? 'Catch now' : `−${hp} HP${double ? ' ×2' : ''}`, { n: game.inv[b], disabled: !wild || Boolean(flying), ready: Boolean(wild), title: ITEMS[b]?.text, aim: Math.min(hp, game.wild?.hp ?? 0), onClick: (e) => throwIt(b, e.currentTarget) })
       })}
       {balls.length === 0 && socket('shop', <ItemIcon id="great-ball" size={48} />, 'Get balls', 'at the Mart', { tone: 'shop', onClick: onShop })}
       {game.v14
@@ -514,6 +535,7 @@ export function ShopTab({ game }: { game: Game }) {
           ))}
         </nav>
       )}
+      {show('mart') && <BagCheck game={game} />}
       {show('mart') && (
         <Win title="The Mart" tone="gold" aside={<><Coin size={22} /> <Count value={game.wallet.coins} /></>}>
           {!game.v22 && game.mart.deals[0] && <ShelfHead icon={<ItemIcon id={game.mart.deals[0].item} size={24} />} word="Deals" tip="One of each, new every morning" />}
@@ -563,7 +585,7 @@ const USED: Record<string, string> = {
   berry: 'Fed to any of your Pokemon for hearts.',
   held: 'Held by your partner, one at a time: it adds to its kind of work.',
   tm: 'Carried by your partner: each counts as one of its types against a leader.',
-  shard: 'Three shards of three different colours forge a Mega Stone, in the Forge, a tab of Party.',
+  shard: 'Open the Forge in Party to check which three shards your Mega Stone needs.',
   key: 'Needed before the Forge can make a Mega Stone.',
   unique: 'Kept for good: no shop sells it.',
   gear: "A piece of Strong's training kit: a full set of seven pays gems and Iron.",
@@ -930,7 +952,8 @@ export function Bag({ game, news }: { game: Game; news: ItemNews }) {
             {kind === 'vitamin' && game.v14 && <p className="muted">Or give it to a party member from its page in Party: a third as strong there, and it stays when the partner moves on.</p>}
             {kind === 'battle' && <button type="button" className="k-btn main big" disabled={card === 'guard-spec' ? game.guard : Boolean(BOOST[card] && (game.today.boost?.[BOOST[card].tag] ?? 0) >= BOOST[card].add)} onClick={() => { useItem(card, '', card === 'guard-spec' ? 'guard' : 'boost'); play('tap'); setOpen(null) }}>{card === 'guard-spec' ? (game.guard ? 'Already on guard' : 'Stand guard') : 'Use it today'}</button>}
             {kind === 'field' && <button type="button" className="k-btn main big" disabled={Boolean(game.wish.chosen)} onClick={() => { useItem(card, '', 'honey'); play('tap'); setOpen(null) }}>{game.wish.chosen ? `${nameOf(game.wish.chosen)} is coming next` : 'Spread it'}</button>}
-            {kind === 'legend' && <button type="button" className="k-btn main big" disabled={Boolean(game.wish.chosen)} onClick={() => { useItem(card, '', 'summon'); play('catch'); setOpen(null) }}>{game.wish.chosen ? `${nameOf(game.wish.chosen)} is coming next` : `Call ${LEGEND_KEYS[card].forms.length > 1 ? 'a legend' : nameOf(LEGEND_KEYS[card].forms[0])}`}</button>}
+            {kind === 'legend' && game.v23 && <Summon key={card} id={card} game={game} close={()=>setOpen(null)} />}
+            {kind === 'legend' && !game.v23 && <button type="button" className="k-btn main big" disabled={Boolean(game.wish.chosen)} onClick={() => { useItem(card, '', 'summon'); play('catch'); setOpen(null) }}>{game.wish.chosen ? `${nameOf(game.wish.chosen)} is coming next` : `Call ${LEGEND_KEYS[card].forms.length > 1 ? 'a legend' : nameOf(LEGEND_KEYS[card].forms[0])}`}</button>}
             {(kind === 'evo' || kind === 'candy') && (() => {
               // a candy: whoever the rules will take it from (core/fold.ts canCandy), the partner first; an evolution item: My Pokemon
               const fits = kind === 'candy' ? [game.partner, ...game.queue, ...game.graduates].filter((m) => canCandy(game, m.uid, game.today.day)) : game.queue.filter((m) => evolutionsFor(game, m).some((e) => e.item === card))
@@ -1093,9 +1116,9 @@ type PartyView = 'team' | 'lab' | 'items' | 'forge'
  * (by Opus). See FORGE-OVERHAUL.md before changing how it works or looks.
  */
 /** `under`: what stands under the six places (App's PartyNotes: the Feed button and the partner's state). */
-export function TeamTab({ game, under, choices }: { game: Game; under: ReactNode; choices: ReactNode }) {
+export function TeamTab({ game, under, choices, openForge }: { openForge?:boolean; game: Game; under: ReactNode; choices: ReactNode }) {
   const [page, setPage] = useState<string | null>(null)
-  const [view, setView] = useState<PartyView>('team')
+  const [view, setView] = useState<PartyView>(openForge?'forge':'team')
   const inTeam = new Set(game.team.map((m) => m.uid))
   const shown = [game.partner, ...game.queue, ...game.graduates].find((m) => m.uid === page)
   const cap = TEAM_SIZE
@@ -1124,6 +1147,7 @@ export function TeamTab({ game, under, choices }: { game: Game; under: ReactNode
       <div className="pview" key={view}>
         {view === 'team' && (
           <>
+            <Scouting game={game} />
             <TeamScreen game={game} onInfo={setPage} under={under} between={<>{!game.v22 && <Deck game={game} />}{game.v13 && !game.v22 && <BondPerks game={game} />}</>} />
             {!game.v14 && bench.length > 0 && (
               <Win title="Fully trained, off the party" tone="dark" aside={String(bench.length)}>
