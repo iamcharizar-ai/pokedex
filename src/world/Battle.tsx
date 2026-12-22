@@ -315,7 +315,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
               </div>}
               <div className={`acts ${wild ? '' : 'no-ball'} ${someMega(b) && !b.worn && !moody ? 'has-mega' : ''} ${judged ? 'judged' : ''}`}>
                 {someMega(b) && !b.worn && !moody && <MegaButton b={b} armed={armed} busy={busy} onArm={setArmed} />}
-                {wild && <button type="button" className={`act a-ball ${b.worn ? 'now' : ''}`} disabled={busy} onClick={() => { setTray('ball'); play('tap') }}><ItemIcon id={best?.[0] ?? 'poke-ball'} size={24} />Ball{best && <em>{Math.round(catchChance(b, best[0]) * 100)}%</em>}</button>}
+                {wild && <button type="button" className={`act a-ball ${!best ? 'none' : b.worn ? 'now' : ''}`} disabled={busy} onClick={() => { setTray('ball'); play('tap') }}><ItemIcon id={best?.[0] ?? 'poke-ball'} size={24} />Ball{best && <em>{Math.round(catchChance(b, best[0]) * 100)}%</em>}</button>}
                 {!b.worn && !judged && <button type="button" className="act" disabled={busy} onClick={() => { setTray('team'); play('tap') }}><ItemIcon id="pal-pad" size={24} />Switch{b.freeSwitch && <em>free</em>}</button>}
                 {wild && !b.worn && <button type="button" className="act" disabled={busy || b.calm > 1} onClick={() => { setTray('berry'); play('tap') }}><ItemIcon id="razz-berry" size={24} />Berry</button>}
                 <button type="button" className="act" disabled={busy} onClick={() => void act('run')}><ItemIcon id="escape-rope" size={24} />Leave</button>

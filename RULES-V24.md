@@ -85,7 +85,7 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 | The Forge | your first shard |
 | Legends | your first key |
 
-After the village, at most one opens a morning, and the morning report says so. Nothing that is open closes again. Until a place opens, nothing is earned there unseen: no Symbols, no research. A place that is shut says what opens it, and how far that is.
+After the village, at most one opens a morning, and a scene of its own says so right after the morning report (`src/world/News.tsx`). Nothing that is open closes again. Until a place opens, nothing is earned there unseen: no Symbols, no research. A place that is shut says what opens it, and how far that is.
 
 ## Leaders' challenges (`core/trials.ts`, `src/world/Trials.tsx`)
 
@@ -206,6 +206,18 @@ Every screen of a begun journey is new. The old Gym, Den, Frontier and Mart pane
 
 `?go=<room or tab>` opens one directly (garden, nursery, forge, lab, mart, gym, boss, trainer, day, frontier, quests, dewfall, halt, gate, trials, map, party, bag, dex), for links from Life OS.
 
-## Not built yet
+## Your room (`core/room.ts`, `src/world/{Trainer,MyRoom,Lookout}.tsx`)
 
-An illustrated Level Road and a trainer's room to arrange keepsakes in. The shelf holds them for now.
+- The trainer card has a room: keepsakes, badges and Pokemon stand in it, and it arranges itself until something is moved by hand. The view, the rug and the lamp can be changed.
+- It is one `item_use` row (`what: 'room'`), the newest wins, and it pays nothing and changes no rule.
+- The Level Road is a drawn road on the same card.
+- Which trainer you are is chosen there. On another device a new adventure's trainer shows as Red until the device it was chosen on has opened the room once.
+
+## Sound (`src/lib/{sfx.ts,sound/}`, `src/world/Sounds.tsx`)
+
+- Everything is made in code; no sound files. The switches are under "How it works" on the trainer card, and are kept on the device.
+
+## Places (`src/world/scenes/`)
+
+- Every place, town and hall is painted in code on one pixel grid, by the hour of the day. Only pixel sprites are used for Pokemon, and nothing is drawn over them.
+- A new place is one file there and one line in `scenes/index.ts`; `tools/scenes.test.mjs` paints them all at every size.
