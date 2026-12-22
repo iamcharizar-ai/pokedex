@@ -13,15 +13,15 @@ import { ItemIcon } from '../Item.tsx'
 import { ShopTab } from '../Play.tsx'
 import { SleepWin } from '../Sleep.tsx'
 import { Commands, WeeklyQuest } from '../screens/Commands.tsx'
-import { Garden } from '../screens/Garden.tsx'
 import { LabV22 } from '../screens/LabV22.tsx'
-import { Nursery } from '../screens/Nursery.tsx'
 import { MaxPanel } from '../screens/Special.tsx'
 import type { View as Store } from '../lib/store.ts'
 import { TopLine } from './bits.tsx'
 import { Workshop } from './forge/Workshop.tsx'
 import { Frontier } from './Frontier.tsx'
 import { Gym } from './Gym.tsx'
+import { GardenRoom } from './Garden.tsx'
+import { NurseryRoom } from './Nursery.tsx'
 import { Quests } from './Quests.tsx'
 import { Den } from './Raid.tsx'
 import type { Nav } from './Shell.tsx'
@@ -34,7 +34,7 @@ const NAME: Record<RoomId, [string, string]> = {
 
 export function Room({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   // the Forge and the Gym are rooms of their own making
-  return id === 'boss' && view.game.trips.on ? <Den game={view.game} nav={nav} /> : id === 'quests' ? <Quests game={view.game} nav={nav} /> : id === 'forge' ? <Workshop game={view.game} nav={nav} /> : id === 'frontier' && view.game.trips.on ? <Frontier game={view.game} nav={nav} /> : id === 'gym' && view.game.league.fight ? <Gym game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
+  return id === 'nursery' ? <NurseryRoom game={view.game} nav={nav} /> : id === 'garden' && view.game.v23 ? <GardenRoom key={view.game.today.day} game={view.game} nav={nav} /> : id === 'boss' && view.game.trips.on ? <Den game={view.game} nav={nav} /> : id === 'quests' ? <Quests game={view.game} nav={nav} /> : id === 'forge' ? <Workshop game={view.game} nav={nav} /> : id === 'frontier' && view.game.trips.on ? <Frontier game={view.game} nav={nav} /> : id === 'gym' && view.game.league.fight ? <Gym game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
 }
 function Panel({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   const { game } = view
@@ -43,8 +43,6 @@ function Panel({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
     <div className={`room r-${id}`}>
       <TopLine title={NAME[id][0]} sub={NAME[id][1]} onBack={nav.back} dark>{id === 'trainer' && <button type="button" className="mini" onClick={() => setRules(!rules)}>{rules ? 'Card' : 'Rules'}</button>}</TopLine>
       <main className="w-scroll legacy room-in">
-        {id === 'garden' && <Garden game={game} key={game.today.day} />}
-        {id === 'nursery' && <Nursery game={game} onShop={() => nav.swap({ k: 'room', id: 'mart' })} />}
         {id === 'lab' && <LabV22 game={game} onOpen={(uid) => nav.open({ k: 'mon', uid })} />}
         {id === 'mart' && <ShopTab game={game} />}
         {id === 'gym' && <LeaderCard game={game} />}

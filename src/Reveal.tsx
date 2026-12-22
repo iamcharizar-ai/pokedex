@@ -187,7 +187,8 @@ const loadOpened = (): Set<string> | null => {
  * An egg is opened here even when Life OS has already said it hatched (that is a toast, and it is gone in seconds),
  * and one that was not opened, because the app was shut or Life OS was in front, opens at the next start.
  */
-export function HatchOpener({ game }: { game: Game }) {
+/** The hatches this device has not opened yet, one at a time, when nothing else has the screen. */
+export function useHatches(game: Game): { h: Hatch | null; shiny: boolean; done: () => void } {
   const [queue, setQueue] = useState<Hatch[]>([])
   const opened = useRef<Set<string> | null | undefined>(undefined)
   const count = game.moments.length
@@ -205,15 +206,20 @@ export function HatchOpener({ game }: { game: Game }) {
   }, [count])
   const h = queue[0]
   const turn = useOverlay(Boolean(h), RANK.hatch)
-  if (!h || !turn) return null
-  const shiny = [game.partner, ...game.queue, ...game.graduates].find((m) => m.uid === h.uid)?.shiny
+  const shiny = Boolean(h) && [game.partner, ...game.queue, ...game.graduates].find((m) => m.uid === h.uid)?.shiny === true
   const done = () => {
+    if (!h) return
     // opened for good once the player has tapped through it, and told to Life OS so it does not toast it later
     opened.current = new Set([...(opened.current ?? []), h.uid])
     try { localStorage.setItem(HATCH_KEY, JSON.stringify([...opened.current])) } catch { /* it would only open twice */ }
     markTold([newsKey(h)])
     setQueue((q) => q.slice(1))
   }
+  return { h: h && turn ? h : null, shiny, done }
+}
+export function HatchOpener({ game }: { game: Game }) {
+  const { h, shiny, done } = useHatches(game)
+  if (!h) return null
   const line = h.dupe ? `You had ${nameOf(h.form)} already, so it gave yours hearts instead.` : 'The egg hatched. It is in My Pokemon.'
   return (
     <Capsule key={h.uid} box={<ItemIcon id={h.egg ?? 'rare-egg'} size={120} />} rarity="epic" title={`${nameOf(h.form)}!`} line={line} lit={litFor('big', { form: h.form, shiny })} onDone={done}>

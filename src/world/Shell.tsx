@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Biome } from '../../core/places.ts'
 import type { TripRecord } from '../../core/trips.ts'
-import { ChestOpener, HatchOpener } from '../Reveal.tsx'
+import { ChestOpener } from '../Reveal.tsx'
 import { Recap } from '../Recap.tsx'
 import { Toasts } from '../Toasts.tsx'
 import { PartyAutoFill } from '../Team.tsx'
@@ -18,6 +18,7 @@ import { Home } from './Home.tsx'
 import { DexTab } from './Dex.tsx'
 import { MapTab } from './Map.tsx'
 import { MonProfile } from './Mon.tsx'
+import { HatchShow } from './Nursery.tsx'
 import { PartyTab } from './Party.tsx'
 import { BagTab } from './Bag.tsx'
 import { Room, type RoomId } from './Rooms.tsx'
@@ -114,7 +115,7 @@ export function Shell() {
       {over.length === 0 && tab === 'home' && <>
         <Toasts game={game} today={view.today} toldKeys={view.told} />
         <ChestOpener game={game} toldKeys={view.told} />
-        <HatchOpener game={game} />
+        <HatchShow game={game} />
         <Recap game={game} today={view.today} toldKeys={view.told} />
       </>}
       {(over.length > 0 || tab !== 'home') && <Notes />}
