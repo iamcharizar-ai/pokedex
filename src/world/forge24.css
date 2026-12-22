@@ -11,10 +11,10 @@
 .fg-beam { position: absolute; z-index: 4; width: 34px; height: 0; translate: -50% 0; opacity: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95) 38% 62%, transparent); filter: blur(1px); }
 .fg-stone { position: absolute; z-index: 5; width: 0; height: 0; } .fg-stone > div { position: absolute; left: 0; top: 0; translate: -50% -50%; animation: hang 4.4s ease-in-out infinite; }
 .fg-stone::before { content: ''; position: absolute; width: 210px; height: 210px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgba(8, 5, 18, 0.78) 25%, rgba(8, 5, 18, 0.4) 46%, transparent 68%); }
-.fg-px { display: block; image-rendering: pixelated; filter: drop-shadow(0 0 9px color-mix(in srgb, var(--tc) 60%, transparent)); }
+.fg-px { display: block; image-rendering: pixelated; filter: drop-shadow(0 0 9px rgba(255, 240, 214, 0.55)); }
 .fg-stone .all { opacity: 0; } .fg-room[data-whole] .fg-stone .all { opacity: 1; } .fg-room[data-whole] .fg-stone .part { opacity: 0; }
 .fg-stone.joined .part .fg-px { animation: hum 1.9s ease-in-out infinite; }
-@keyframes hang { 50% { transform: translateY(-7px); } } @keyframes hum { 50% { filter: drop-shadow(0 0 18px #fff) brightness(1.18); } }
+@keyframes hang { 50% { transform: translateY(-7px); } } @keyframes hum { 0%, 100% { filter: drop-shadow(0 0 9px rgba(255, 240, 214, 0.55)) brightness(1); } 50% { filter: drop-shadow(0 0 18px rgba(255, 250, 238, 0.95)) brightness(1.16); } }
 .fg-key { position: absolute; z-index: 6; translate: -50% -50%; min-width: 60px; min-height: 60px; display: grid; place-items: center; padding: 0; border: 0; background: none; opacity: 0; pointer-events: none; }
 .at-key .fg-key { opacity: 1; pointer-events: auto; cursor: pointer; animation: rise24 0.5s cubic-bezier(0.2, 1.6, 0.4, 1), offer 1.3s ease-in-out 0.5s infinite; } .at-key .fg-dark { opacity: 0.5; transition: opacity 0.4s; }
 @keyframes rise24 { from { transform: translateY(70px); opacity: 0; } } @keyframes offer { 50% { transform: translateY(-12px); filter: drop-shadow(0 0 16px #fff) brightness(1.2); } }

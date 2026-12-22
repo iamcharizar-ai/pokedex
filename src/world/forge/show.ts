@@ -36,8 +36,7 @@ export interface Parts {
   stone: HTMLElement; mon: HTMLElement | null; pale: HTMLElement | null; mega: HTMLElement | null
   key: HTMLElement; beam: HTMLElement; dark: HTMLElement; flash: HTMLElement; shard: HTMLElement
 }
-interface Bit { x0: number; y0: number; x1: number; y1: number; at: number; c: string }
-type Landing = { k: 'land'; t0: number; from: Pt; f: number; kind: string; last: boolean; art: StoneArt; px: number; hit: boolean; bits: Bit[]; clap: boolean; landed: () => void; done: () => void }
+type Landing = { k: 'land'; t0: number; from: Pt; f: number; kind: string; last: boolean; art: StoneArt; px: number; opened: boolean; hit: boolean; done_: boolean; clap: boolean; landed: () => void; done: () => void }
 type Forging = { k: 'forge'; t0: number; gentle: boolean; kinds: string[]; fired: Set<string>; bolt: number; done: () => void }
 
 export class Show {
@@ -128,8 +127,9 @@ export class Show {
 
   // ── a shard finds its facet ──
   /**
-   * The shard leaves the shelf (`from`, on the screen), comes to the front where its colour can be seen, turns, and strikes its place. There it breaks into the
-   * facet: every pixel of that part of the stone flies out of it to where it belongs. `landed` is when the facet is there; the third also claps the three together.
+   * The shard leaves the shelf (`from`, on the screen) while the gap it is for lights up in its colour. In front of the gap it opens into the very piece that is
+   * missing, in crystal of its own colour, and stays a moment to be read; then it slides home, locks, and cools into the stone. `landed` is when the picture under
+   * it takes over; the third also claps the three together.
    */
   land24(o: { from: HTMLElement; f: number; kind: string; last: boolean; art: StoneArt; px: number; landed: () => void; done: () => void }): void {
     const r = this.p.root.getBoundingClientRect(), b = o.from.getBoundingClientRect()
@@ -143,52 +143,71 @@ export class Show {
       return
     }
     forgeSound.lift()
-    this.act = { k: 'land', t0: performance.now(), from: { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2 }, f: o.f, kind: o.kind, last: o.last, art: o.art, px: o.px, hit: false, bits: [], clap: false, landed: o.landed, done: o.done }
+    this.act = { k: 'land', t0: performance.now(), from: { x: b.left - r.left + b.width / 2, y: b.top - r.top + b.height / 2 }, f: o.f, kind: o.kind, last: o.last, art: o.art, px: o.px, opened: false, hit: false, done_: false, clap: false, landed: o.landed, done: o.done }
     this.kick()
   }
   private land(a: Landing, now: number): void {
-    const t = Math.max(0, now - a.t0) / 1000, { shard, dark, mon } = this.p, w = this.p.root.clientWidth
-    const LIFT = 0.55, TURN = 0.95, HIT = 1.18, SET = 1.62, END = a.last ? 2.5 : 1.95
-    const front = { x: w / 2, y: this.at(this.p.stone).y - a.px }, hue = shardHex(a.kind)
-    const parts = facetPixels(a.art, a.f), mx = parts.reduce((n, p) => n + p.x, 0) / parts.length + 0.5, my = parts.reduce((n, p) => n + p.y, 0) / parts.length + 0.5
-    const goal = this.pixel(mx + DRIFT[a.f][0], my + DRIFT[a.f][1], a.px)
-    dark.style.opacity = String(t < SET ? 0.62 * clamp(t / 0.3) : 0.62 * (1 - clamp((t - SET) / 0.3)))
+    const t = Math.max(0, now - a.t0) / 1000, { shard, dark, mon } = this.p, w = this.p.root.clientWidth, g = this.g, hue = shardHex(a.kind)
+    const LIFT = 0.5, OPEN = 0.86, HOLD = 1.32, HIT = 1.6, SET = 2.15, END = a.last ? 3.05 : 2.5
+    const parts = facetPixels(a.art, a.f), [cx, cy] = [parts.reduce((n, p) => n + p.x, 0) / parts.length + 0.5, parts.reduce((n, p) => n + p.y, 0) / parts.length + 0.5]
+    const [dx, dy] = DRIFT[a.f], home = this.pixel(cx + dx, cy + dy, a.px), mid = this.at(this.p.stone)
+    // it waits outside its own gap, on the side it goes in by, far enough to be seen whole and never off the edge
+    const away = a.px * 7.5, len = Math.hypot(dx, dy) || 1, half = a.px * 6
+    const wait = { x: Math.max(half, Math.min(w - half, home.x + (dx / len) * away)), y: Math.max(half * 0.8, home.y + (dy / len) * away * (dy < 0 ? 0.62 : 0.4)) }
+    dark.style.opacity = String(t < SET ? 0.68 * clamp(t / 0.3) : 0.68 * (1 - clamp((t - SET) / 0.3)))
+    // the gap it is for, ringed in its colour from the moment the shard leaves the shelf
     if (t < HIT) {
-      // up from the shelf in an arc, held a moment at the front, then in
-      const p = inOut(t / LIFT), q = clamp((t - TURN) / (HIT - TURN)), s = q > 0 ? 5 - 3.6 * q * q : 2 + 3 * p
-      const x = q > 0 ? front.x + (goal.x - front.x) * q * q : a.from.x + (front.x - a.from.x) * p, y = q > 0 ? front.y + (goal.y - front.y) * q * q : a.from.y + (front.y - a.from.y) * p - Math.sin(p * Math.PI) * 30
-      const turn = q > 0 ? 0 : (1 - clamp((t - LIFT * 0.4) / (TURN - LIFT * 0.4))) * -200
-      shard.style.opacity = '1'
-      shard.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${turn}deg) scale(${s})`
-      shard.style.filter = `drop-shadow(0 0 ${3 + 4 * p}px ${hue}) brightness(${1 + 0.35 * p})`
-      return
+      const beat = 0.45 + 0.45 * Math.abs(Math.sin(t * 5.5)), at = (p: { x: number; y: number }) => this.pixel(p.x + 0.5, p.y + 0.5, a.px), has = new Set(parts.map((p) => p.y * 100 + p.x))
+      g.fillStyle = hue
+      for (const p of parts) { if ([[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => has.has((p.y + j) * 100 + p.x + i))) { g.globalAlpha = 0.16 * beat } else g.globalAlpha = beat; const e = at(p); g.fillRect(e.x - a.px / 2, e.y - a.px / 2, a.px + 0.5, a.px + 0.5) }
+      g.globalAlpha = 1
     }
+    // the shard, up from the shelf and turning
+    const open = clamp((t - LIFT) / (OPEN - LIFT))
+    if (open < 1) {
+      const p = inOut(t / LIFT), s = 2 + 3.4 * p
+      shard.style.opacity = String(1 - open)
+      shard.style.transform = `translate(${a.from.x + (wait.x - a.from.x) * p}px, ${a.from.y + (wait.y - a.from.y) * p - Math.sin(p * Math.PI) * 26}px) translate(-50%, -50%) rotate(${(1 - p) * -220}deg) scale(${s * (1 + open * 0.35)})`
+      shard.style.filter = `drop-shadow(0 0 ${3 + 4 * p}px ${hue}) brightness(${1 + 1.4 * open})`
+    } else shard.style.opacity = '0'
+    // it opens into the piece that is missing: the same pixels, in crystal of the shard's colour, held where it can be read, then home
+    if (open > 0 && t < SET) {
+      if (!a.opened) { a.opened = true; forgeSound.pull(a.f); this.fx.spark(wait.x, wait.y, 26, hue, 150, 0.5) }
+      const q = clamp((t - HOLD) / (HIT - HOLD)), slide = q * q * q, size = (1.42 - 0.42 * slide) * (0.55 + 0.45 * out(open)), at = { x: wait.x + (home.x - wait.x) * slide, y: wait.y + (home.y - wait.y) * slide + (q > 0 ? 0 : Math.sin(t * 5) * 2.5) }
+      const [hr, hg, hb] = shardRgb(a.kind).map((v) => v * 255), cool = clamp((t - HIT - 0.05) / (SET - HIT - 0.05)), hot = t < HIT ? clamp(1 - open * 1.25) : 1 - clamp((t - HIT) / 0.22), px = a.px * size, has = new Set(parts.map((p) => p.y * 100 + p.x))
+      // a trail as it goes in
+      if (q > 0.15 && q < 1) for (let k = 1; k <= 3; k++) { g.globalAlpha = 0.16 / k; g.fillStyle = hue; for (const p of parts) g.fillRect(at.x + (p.x + 0.5 - cx) * px + (wait.x - home.x) * 0.09 * k - px / 2, at.y + (p.y + 0.5 - cy) * px + (wait.y - home.y) * 0.09 * k - px / 2, px, px) }
+      for (const p of parts) {
+        const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => !has.has((p.y + j) * 100 + p.x + i)), lit = (p.c[0] + p.c[1] + p.c[2]) / 765, x = at.x + (p.x + 0.5 - cx) * px, y = at.y + (p.y + 0.5 - cy) * px
+        // crystal: the shard's colour, shaded by the stone's own light and dark, paler along its cut edge
+        const k = 0.5 + lit * 0.62, c = [hr, hg, hb].map((v, n) => { const glass = Math.min(255, v * k + (edge ? 58 : lit > 0.8 ? 40 : 0)), own = p.c[n], m = glass + (own - glass) * (t < HIT ? 0.1 : 0.1 + 0.9 * cool); return Math.round(m + (255 - m) * hot * 0.85) })
+        g.globalAlpha = 1; g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.fillRect(x - px / 2, y - px / 2, px + 0.6, px + 0.6)
+      }
+    }
+    if (t < HIT) return
     if (!a.hit) {
       a.hit = true
-      shard.style.opacity = '0'
-      a.bits = parts.map((p) => { const e = this.pixel(p.x + 0.5 + DRIFT[a.f][0], p.y + 0.5 + DRIFT[a.f][1], a.px), d = Math.hypot(e.x - goal.x, e.y - goal.y); return { x0: goal.x + (Math.random() - 0.5) * 10, y0: goal.y + (Math.random() - 0.5) * 10, x1: e.x, y1: e.y, at: d * 0.0025 + Math.random() * 0.06, c: `rgb(${p.c[0]},${p.c[1]},${p.c[2]})` } })
       forgeSound.snap(this.kinds.filter(Boolean).length - 1); forgeSound.trickle()
-      this.fx.spark(goal.x, goal.y, 34, hue, 230, 0.6); this.fx.ring(goal.x, goal.y, 6, a.px * 9, hue, 0.5, 4)
+      this.fx.spark(home.x, home.y, 38, hue, 240, 0.6); this.fx.ring(home.x, home.y, 6, a.px * 9, hue, 0.5, 4)
       mon?.animate([{ transform: 'none' }, { transform: 'translateY(-14px)' }, { transform: 'none' }, { transform: 'translateY(-5px)' }, { transform: 'none' }], { duration: 560, delay: 160, easing: 'ease-out' })
     }
     const k = shakeAt(t - HIT, 90)
     this.p.stone.style.translate = k.x || k.y ? `${k.x}px ${k.y}px` : ''
-    // the facet, pixel by pixel, white-hot and cooling to its own colours
-    if (t < SET) for (const b of a.bits) {
-      const p = out((t - HIT - b.at) / 0.26), x = b.x0 + (b.x1 - b.x0) * p, y = b.y0 + (b.y1 - b.y0) * p, g = this.g
-      g.globalAlpha = 1; g.fillStyle = b.c; g.fillRect(x - a.px / 2, y - a.px / 2, a.px + 0.5, a.px + 0.5)
-      g.globalAlpha = 1 - clamp((t - HIT) / (SET - HIT)); g.fillStyle = '#fff'; g.fillRect(x - a.px / 2, y - a.px / 2, a.px + 0.5, a.px + 0.5)
+    // light runs once along the cut it closed
+    if (t < SET + 0.25) {
+      const run = clamp((t - HIT) / 0.5), rows = parts.filter((p) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => { const X = p.x + i, Y = p.y + j; return X >= 0 && Y >= 0 && X < 14 && Y < 14 && a.art[Y * 14 + X][3] > 60 && !parts.some((q) => q.x === X && q.y === Y) })).sort((p, q) => Math.atan2(p.y - cy, p.x - cx) - Math.atan2(q.y - cy, q.x - cx))
+      rows.forEach((p, n) => { const d = Math.abs(n / rows.length - run * 1.3); if (d > 0.3) return; const e = this.pixel(p.x + 0.5 + dx, p.y + 0.5 + dy, a.px); g.globalAlpha = 1 - d / 0.3; g.fillStyle = '#fff'; g.fillRect(e.x - a.px / 2, e.y - a.px / 2, a.px + 0.5, a.px + 0.5) })
       g.globalAlpha = 1
-    } else if (a.bits.length) { a.landed(); a.bits = [] }
+    }
+    if (t >= SET && !a.done_) { a.done_ = true; a.landed() }
     this.fill[a.f] = settle(clamp((t - HIT) / 1.1), 3)
     this.light()
     // the third: they are one shape now, and it is heard
-    if (a.last && t >= 1.95 && !a.clap) {
+    if (a.last && t >= 2.45 && !a.clap) {
       a.clap = true
-      const c = this.at(this.p.stone)
       forgeSound.float()
-      this.fx.ring(c.x, c.y, a.px * 5, a.px * 15, '#ffffff', 0.7, 5); this.fx.spark(c.x, c.y, 40, '#ffffff', 260, 0.8)
-      for (let i = 0; i < 3; i++) this.fx.bolt(this.at(this.p.wells[i]), c, shardHex(this.kinds[i]), 0.35, 2.5)
+      this.fx.ring(mid.x, mid.y, a.px * 5, a.px * 15, '#ffffff', 0.7, 5); this.fx.spark(mid.x, mid.y, 40, '#ffffff', 260, 0.8)
+      for (let i = 0; i < 3; i++) this.fx.bolt(this.at(this.p.wells[i]), mid, shardHex(this.kinds[i]), 0.35, 2.5)
       this.p.stone.animate([{ scale: 1.16 }, { scale: 0.96 }, { scale: 1 }], { duration: 420, easing: 'ease-out' })
     }
     if (t >= END) { this.act = null; this.fill[a.f] = 1; dark.style.opacity = ''; this.p.stone.style.translate = ''; this.light(); a.done() }

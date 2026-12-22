@@ -55,7 +55,7 @@ export function stonePixels(art: StoneArt, look: Look): { x: number; y: number; 
     const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => (inside(art, x + i, y + j) ? facetAt(x + i, y + j) : -1))
     const cut = near.some((n) => n >= 0 && n !== f), rim = near.includes(-1)
     if (look.whole) out.push({ x: x + PAD, y: y + PAD, c })
-    else if (has) out.push({ x: x + PAD + dx, y: y + PAD + dy, c: cut ? mix(c, full ? [255, 255, 255] : hexRgb(has), full ? 0.42 : 0.3) : c })
+    else if (has) out.push({ x: x + PAD + dx, y: y + PAD + dy, c: cut ? mix(c, full ? [255, 255, 255] : hexRgb(has), full ? 0.42 : 0.5) : !full && rim ? mix(c, hexRgb(has), 0.32) : c })
     else {
       const w = hexRgb(look.want[f])
       if (cut || rim) out.push({ x: x + PAD, y: y + PAD, c: [w[0], w[1], w[2], rim ? 235 : 120] })
