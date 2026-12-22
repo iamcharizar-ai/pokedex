@@ -5,6 +5,7 @@
 // What has been shown is remembered on this device alone (it is not progress,
 // so it does not belong in the ledger).
 import { DOORS } from '../core/doors.ts'
+import { placesSaid } from '../core/trips.ts'
 import { mine } from './lib/mine.ts'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { isGym, leaderOf, nameOf, spritePath, type Game, type Moment } from '../core/fold.ts'
@@ -116,6 +117,7 @@ function tell(m: Moment, game: Game): Told {
       if (m.what === 'kill') return { title: 'Boss beaten', line: `${nameOf(m.form)} is down. Its prize waits in Collect.`, art: 'mon', form: m.form }
       if (m.what === 'catch') return { title: 'Boss caught!', line: `${m.shiny ? 'A shiny ' : ''}${nameOf(m.form)} is in My Pokemon.`, art: 'mon', form: m.form, shiny: m.shiny }
       return { title: '', line: '', art: 'none' }
+    case 'road': return { title: 'A new road', line: `You found the way to ${placesSaid(m.all)}.`, art: 'none' }
     case 'door': return { title: `${DOORS[m.id].name} is open`, line: DOORS[m.id].news, art: 'none' }
     case 'review': return { title: 'Month reviewed', line: 'A Comet Shard is yours. It fits any Mega: three forge a stone.', art: 'item', item: 'comet-shard' }
     case 'key': return { title: 'Key Stone', line: 'Three shards now forge a Mega Stone for a fully evolved Pokemon.', art: 'key' }

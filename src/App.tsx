@@ -1,5 +1,6 @@
 import { TAG_NAME, plural, badgesWon, Win, regionOf, GymBadge, Count } from './Common.tsx'
 import { DOORS } from '../core/doors.ts'
+import { placesSaid } from '../core/trips.ts'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { OPEN_COUNTER } from './lib/deeplink.ts'
 import { flushSync } from 'react-dom'
@@ -829,7 +830,7 @@ export function DexTab({ game }: { game: Game }) {
 }
 
 // ── Journey (the Trainer tab's old name in the code) ───────────────────────
-const KIND: Record<Moment['kind'], string> = { door: 'Open', track: 'Track', level: 'Level', evolve: 'Evolved', graduate: 'Trained', partner: 'Partner', catch: 'Caught', appear: 'Wild', form: 'Form', region: 'Region', gym: 'Gym', league: 'League', use: 'Choice', key: 'Key Stone', review: 'Review', boss: 'Boss', mega: 'Mega', transfer: 'Professor', quest: 'Quest', season: 'Season', hatch: 'Hatched', chest: 'Chest', feat: 'Feat', gear: 'Gear', kit: 'Kit', flee: 'Fled', slip: 'Slipped', pickup: 'Pickup', forage: 'Forage', dream: 'Dream', endure: 'Endured', symbol: 'Frontier', summon: 'Legend', fossil: 'Lab', itemevo: 'Evolved', lap: 'Rematch', research: 'Professor', master: 'Lv 100' }
+const KIND: Record<Moment['kind'], string> = { door: 'Open', road: 'Road', track: 'Track', level: 'Level', evolve: 'Evolved', graduate: 'Trained', partner: 'Partner', catch: 'Caught', appear: 'Wild', form: 'Form', region: 'Region', gym: 'Gym', league: 'League', use: 'Choice', key: 'Key Stone', review: 'Review', boss: 'Boss', mega: 'Mega', transfer: 'Professor', quest: 'Quest', season: 'Season', hatch: 'Hatched', chest: 'Chest', feat: 'Feat', gear: 'Gear', kit: 'Kit', flee: 'Fled', slip: 'Slipped', pickup: 'Pickup', forage: 'Forage', dream: 'Dream', endure: 'Endured', symbol: 'Frontier', summon: 'Legend', fossil: 'Lab', itemevo: 'Evolved', lap: 'Rematch', research: 'Professor', master: 'Lv 100' }
 const aOrAn = (w: string): string => `${/^[AEIOU]/i.test(w) ? 'an' : 'a'} ${w}`
 function line(m: Moment): string {
   switch (m.kind) {
@@ -854,6 +855,7 @@ function line(m: Moment): string {
     case 'quest': return `${m.name}: ${m.coins ? `+${m.coins} coins` : `+${m.gems} gems`}`
     case 'season': return `Season step ${m.step}: ${m.coins ? `+${m.coins} coins` : m.gems ? `+${m.gems} gems` : itemName(m.item)}`
     case 'hatch': return `A Rare Egg hatched into ${nameOf(m.form)}`
+    case 'road': return `Found the way to ${placesSaid(m.all)}`
     case 'door': return `${DOORS[m.id].name} opened`
     case 'review': return `Month reviewed (${m.n}): a Comet Shard, which fits any Mega`
     case 'boss': {

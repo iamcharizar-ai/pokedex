@@ -7,7 +7,7 @@ import type { DayFacts } from '../../core/facts.ts'
 import { itemName } from '../../core/economy.ts'
 import { LEAGUES } from '../../core/gyms.ts'
 import { REGIONS } from '../../core/rules.ts'
-import { ROUTES } from '../../core/trips.ts'
+import { placesSaid, ROUTES } from '../../core/trips.ts'
 import { ARENA_IDS, ARENAS, brainOf, ROUNDS } from '../../core/arena.ts'
 import { SPECIES } from '../../core/species.ts'
 import { FACILITIES } from '../../core/frontier.ts'
@@ -71,7 +71,7 @@ export function journalOf(g: Game, facts: readonly DayFacts[], deeds: readonly D
     else if (l.how === 'caught') put(l.day, { kind: 'mon', icon: 'poke-ball', text: `${l.shiny ? 'A shiny ' : ''}${foe} came with you from ${l.kind === 'here' ? 'the edge of the camp' : at}.`, uid: l.uid, form: l.form, shiny: l.shiny, ...(l.shiny ? { big: true as const } : {}) })
     else if (l.kind === 'trainer' && l.how === 'won') put(l.day, { kind: 'fight', icon: 'choice-band', text: `You won a battle at ${at}.` })
     else if (l.kind === 'find' && l.item) put(l.day, { kind: 'find', icon: l.item, text: `Found at ${at}: ${l.count && l.count > 1 ? `${l.count} × ` : ''}${itemName(l.item)}.` })
-    if (l.found?.length) put(l.day, { kind: 'find', icon: 'town-map', text: `You found the way to ${l.found.map((b) => ROUTES[b].name).join(' and ')}.` })
+    if (l.found?.length) put(l.day, { kind: 'find', icon: 'town-map', text: `You found the way to ${placesSaid(l.found)}.` })
   }
   if (g.trips.night?.kind === 'visitor') put(g.trips.night.day, { kind: 'find', icon: 'lunar-wing', text: `${nameOf(g.trips.night.form!)} came by the camp in the night.`, form: g.trips.night.form })
   for (const t of TOWN_IDS) { const s = g.trips.towns[t]; if (s.gift) put(s.gift, { kind: 'find', icon: 'soothe-bell', text: `${TOWNS[t].name} counts you as one of its own.`, big: true }) }

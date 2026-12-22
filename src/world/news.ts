@@ -10,6 +10,7 @@ import { FACILITIES } from '../../core/frontier.ts'
 import { isGym, leaderOf, nameOf, type Game, type Mon, type Moment } from '../../core/fold.ts'
 import { LEAGUES, lineup } from '../../core/gyms.ts'
 import { REGIONS } from '../../core/rules.ts'
+import { ROUTES } from '../../core/trips.ts'
 import { badgeName, fmtDay, leagueName } from '../lib/art.ts'
 import { mine } from '../lib/mine.ts'
 
@@ -21,6 +22,7 @@ export function weight(m: Moment): number {
     case 'league': return 9.5
     case 'door': return 9.2 - Object.keys(DOORS).indexOf(m.id) / 100
     case 'region': return 8.8
+    case 'road': return 8.7
     case 'key': return 8.6
     case 'symbol': return m.tier === 'gold' ? 8.4 : 6
     case 'gym': return isGym(m.league, m.slot) ? 7.8 : m.slot === lineup(LEAGUES[m.league]).length - 1 ? 8.2 : 7
@@ -92,6 +94,7 @@ export function say(m: Moment, g: Game): Say | null {
   const nick = 'uid' in m && m.uid ? who(g, m.uid)?.nick : undefined
   switch (m.kind) {
     case 'door': return { title: DOORS[m.id].name, line: DOOR_LINE[m.id] }
+    case 'road': return m.all.length === 1 ? { title: ROUTES[m.id].name, line: ROUTES[m.id].line } : { title: `${m.all.length === 2 ? 'Two' : m.all.length === 3 ? 'Three' : m.all.length} new roads`, line: `Out of ${ROUTES[m.from].name}. Where first?` }
     case 'region': return { title: REGIONS[m.n - 1], line: `Pokémon from ${REGIONS[m.n - 1]} can turn up in the wild now.` }
     case 'evolve': return { title: nameOf(m.form), line: `${nick ?? `Your ${nameOf(m.from)}`} evolved.` }
     case 'itemevo': return { title: nameOf(m.form), line: `The ${itemName(m.item)} did it: ${nick ?? `your ${nameOf(m.from)}`} evolved.` }

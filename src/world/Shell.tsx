@@ -33,7 +33,7 @@ import { useAir } from './Sounds.tsx'
 import { navStack, type NavStack } from './navstack.ts'
 
 export type Tab = 'bag' | 'party' | 'home' | 'map' | 'dex'
-export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string } | { k: 'room'; id: RoomId } | { k: 'arena'; id: ArenaId } | { k: 'town'; id: TownId }
+export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string; /** come to see it grow */ grow?: boolean } | { k: 'room'; id: RoomId } | { k: 'arena'; id: ArenaId } | { k: 'town'; id: TownId }
 export interface Nav { open: (o: Over) => void; swap: (o: Over) => void; back: () => void; go: (t: Tab) => void }
 
 const TABS: [Tab, string, string][] = [['bag', 'Bag', 'explorer-kit'], ['party', 'Party', ''], ['home', 'Camp', 'poke-ball'], ['map', 'Map', 'town-map'], ['dex', 'Dex', 'journal']]
@@ -107,7 +107,7 @@ export function Shell() {
     switch (o.k) {
       case 'trail': return <Trail view={view} place={o.place} here={Boolean(o.here)} nav={nav} onArrive={setPlace} />
       case 'battle': return isRaidTrip(o.trip.n) ? <Raid view={view} trip={o.trip} nav={nav} /> : <Battle view={view} trip={o.trip} nav={nav} />
-      case 'mon': return <MonProfile game={game} facts={view.facts} uid={o.uid} nav={nav} />
+      case 'mon': return <MonProfile game={game} facts={view.facts} uid={o.uid} grow={o.grow} nav={nav} />
       case 'town': return <Town game={game} id={o.id} nav={nav} />
       case 'arena': return <Arena game={game} id={o.id} nav={nav} />
       case 'room': return <Room id={o.id} view={view} nav={nav} />

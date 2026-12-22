@@ -3,6 +3,7 @@ import { mine } from '../lib/mine.ts'
 import { levelOf } from '../../core/rules.ts'
 import type { Game, Mon } from '../../core/fold.ts'
 import { itemOf, TRIP_BALLS, type Entrant } from '../../core/battle.ts'
+import { FREE_PLACE, placeFolk } from '../../core/places.ts'
 import { readTrip, type Biome, type Lead, type Pace, type TripRecord } from '../../core/trips.ts'
 import { ARENA_IDS, ARENA_LV, arenaFoes, arenaNumber, ARENAS, hallTier, roomOf, type ArenaId, type ArenaKey } from '../../core/arena.ts'
 import { moodOf } from '../../core/halls.ts'
@@ -18,6 +19,20 @@ import { isTrialTrip, readTrialNumber, trialFoes, trialNumber, TRIALS, type Tria
 export const everyone = (g: Game): Mon[] => [g.partner, ...g.queue, ...g.graduates]
 export const monOf = (g: Game, uid: string): Mon | undefined => everyone(g).find((m) => m.uid === uid)
 export const called = (m: Mon, name: string): string => m.nick ?? name
+
+/** Where the camp says to go next, and why. The last place you went, until another has been found that you have never walked in, or everybody who lives in
+ *  this one is yours and somebody elsewhere is not. Nowhere is too far: who is met is never far above your best (levelAt). */
+export function whereNext(g: Game, last: Biome): { place: Biome; why: 'new' | 'more' | null } {
+  const t = g.trips, lone = (b: Biome) => placeFolk(b).filter((id) => (SPECIES[id].g ?? 9) <= g.regions && !g.dex[id]?.own).length
+  const been = new Set(t.log.filter((x) => !x.gym).map((x) => x.place)), else_ = t.open.filter((b) => b !== last)
+  const fresh = else_.find((b) => !been.has(b) && placeFolk(b).some((id) => (SPECIES[id].g ?? 9) <= g.regions))
+  // one new land a day is enough to be sent to; the map goes as fast as you like
+  const today = t.log.some((x, i) => x.day === g.today.day && !x.gym && x.place !== FREE_PLACE && !t.log.slice(0, i).some((y) => !y.gym && y.place === x.place))
+  if (fresh && !today) return { place: fresh, why: 'new' }
+  if (lone(last) > 0) return { place: last, why: null }
+  const more = else_.map((b) => [b, lone(b)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])[0]
+  return more ? { place: more[0], why: 'more' } : { place: last, why: null }
+}
 
 const SQUAD_KEY = 'pokedex.squad.v1', TRIP_KEY = 'pokedex.trip.v1'
 /** The three who went last, if they are still here; else the strongest of the party with the partner among them. */

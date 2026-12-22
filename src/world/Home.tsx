@@ -1,9 +1,9 @@
 // The camp: where the game opens. One scene, your partner in the middle of it, whatever is near the camp standing where it stands, and one
 // big button that is always the next thing worth doing. Nothing here scrolls and nothing here has to be read.
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { SPECIES } from '../../core/species.ts'
 import { evolveAt, levelOf } from '../../core/rules.ts'
-import { leaderOf, nameOf, type Game } from '../../core/fold.ts'
+import { leaderOf, nameOf, type Game, type Mon } from '../../core/fold.ts'
 import type { Biome } from '../../core/places.ts'
 import { ROUTES, STEPS_PER_TRIP, STEP_TRIPS, sumTrips } from '../../core/trips.ts'
 import { rhythmOf } from '../../core/fitness.ts'
@@ -14,6 +14,7 @@ import { ItemIcon } from '../Item.tsx'
 import { Count } from '../Common.tsx'
 import { dropIn, react } from '../lib/fx.ts'
 import { play } from '../lib/sfx.ts'
+import { mine } from '../lib/mine.ts'
 import { markTold, type View as Store } from '../lib/store.ts'
 import { newsKey } from '../../core/events.ts'
 import { addDays } from '../../core/facts.ts'
@@ -22,7 +23,7 @@ import { Ceremony, type Change } from './Evolve.tsx'
 import { mix } from '../screens/stage.ts'
 import { paintFire, paintFireflies, paintPath, paintPost, paintTent } from './camp.ts'
 import { campLayout, type CampLayout } from './layout.ts'
-import { called, everyone } from './outing.ts'
+import { called, everyone, whereNext } from './outing.ts'
 import { Place, Stand, type View } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
 import { Morning, nightKey } from './Morning.tsx'
@@ -51,12 +52,15 @@ export const readyToGrow = (g: Game) => everyone(g).filter((m) => {
 })
 
 /** What the partner has to say, once, as you walk up: about you, never a chore. */
+const GROW_KEY = 'pokedex.grow.v1'
+const growAsked = (): string[] => { try { const v = JSON.parse(localStorage.getItem(mine(GROW_KEY)) ?? '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
+const askGrow = (m: Mon): string[] => { const all = [...growAsked(), `${m.uid}:${m.form}`].slice(-60); try { localStorage.setItem(mine(GROW_KEY), JSON.stringify(all)) } catch { /* asked again next time */ } return all }
+
 function greeting(g: Game, name: string, steps: number): string {
   const last = g.trips.log[g.trips.log.length - 1], quiet = g.days.slice(-8, -1).every((d) => d.pillars === 0)
   if (!g.days.some((d) => d.xp > 0 || d.ticked > 0)) return `This is ${name}. It has been waiting to meet you.`
   if (g.wild?.caught) return `${nameOf(g.wild.form)} came with us today!`
   if (last?.day === g.today.day && last.sign) return signText(last.place, last.sign)
-  if (last?.day === g.today.day && last.found?.length) return `We know the way to ${ROUTES[last.found[0]].name} now!`
   if (g.trips.wind.today) return `You ran, and ${name} has its second wind. We could go far.`
   if (last?.day === g.today.day && last.how === 'fled') return 'That one was quick. There will be another.'
   if (g.today.pillars > 0) return `${name} can tell you worked today.`
@@ -82,16 +86,18 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   const grew = since ? game.moments.filter((m) => (m.kind === 'evolve' || m.kind === 'itemevo') && m.uid === partner.uid && m.day >= since && m.day >= addDays(game.today.day, -3) && !view.told.has(newsKey(m))).pop() : undefined
   const [seeing, setSeeing] = useState<Change | null>(null)
   useEffect(() => { if (!view.play.resting && !covered && !seeing && grew && (grew.kind === 'evolve' || grew.kind === 'itemevo')) { setSeeing({ from: grew.from, to: grew.form, shiny: partner.shiny, lv: levelOf(partner.xp), name: called(partner, nameOf(grew.from)) }); markTold([newsKey(grew)]) } }, [covered, grew && newsKey(grew)])
-  const grow = readyToGrow(game)
+  // whoever can evolve is said once; after that it is on their own page, and the day goes on
+  const [asked, setAsked] = useState(growAsked), grow = readyToGrow(game).filter((m) => !asked.includes(`${m.uid}:${m.form}`))
   // the first look at the camp this morning
   const night = trips.night, morning = !view.play.resting && !covered && !seeing && !grew && night?.day === game.today.day && !view.told.has(nightKey(night.day)) ? night : null
   const standing = wild && !wild.caught ? wild : null
   const leader = leaderOf(game.league.index, game.league.slot)
-  const act = grow[0] ? { word: 'Evolve', note: nameOf(grow[0].form), tone: 'crystal', go: () => nav.open({ k: 'mon', uid: grow[0].uid }) }
+  const next = useMemo(() => whereNext(game, place), [game, place])
+  const act = grow[0] ? { word: 'Evolve', note: nameOf(grow[0].form), tone: 'crystal', go: () => { setAsked(askGrow(grow[0])); nav.open({ k: 'mon', uid: grow[0].uid, grow: true }) } }
     : trips.bank > 0 && standing ? { word: 'Encounter', note: `Wild ${nameOf(standing.form)}`, tone: 'red', go: () => nav.open({ k: 'trail', place, here: true }) }
     // a leader you have grown level with is the day's main thing, until they have been tried today
     : trips.bank > 0 && leader && game.league.fight && !game.league.waiting && trips.best >= (game.league.level ?? 0) && trips.doors?.gym.open !== false && !trips.log.some((x) => x.gym && x.day === game.today.day) ? { word: 'Challenge', note: `${leader.name} · Lv ${game.league.level}`, tone: 'red', go: () => nav.open({ k: 'room', id: 'gym' }) }
-    : trips.bank > 0 ? { word: 'Explore', note: ROUTES[place].name, tone: 'amber', go: () => nav.open({ k: 'trail', place }) }
+    : trips.bank > 0 ? { word: 'Explore', note: ROUTES[next.place].name, tone: 'amber', go: () => nav.open({ k: 'trail', place: next.place }) }
     : { word: 'Rest', note: nextTrip(steps, trips.from.steps ?? 0), tone: 'calm', go: () => nav.open({ k: 'room', id: 'day' }) }
   const egg = game.egg, goal = useForgeGoal(game)
   // two of the others rest by the fire: the ones who were out with it last, then whoever is next in the party
@@ -144,7 +150,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
         </div>
         <Dial name="Endurance" icon="swift-wing" tone="blue" share={rhythm.endurance.share} word={rhythm.endurance.word} onClick={() => nav.open({ k: 'room', id: 'day' })} />
       </div>
-      {act.word === 'Encounter' && <button type="button" className="elsewhere" onClick={() => nav.open({ k: 'trail', place })}>Explore {ROUTES[place].name.split(' ')[0]} instead ›</button>}
+      {act.word === 'Encounter' && <button type="button" className="elsewhere" onClick={() => nav.open({ k: 'trail', place: next.place })}>Explore {ROUTES[next.place].name.split(' ')[0]} instead ›</button>}
     </div>
   )
 }

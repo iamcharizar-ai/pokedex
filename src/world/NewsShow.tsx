@@ -6,7 +6,8 @@ import { newsKey } from '../../core/events.ts'
 import { FACILITIES } from '../../core/frontier.ts'
 import { isGym, leaderOf, nameOf, type Game, type Moment } from '../../core/fold.ts'
 import { LEAGUES } from '../../core/gyms.ts'
-import { biomeOfForm, type Biome } from '../../core/places.ts'
+import { biomeOfForm, placeFolk, type Biome } from '../../core/places.ts'
+import { levelAt, ROUTES } from '../../core/trips.ts'
 import { giantOf } from '../../core/raid.ts'
 import { REGIONS } from '../../core/rules.ts'
 import { SPECIES } from '../../core/species.ts'
@@ -26,7 +27,7 @@ import { lightOf, Moonrise } from './Moonrise.tsx'
 import { prizeOf, say, shinyOf, tagOf, trackPays, weight, whenOf, whole, type Page } from './news.ts'
 import { cork, cup, draped, medal, podium, sign, SIGN_GAP, SILVER, veil, type Boards, type Drape, type Veil } from './newsart.ts'
 import { nightAt } from './Nursery.tsx'
-import { Figure, Place, Stand } from './Place.tsx'
+import { Figure, Place, Stand, type View } from './Place.tsx'
 import { legendKeys } from './Quests.tsx'
 import { stormDen } from './Rift.ts'
 import { roomView } from './listart.ts'
@@ -169,6 +170,12 @@ function IsleView({ dark, game }: { dark: number; game: Game }) {
   }} />
 }
 
+/** One of those who live there, standing in it: somebody you do not have, if there is one. */
+function Dweller({ id, game, v, side }: { id: Biome; game: Game; v: View; side?: number }) {
+  const all = placeFolk(id).filter((f) => (SPECIES[f].g ?? 9) <= game.regions), form = all.find((f) => !game.dex[f]?.own && SPECIES[f].r === 'U') ?? all.find((f) => !game.dex[f]?.own) ?? all[0], w = v.w * v.k, h = v.h * v.k
+  return form ? <Stand x={side === undefined ? w / 2 : w * (side ? 0.22 : 0.78)} y={h * (side === undefined ? 0.72 : 0.9)} form={form} size={side === undefined ? Math.min(240, w * 0.6, h * 0.32) : Math.min(120, h * 0.72)} /> : null
+}
+
 /** Where a region is first seen from, and who is known to live there. */
 const VISTA: [Biome, string[]][] = [['meadow', ['bulbasaur', 'squirtle', 'charmander']], ['ruins', ['chikorita', 'totodile', 'cyndaquil']], ['shore', ['treecko', 'mudkip', 'torchic']], ['snow', ['turtwig', 'piplup', 'chimchar']], ['steel', ['snivy', 'oshawott', 'tepig']], ['flowers', ['chespin', 'froakie', 'fennekin']], ['volcano', ['rowlet', 'popplio', 'litten']], ['marsh', ['grookey', 'sobble', 'scorbunny']], ['canyon', ['sprigatito', 'quaxly', 'fuecoco']]]
 
@@ -211,6 +218,9 @@ function OneScene(o: One) {
   const stood = (p: Parameters<typeof Podium>[0], sound: Parameters<typeof play>[0]) => <Stage {...share} kind="podium" ms={1200} sound={sound} main={go} cover={{ way: 'dark', at: [[0.5, 0.52]], tint: '#070b24' }}>{() => <><Podium {...p} />{words}</>}</Stage>
   switch (m.kind) {
     case 'door': { const d = DOOR[m.id]; return <Stage {...share} kind={`door d-${m.id}`} ms={1700} sound={m.id === 'gym' ? 'open' : 'morning'} cover={d.veil} main={{ word: 'Go there', go: () => nav.open(d.to) }} quiet="Later">{() => <><DoorView id={m.id} game={game} /><Sign {...s} boards={d.boards} /></>}</Stage> }
+    case 'road': { const one = m.all.length === 1, off = (b: Biome) => nav.open({ k: 'trail', place: b }); return (
+      <Stage {...share} kind={`door road ${one ? '' : 'roads'}`} ms={1700} sound="morning" cover={{ way: 'mist' }} main={one ? { word: 'Go there', go: () => off(m.id) } : { word: 'Later' }} quiet={one ? 'Later' : undefined}>{() => one ? <><Place place={m.id} horizon={DEEP}>{(v) => <Dweller id={m.id} game={game} v={v} />}</Place><Sign {...s} boards={OAK} /></>
+        : <><header className="roads-top"><h1>{s.title}</h1><p>{s.line}</p></header><ul className="roads-all" onClick={(e) => e.stopPropagation()}>{m.all.slice(0, 4).map((b, i) => <li key={b} style={{ ['--i' as string]: i } as CSSProperties}><button type="button" onClick={() => { play('click'); o.onSeen(); onNext(); off(b) }}><Place place={b} horizon={0.4}>{(v) => <Dweller id={b} game={game} v={v} side={i % 2} />}</Place><b>{ROUTES[b].name}<small>from Lv {levelAt(b, { badges: game.trips.badges, best: game.trips.best })}</small></b></button></li>)}</ul></>}</Stage>) }
     case 'region': { const [place, three] = VISTA[m.n - 1] ?? VISTA[0]; return (
       <Stage {...share} kind="door region" ms={1700} sound="morning" cover={{ way: 'mist' }} main={go}>{() => <><Place place={place} scenery={sceneryOf(place)} horizon={DEEP}>{(v) => { const w = v.w * v.k, h = v.h * v.k, size = Math.min(132, w * 0.32); return three.filter((f) => SPECIES[f]).map((f, i) => <Stand key={f} x={w * [0.22, 0.78, 0.5][i]} y={h * [0.655, 0.67, 0.79][i]} z={i} form={f} size={i === 2 ? size * 1.2 : size} label={nameOf(f)} />) }}</Place><Sign title={REGIONS[m.n - 1]} line={s.line} boards={OAK} /></>}</Stage>) }
     case 'gym': { const t = leaderOf(m.league, m.slot)!, art = badgeArt(m.league, m.slot), gym = isGym(m.league, m.slot); return stood({ type: t.type, light: typeColor(t.type), party: gym, side: gym ? leaderArt(t) : undefined, on: gym && !art ? (k, x, y) => medal(k, x, y - 4, typeColor(t.type)) : undefined, children: gym ? art && <img src={art} alt="" width={112} height={112} className="pix news-badge" /> : <img src={leaderArt(t)} alt="" width={240} height={240} className="pix news-leader" /> }, 'badge') }
@@ -245,7 +255,7 @@ function heaps(ms: readonly Moment[]): { m: Moment; n: number }[] {
 /** A thing small enough to pin up. `z`: larger, when there are few. */
 function Small({ m, game, z }: { m: Moment; game: Game; z: number }) {
   switch (m.kind) {
-    case 'door': case 'region': return <ItemIcon id="town-map" size={72 * z} />
+    case 'door': case 'region': case 'road': return <ItemIcon id="town-map" size={72 * z} />
     case 'gym': { const t = leaderOf(m.league, m.slot)!, art = badgeArt(m.league, m.slot); return art ? <img src={art} alt="" width={64 * z} height={64 * z} className="pix" /> : <img src={leaderArt(t)} alt="" width={80 * z} height={80 * z} className="pix" /> }
     case 'league': case 'lap': return <CupArt z={z} />
     case 'symbol': { const f = FACILITIES.find((x) => x.id === m.facility)!; return <ItemIcon id={m.tier === 'gold' ? f.goldKey : f.icon} size={72 * z} /> }

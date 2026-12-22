@@ -37,9 +37,9 @@ const ROLE: Record<string, [string, string]> = {
 }
 const roleOf = (form: string): [string, string] => { const [hp, atk, def, spe] = baseOf(form); return ROLE[def + hp > atk + spe + 25 ? 'wall' : spe >= 95 && atk >= 80 ? 'fast' : atk >= 95 ? 'heavy' : spe >= 90 ? 'scout' : 'all'] }
 
-export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFacts[]; uid: string; nav: Nav }) {
+export function MonProfile({ game, facts, uid, grow, nav }: { game: Game; facts: DayFacts[]; uid: string; grow?: boolean; nav: Nav }) {
   const m = monOf(game, uid)
-  const [page, setPage] = useState<Page>('about'), [rear, setRear] = useState(false), [naming, setNaming] = useState<string | null>(null)
+  const [page, setPage] = useState<Page>(grow ? 'growth' : 'about'), [rear, setRear] = useState(false), [naming, setNaming] = useState<string | null>(null)
   const [change, setChange] = useState<Change | null>(null)
   const root = useRef<HTMLDivElement>(null), taps = useRef(0), drag = useRef<{ x: number; y: number } | null>(null)
   useEffect(() => { if (!m) nav.back() }, [!m])
