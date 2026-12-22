@@ -16,3 +16,5 @@
 .arena-prize { display: flex; align-items: center; gap: 8px; }
 .arena-brain { position: absolute; z-index: 1; left: 50%; top: 34px; translate: -50% 0; height: 38%; width: auto; }
 @media (max-height: 760px) { .acard > img { width: 56px; height: 56px; } .acard { background: none; padding-bottom: 3px; } .acard b { font-size: 13px; } .theirs .acard > img { width: 40px; height: 40px; } .arena-who { font-size: 14px; } }
+
+.dome-next { display: flex; align-items: center; gap: 4px; margin: -4px 0 !important; } .dome-next span { flex: 1; } .dome-next img { margin: -6px 0; } .a-dome > .topline { background: linear-gradient(#2f8c86, #17504d); }

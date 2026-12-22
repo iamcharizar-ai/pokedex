@@ -848,7 +848,7 @@ export function foldGame(facts: DayFacts[], opts: { instant?: boolean } = {}): G
   const raid: RaidState = { week: 0, stars: 0, tries: 0, known: [] }
   const placesDone: Partial<Record<Biome, string>> = {}
   /** version 24: the Battle Tower and the Battle Factory */
-  const arena = { tower: freshArena(), factory: freshArena() }
+  const arena = { tower: freshArena(), factory: freshArena(), dome: freshArena() }
   const lg = { index: 0, slot: 0, hp: LEADER_HP, max: LEADER_HP, beaten: 0, slipped: 0, lap: 0, /** version 24: challenges made to this leader, and work done past the last one */ tries: 0, carry: 0 }
   /** what kind of leader stands in a slot: a gym, the Elite Four, or the Champion */
   const kindAt = (league: number, slot: number): 'gym' | 'elite' | 'champion' => {
@@ -1181,9 +1181,10 @@ export function foldGame(facts: DayFacts[], opts: { instant?: boolean } = {}): G
     const wins = k.round + (won ? 1 : 0)
     for (const p of ARENA_PRIZES) if (wins >= p.at && s.best < p.at) hold(`arena:${k.id}:${p.at}`, day, `${ARENAS[k.id].name}: ${p.at} in a row`, 0, p.gems, p.items)
     s.best = Math.max(s.best, wins)
+    if (won && wins < ROUNDS && k.id === 'dome') { s.used = { ...s.used }; for (const e of t.squad) s.used[e.uid] = (s.used[e.uid] ?? 0) + 1 }
     if (won && wins < ROUNDS) { s.round = wins; s.squad = t.squad; s.offer = k.id === 'factory' ? foes.map((f) => tradeIn(f, k)) : []; return }
     if (won) s.clears++
-    s.run++; s.round = 0; s.squad = null; s.offer = []
+    s.run++; s.round = 0; s.squad = null; s.offer = []; delete s.used
   }
   /** A legend in its lair (quests.ts). It is the search's own legend, once its signs are found; what is taken off it stays off, and only a ball ends it. */
   const goLair = (t: TripRecord, squad: Mon[], day: string) => {

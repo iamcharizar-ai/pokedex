@@ -114,3 +114,22 @@ test('seven in a row: a prize at three, five and seven, each once ever', () => {
   // sent again, all of it: the prizes are not
   assert.equal(fold([...best, ...best]).wallet.gems, g.wallet.gems)
 })
+test('the Dome: any three to each round, nobody more than four times, and a new run begins fresh', () => {
+  const [a, b, c] = mine, list: ItemUse[] = []
+  let t = fight('dome', 0, 0, [a, b, c], 'won')
+  for (let r = 0; t && r < 4; r++) { list.push(use(t)); if (r < 3) t = fight('dome', 0, r + 1, [a, b, c], 'won') }
+  if (list.length < 4) { // these three do not win four running: what they have fought is still counted
+    const s = fold(list).trips.arena.dome; assert.deepEqual(s.used ?? {}, list.length ? Object.fromEntries([a, b, c].map((e) => [e.uid, list.length])) : {}); return
+  }
+  const s = fold(list).trips.arena.dome; assert.deepEqual([s.round, s.used![a.uid]], [4, 4])
+  const tired = fight('dome', 0, 4, [a, b, c], 'won') ?? fight('dome', 0, 4, [a, b, c], 'lost')!
+  assert.deepEqual(fold([...list, use(tired)]).trips.arena.dome, s, 'four is all')
+})
+test('the Dome takes a different three each round, and only yours', () => {
+  const others = all(g0).filter((m) => !mine.some((e) => e.uid === m.uid) && !isLegend(m.form)).slice(0, 3).map(as50)
+  const first = fight('dome', 0, 0, mine, 'won'); if (!first || others.length < 3) return
+  // walking out is enough to see that they were let in: it ends the run
+  const out = (round: number, squad: Entrant[]): TripRecord => ({ v: 1, n: arenaNumber({ id: 'dome', run: 0, round }), place: ARENAS.dome.place, way: 0, squad, foes: arenaFoes({ id: 'dome', run: 0, round }), edges: [], acts: ['run'] })
+  assert.equal(fold([use(first), use(out(1, others))]).trips.arena.dome.run, 1)
+  assert.deepEqual(fold([use(out(0, rentals(0).slice(0, 3)))]).trips.arena.dome, g0.trips.arena.dome)
+})
