@@ -188,7 +188,7 @@ export function Hud({ view, nav }: { view: Store; nav: Nav }) {
         <b className="hud-lv">{level}</b>
       </button>
       <span className="hud-gap" />
-      <CollectButton game={game} today={view.today} />
+      <CollectButton game={game} today={view.today} onOpen={() => { play('tap'); nav.open({ k: 'room', id: 'collect' }) }} />
       <span className="hud-coin" data-reward-target="coins"><ItemIcon id="coin" size={24} /><Count value={game.wallet.coins} /></span>
       <span className="hud-coin" data-reward-target="gems"><ItemIcon id="gem" size={24} /><Count value={game.wallet.gems} /></span>
     </header>

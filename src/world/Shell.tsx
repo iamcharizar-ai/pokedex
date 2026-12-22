@@ -47,7 +47,7 @@ const asked = (): Over | Tab | null => {
   if (!go) return null
   if (TABS.some(([t]) => t === go)) return go as Tab
   if (go in TOWNS) return { k: 'town', id: go as TownId }
-  return ['garden', 'nursery', 'forge', 'lab', 'mart', 'gym', 'boss', 'trainer', 'day', 'frontier', 'quests', 'trials'].includes(go) ? { k: 'room', id: go as RoomId } : null
+  return ['garden', 'nursery', 'forge', 'lab', 'mart', 'gym', 'boss', 'trainer', 'day', 'frontier', 'quests', 'trials', 'collect'].includes(go) ? { k: 'room', id: go as RoomId } : null
 }
 
 export function Shell() {

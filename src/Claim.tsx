@@ -11,35 +11,18 @@
 //
 // From version 15 a level milestone is a choice of two: it is drawn as a card
 // with a button for each side, and "Collect all" leaves it for you to choose.
-import { useEffect, useRef, useState } from 'react'
-import { itemName, type Option } from '../core/economy.ts'
-import { CLAIM_AUTO } from '../core/rules.ts'
-import type { Game, Held } from '../core/fold.ts'
+import { useEffect, useState } from 'react'
+import { itemName } from '../core/economy.ts'
+import type { Game } from '../core/fold.ts'
 import { Coin, Gem, ItemIcon } from './Item.tsx'
-import { cheer, flyReward, type Pocket } from './lib/fly.ts'
-import { play } from './lib/sfx.ts'
-import { useItem } from './lib/store.ts'
+import { daysLeft, heapsOf, partsOf, short, sumOf, useClaims } from './lib/claims.ts'
 import { Sheet } from './screens/Sheet.tsx'
 import { Slot } from './Slot.tsx'
 
-/** 1,234 · 12.3k: a count short enough for a slot's corner. */
-const short = (n: number): string => (n < 1000 ? String(n) : n < 10000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : `${Math.floor(n / 1000)}k`)
-
-interface Part { pocket: Pocket; n: number; item?: string }
-const partsOf = (h: Held | Option): Part[] => [
-  ...(h.coins > 0 ? [{ pocket: 'coins' as const, n: h.coins }] : []),
-  ...(h.gems > 0 ? [{ pocket: 'gems' as const, n: h.gems }] : []),
-  ...h.items.map(([item, n]) => ({ pocket: 'bag' as const, n, item })),
-]
-
-const daysLeft = (h: Held, today: string): number =>
-  Math.max(0, CLAIM_AUTO - Math.round((Date.parse(today + 'T12:00:00Z') - Date.parse(h.day + 'T12:00:00Z')) / 86400000))
-
 /** The badge in the top bar, and the sheet it opens. */
-export function CollectButton({ game, today }: { game: Game; today: string }) {
+export function CollectButton({ game, today, onOpen }: { game: Game; today: string; /** the new world has a place of its own for it */ onOpen?: () => void }) {
   const [open, setOpen] = useState(false)
-  const [said, setSaid] = useState('')
-  const refs = useRef(new Map<string, HTMLButtonElement>())
+  const { said, ref, choose, claim } = useClaims()
   const held = game.held
 
   // once the last one is collected, let the last flight land, then put the sheet away
@@ -50,38 +33,7 @@ export function CollectButton({ game, today }: { game: Game; today: string }) {
   }, [open, held.length])
 
   const plain = held.filter((h) => !h.choice)
-  /** One side of a choice: the button names it, and its pay flies from the button pressed. */
-  const choose = (h: Held, i: 0 | 1, el: HTMLElement) => {
-    const parts = partsOf(h.choice![i])
-    cheer(el)
-    parts.forEach((p, j) => flyReward(el, p.item ? `+${p.n} ${itemName(p.item)}` : `+${p.n}`, p.pocket, j * 90))
-    play('collect')
-    setSaid(`Chose ${h.choice![i].name}`)
-    useItem(String(i), '', 'claim', h.key)
-  }
-  const claim = (list: Held[]) => {
-    // the chips leave as soon as the game updates, so read where they are first
-    list.forEach((h, i) => {
-      const el = refs.current.get(h.key)
-      const parts = partsOf(h)
-      if (el) parts.forEach((p, j) => flyReward(el, p.item ? `+${p.n} ${itemName(p.item)}` : `+${p.n}`, p.pocket, (i * parts.length + j) * 90))
-    })
-    // each slot pops once, in step with its sound (identical rewards share a slot)
-    ;[...new Set(list.map((h) => refs.current.get(h.key)))].forEach((el, i) => { if (el) cheer(el, i * 110) })
-    // a chain climbs: each chip a step higher than the last
-    list.forEach((_, i) => window.setTimeout(() => play('collect', i * 2), i * 110))
-    setSaid(`Collected ${list.map((h) => h.title).join(', ')}`)
-    for (const h of list) useItem('', '', 'claim', h.key)
-  }
-
-  // identical rewards (same title, same pay) are one slot
-  const groups: Held[][] = []
-  for (const h of plain) {
-    const sig = `${h.title}|${JSON.stringify(partsOf(h))}`
-    const g = groups.find((x) => `${x[0].title}|${JSON.stringify(partsOf(x[0]))}` === sig)
-    if (g) g.push(h); else groups.push([h])
-  }
-  const sum = plain.reduce((t, h) => { for (const q of partsOf(h)) { if (q.pocket === 'coins') t.coins += q.n; else if (q.pocket === 'gems') t.gems += q.n; else t.items += q.n } return t }, { coins: 0, gems: 0, items: 0 })
+  const groups = heapsOf(plain), sum = sumOf(plain)
 
   return (
     <>
@@ -89,7 +41,7 @@ export function CollectButton({ game, today }: { game: Game; today: string }) {
       <button
         type="button"
         className={`tb-collect ${held.length ? 'has breathe' : ''}`}
-        onClick={() => setOpen(true)}
+        onClick={() => (onOpen ? onOpen() : setOpen(true))}
         aria-label={held.length ? `Collect: ${held.length} ${held.length === 1 ? 'reward' : 'rewards'} waiting` : 'Collect: nothing waiting'}
         title={held.length ? 'Rewards waiting' : 'Nothing to collect'}
       >
@@ -142,7 +94,7 @@ export function CollectButton({ game, today }: { game: Game; today: string }) {
                     return (
                       <div key={first.key} className={`collect-cell ${soon ? 'soon' : ''}`}>
                         <Slot material="glass" className="breathe" icon={icon} n={p?.pocket === 'bag' ? (total > 1 ? total : null) : short(total)} stamp={all.length > 1 ? `×${all.length}` : undefined}
-                          ref={(el: HTMLElement | null) => { for (const h of all) { if (el) refs.current.set(h.key, el as HTMLButtonElement); else refs.current.delete(h.key) } }}
+                          ref={ref(all)}
                           onClick={() => claim(all)} aria-label={`Collect ${first.title}${all.length > 1 ? `, ${all.length} of them` : ''}: ${what}${soon ? ', pays itself soon' : ''}`}
                           tip={{ title: first.title, note: <>{what}{soon ? ' · pays itself soon' : ''}</> }} />
                         <small>{first.title}</small>

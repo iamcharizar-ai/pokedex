@@ -6,7 +6,8 @@
 const reduced = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 export type Pocket = 'coins' | 'gems' | 'bag'
-const targetOf = (p: Pocket): Element | null => document.querySelector(`[data-reward-target="${p}"]`)
+/** The one on top, when a screen lies over another that has it too. */
+const targetOf = (p: Pocket): Element | null => [...document.querySelectorAll(`[data-reward-target="${p}"]`)].at(-1) ?? null
 
 const SPARKS = ['#ffe27a', '#ffffff', '#ff9ac8', '#7fe3ff']
 
