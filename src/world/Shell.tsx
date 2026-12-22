@@ -42,7 +42,7 @@ const asked = (): Over | Tab | null => {
   const go = new URLSearchParams(location.search).get('go') ?? (location.hash === '#garden' ? 'garden' : null)
   if (!go) return null
   if (TABS.some(([t]) => t === go)) return go as Tab
-  return ['garden', 'nursery', 'forge', 'lab', 'mart', 'gym', 'boss', 'trainer', 'day', 'frontier'].includes(go) ? { k: 'room', id: go as RoomId } : null
+  return ['garden', 'nursery', 'forge', 'lab', 'mart', 'gym', 'boss', 'trainer', 'day', 'frontier', 'quests'].includes(go) ? { k: 'room', id: go as RoomId } : null
 }
 
 export function Shell() {
