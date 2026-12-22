@@ -2,7 +2,7 @@
 // Once a day, one tap to put away.
 import { DOORS } from '../../core/doors.ts'
 import { useEffect, useMemo, useState } from 'react'
-import { itemName } from '../../core/economy.ts'
+import { manyOf } from '../../core/economy.ts'
 import { addDays, type DayFacts } from '../../core/facts.ts'
 import { nameOf, type Game } from '../../core/fold.ts'
 import type { Night } from '../../core/towns.ts'
@@ -54,7 +54,7 @@ export function Morning({ game, facts, deeds, onDone }: { game: Game; facts: Day
         <div className="morn-who">
           {n.form && <img src={still(n.form)} alt={nameOf(n.form)} width={96} height={96} className="pix morn-guest" />}
           <span className="morn-mon"><Figure form={game.display} shiny={game.partner.shiny} size={more ? 176 : 216} still /></span>
-          {got.length > 0 && <div className={`morn-got ${got.length > 1 ? 'two' : ''}`}>{got.map(([id, k], i) => <span key={i}><ItemIcon id={id} size={72} /><b>{id === 'coin' ? `+${k}` : `${k} × ${itemName(id)}`}</b></span>)}</div>}
+          {got.length > 0 && <div className={`morn-got ${got.length > 1 ? 'two' : ''}`}>{got.map(([id, k], i) => <span key={i}><ItemIcon id={id} size={72} /><b>{id === 'coin' ? `+${k}` : manyOf(k, id)}</b></span>)}</div>}
         </div>
         <p>{nightText(n, name)}{n.well && <small> One more for a night well slept.</small>}</p>
         {news.map((id) => <div key={id} className="morn-news"><ItemIcon id="town-map" size={48} /><span><b>{DOORS[id].name} is open.</b></span></div>)}

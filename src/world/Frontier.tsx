@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 import { DOME_FIGHTS, ARENA_IDS, ARENA_LV, ARENA_PRIZES, arenaFoes, ARENAS, brainOf, hallTier, isLegend, prizeOf, rentals, roams, ROUNDS, trophyOf, type ArenaId } from '../../core/arena.ts'
 import { MOODS } from '../../core/halls.ts'
 import type { Entrant } from '../../core/battle.ts'
-import { itemName } from '../../core/economy.ts'
+import { itemName, manyOf } from '../../core/economy.ts'
 import { nameOf, type Game } from '../../core/fold.ts'
 import { leadsOf } from '../../core/trips.ts'
 import { ItemIcon } from '../Item.tsx'
@@ -50,7 +50,7 @@ export function Frontier({ game, nav }: { game: Game; nav: Nav }) {
           <div className="hall-t"><h2>{a.name}{here.trophy && <i className={`cup ${here.trophy}`} role="img" aria-label={`${here.trophy} trophy`} />}</h2><p>{HOW[sel]}</p></div>
           <div className="hall-b"><Floors won={s.round || s.best} now={s.round > 0 ? s.round : undefined} />
             <small>{!here.open ? `${a.badges - trips.badges} more ${a.badges - trips.badges === 1 ? 'badge' : 'badges'}` : s.round > 0 ? `${floorWord(sel)} ${s.round + 1} is next` : here.trophy === 'gold' ? `Won ${s.clears} times` : here.trophy === 'silver' ? 'Now for gold: they are all stronger' : s.best > 0 ? `Best: ${s.best}` : 'Not tried yet'}</small></div>
-          {next && here.open && s.round === 0 && <p className="hall-prize"><ItemIcon id={prizeOf(sel, next)[0][0]} size={24} />{next.at} in a run, once: {prizeOf(sel, next).map(([i, n]) => `${n > 1 ? `${n} × ` : ''}${itemName(i)}`).join(', ')} and {next.gems} gems</p>}
+          {next && here.open && s.round === 0 && <p className="hall-prize"><ItemIcon id={prizeOf(sel, next)[0][0]} size={24} />{next.at} in a run, once: {prizeOf(sel, next).map(([i, n]) => n > 1 ? manyOf(n, i) : itemName(i)).join(', ')} and {next.gems} gems</p>}
           <button type="button" className="big b-red" disabled={!here.open} onClick={() => nav.open({ k: 'arena', id: sel })}><b>{!here.open ? `Opens with ${a.badges} badges` : s.round > 0 ? 'Go on with the run' : `To the ${SHORT[sel]}`}</b>{!here.open && <small>You have {trips.badges}</small>}</button>
         </section>
         <Symbols game={game} nav={nav} />
@@ -136,7 +136,7 @@ function Bouts({ game, id, nav }: { game: Game; id: ArenaId; nav: Nav }) {
             {picks && slot !== null && <div className="squad-pick" data-noswipe>{everyone(game).filter((m) => left(m.uid) > 0).sort((x, y) => y.xp - x.xp).map((m) => <button key={m.uid} type="button" className={mine.includes(m.uid) ? 'in' : ''} aria-label={called(m, nameOf(m.form))} onClick={() => { const n = [...mine], was = n.indexOf(m.uid); if (was >= 0) n[was] = n[slot]; n[slot] = m.uid; setMine(n); setSlot(null); play('click') }}><img src={still(m.form, m.shiny)} alt="" width={64} height={64} className="pix" loading="lazy" />{id === 'palace' && <small className={`mood m-${temper(m)}`}>{MOODS[temper(m)].name}</small>}</button>)}</div>}
             {id === 'factory' && !fresh && <><p className="arena-say small">You beat</p><div className="cards theirs">{s.offer.map((e) => <Card game={game} key={e.uid} e={e} on={swap.in === e.uid} dim={Boolean(trade && trade.uid !== e.uid)} onClick={() => { play('tap'); setSwap(swap.in === e.uid ? { out: swap.out } : { ...swap, in: e.uid }) }} />)}</div></>}</>}
         {after && slot === null && <p className="dome-next"><span>After them</span>{after.map((f) => <img key={f.uid} src={still(f.form)} alt={game.dex[f.form] ? nameOf(f.form) : `Unknown, ${typesOf(f.form)[0]} type`} width={56} height={56} className={`pix ${game.dex[f.form] ? '' : 'dim'}`} />)}</p>}
-        {fresh && next && slot === null && !dome && <p className="arena-prize"><ItemIcon id={prizeOf(id, next)[0][0]} size={24} /><span>{next.at} in a row, once: {prizeOf(id, next).map(([i, n]) => `${n > 1 ? `${n} × ` : ''}${itemName(i)}`).join(', ')} and {next.gems} gems</span></p>}
+        {fresh && next && slot === null && !dome && <p className="arena-prize"><ItemIcon id={prizeOf(id, next)[0][0]} size={24} /><span>{next.at} in a row, once: {prizeOf(id, next).map(([i, n]) => n > 1 ? manyOf(n, i) : itemName(i)).join(', ')} and {next.gems} gems</span></p>}
         <button type="button" className="big b-red" disabled={!can} onClick={go}><b>{fresh && bank < 1 ? 'No trips left today' : fresh ? 'Go in' : last ? `Face ${brainOf(id)}` : `${word} ${s.round + 1}`}</b><small>{fresh ? (bank < 1 ? 'Walk 5,000 steps or finish a pillar' : `Uses 1 of ${bank} trips, for the whole run`) : 'Stop here and it waits for you'}</small></button>
       </div>
     </div>

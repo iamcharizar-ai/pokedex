@@ -8,7 +8,7 @@ const SLATE: Tones = ['#8d97c0', '#5b628f', '#3f4270', '#25254c'], WALL: Tones =
 const WOOD: Tones = ['#c88a5a', '#8f5a42', '#643b3b', '#38223a'], IRON: Tones = ['#b4bfd4', '#707b98', '#4b5276', '#282a4a'], CLAY: Tones = ['#e0967a', '#a8584e', '#743a48', '#3c2036'], BRASS: Tones = ['#fff0a0', '#f2bd48', '#bd7c2e', '#6d4024'], VIOLET: Tones = ['#b49cf4', '#7a5ccc', '#523b96', '#2f225e'], ROAD: Tones = ['#a493a8', '#8b7a95', '#75658a', '#584a70']
 
 const lay = (w: number, h: number) => {
-  const roomy = h > 232, arch = Math.round(h * (roomy ? 0.565 : 0.62)), tall = Math.min(92, arch - (roomy ? 40 : 49)), line = arch - Math.round(tall * 0.5), forge = Math.min(h - 17, Math.round(h * (roomy ? 0.835 : 0.89))), fx = Math.round(Math.max(43, w * 0.255)), ax = Math.round(Math.min(w - 47, w * 0.72))
+  const roomy = h > 212, arch = Math.round(h * (roomy ? 0.565 : 0.62)), tall = Math.min(92, arch - (roomy ? 40 : 49)), line = arch - Math.round(tall * 0.5), forge = Math.min(h - 17, Math.round(h * (roomy ? 0.835 : 0.89))), fx = Math.round(Math.max(43, w * 0.255)), ax = Math.round(Math.min(w - 47, w * 0.72))
   return { roomy, arch, tall, line, forge, fx, ax, cx: Math.round(w * 0.58), px: Math.round(w * 0.24), peak: line - Math.round(h * (roomy ? 0.225 : 0.17)) }
 }
 /** Rough stones in courses over a front already painted. */

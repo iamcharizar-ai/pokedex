@@ -2,7 +2,7 @@
 // What can be seen of a way is a shape in the grass, its types and its level: enough to choose a team for, not enough to be told the answer.
 import { useState } from 'react'
 import { nameOf } from '../../core/fold.ts'
-import { itemName } from '../../core/economy.ts'
+import { itemName, manyOf } from '../../core/economy.ts'
 import { SPECIES } from '../../core/species.ts'
 import { levelOf } from '../../core/rules.ts'
 import { leadsOf, ROUTES, type Biome, type Lead, type Pace } from '../../core/trips.ts'
@@ -82,7 +82,7 @@ export function Trail({ view, place, here, nav, onArrive }: { view: Store; place
       {found ? (
         <div className="trail-panel tfound" role="status">
           <span className="found-art"><ItemIcon id={found.item ?? 'coin'} size={96} /></span>
-          <h2>{found.item ? `${(found.n ?? 1) > 1 ? `${found.n} × ` : ''}${itemName(found.item)}` : `${found.coins} coins`}</h2>
+          <h2>{found.item ? (found.n ?? 1) > 1 ? manyOf(found.n!, found.item) : itemName(found.item) : `${found.coins} coins`}</h2>
           <p>{found.item ? 'In your Bag.' : 'In your purse.'} {pace === 'roads' && was.length ? `And you know the way to ${was.map((b) => ROUTES[b].name).join(', ')}.` : 'Everyone stretched their legs.'}</p>
           {sign && <p className="sign-found">{signText(place, sign)}</p>}
           <button type="button" className="big b-amber" onClick={nav.back}><b>Back to camp</b></button>

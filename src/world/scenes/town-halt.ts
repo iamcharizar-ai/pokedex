@@ -8,7 +8,7 @@ const ADOBE: Tones = ['#ffe2b0', '#efbf86', '#c08262', '#7d4a48'], SAND: Tones =
 const WOOD: Tones = ['#dca467', '#a8703f', '#78482f', '#412525'], IRON: Tones = ['#a6b4c4', '#66758e', '#465070', '#272b48'], RED: Tones = ['#ff8064', '#dc3b34', '#a02338', '#5c1830'], BRASS: Tones = ['#fff0a0', '#f2bd48', '#bd7c2e', '#6d4024'], PATH: Tones = ['#ffe9bc', '#f6d6a0', '#d3a172', '#b27a5c']
 
 const lay = (w: number, h: number) => {
-  const roomy = h > 232, line = Math.round(h * (roomy ? 0.34 : 0.3)), gx = Math.round(Math.max(54, w * 0.285 + 6)), yard = Math.max(line + 46, Math.round(h * (roomy ? 0.6 : 0.645))), den = Math.round(Math.max(gx + 84, w * 0.83))
+  const roomy = h > 212, line = Math.round(h * (roomy ? 0.34 : 0.3)), gx = Math.round(Math.max(54, w * 0.285 + 6)), yard = Math.max(line + 46, Math.round(h * (roomy ? 0.6 : 0.645))), den = Math.round(Math.max(gx + 84, w * 0.83))
   return { roomy, line, gx, yard, den, mouth: yard - (roomy ? 6 : 2), rail: h - 9, dock: h - (roomy ? 27 : 24), cx: Math.round(w / 2) }
 }
 /** A mesa from x0 to x1: a flat top, a banded wall, and its own rubble at its foot. */
@@ -130,7 +130,7 @@ export const halt: TownArt = {
     // trodden sand, the ruts of the wagons in it, and flat stones where it used to be mud
     for (let q = Math.min(a.yard, a.mouth) - 1; q < a.dock; q++) { let from = -1; for (let x = 0; x <= w; x++) { const o = x < w && on(x + Math.round(Math.sin(q * 0.4 + (x > w / 2 ? 2 : 0)) * 1.2), q); if (o && from < 0) from = x; if (!o && from >= 0) { r(from - 1, q, x - from + 2, 1, PATH[2]); r(from + 1, q, x - from - 2, 1, PATH[1]); if (q % 3 === 0) r(from + 2 + rnd(Math.max(1, x - from - 16)), q, 6 + rnd(8), 1, rnd(3) ? PATH[0] : PATH[2]); from = -1 } } }
     for (let i = 0; i < 70; i++) { const q = a.yard + 1 + rnd(a.dock - a.yard - 6), f = (q - a.yard) / (a.dock - a.yard), n = 5 + Math.round(f * 6) + rnd(4), x = rnd(w), m = Math.round(n * 0.42); if (!on(x - 1, q) || !on(x + n + 1, q + m)) continue; r(x, q + 1, n, m, PATH[3]); r(x + 1, q, n - 2, m, mix(SAND[1], ADOBE[1], 0.4)); r(x, q + 1, n, m - 1, mix(SAND[1], ADOBE[1], 0.4)); r(x + 1, q, n - 3, 1, SAND[0]) }
-    if (a.roomy) rings(k, a.cx + 4, Math.round(ym) + 1, 41, 17, [SAND[0], SAND[1], SAND[2], SAND[3]], [BRICK[0], '#d97a56', '#a8503f', '#7d4a48'], 8)
+    rings(k, a.cx + 4, Math.round(ym) + (a.roomy ? 1 : 3), a.roomy ? 41 : 31, a.roomy ? 17 : 11, [SAND[0], SAND[1], SAND[2], SAND[3]], [BRICK[0], '#d97a56', '#a8503f', '#7d4a48'], 8)
     // the platform: a stone edge, boards, a yellow line, and the rails under it
     const d = a.dock; soft(0.25, () => r(0, d - 1, w, 1, '#3a1a40')); r(0, d, w, 9, WOOD[1]); for (let j = 0; j < 9; j += 3) { r(0, d + j, w, 1, j ? WOOD[2] : WOOD[0]); for (let x = (j * 7) % 19; x < w; x += 19) r(x, d + j, 1, 3, WOOD[3]) } r(0, d + 7, w, 2, BRASS[1]); r(0, d + 7, w, 1, BRASS[0]); for (let x = 0; x < w; x += 8) r(x, d + 7, 2, 2, BRASS[2])
     r(0, d + 9, w, h - d - 9, '#5d3540'); r(0, d + 9, w, 2, '#43223a'); for (let i = 0; i < w * 0.8; i++) r(rnd(w), d + 11 + rnd(h - d - 11), 2, 1, ['#8a5650', '#7a4a4c', '#b0776a'][rnd(3)])
@@ -145,7 +145,7 @@ export const halt: TownArt = {
       crate(k, w - 62, d + 3, 11); crate(k, w - 52, d + 4, 9); crate(k, w - 60, d - 8, 8); barrel(k, 58, d + 3, ['#8fd0c0', '#4b9a9a', '#33707c', '#1d3f58'])
       // a flat wagon waiting to be loaded
       const x = w * 0.28, q = a.rail; r(x, q - 9, 74, 5, WOOD[3]); r(x + 1, q - 8, 72, 3, WOOD[1]); r(x + 1, q - 8, 72, 1, WOOD[0]); for (const p of [9, 22, 52, 65]) { blot(x + p, q, 4, 4, IRON[3]); blot(x + p, q, 3, 3, IRON[1]); r(x + p - 1, q - 1, 2, 2, IRON[0]) } r(x - 5, q - 6, 5, 2, IRON[1]); r(x + 74, q - 6, 5, 2, IRON[1]); crate(k, x + 6, q - 8, 11); crate(k, x + 18, q - 8, 9); for (let i = 0; i < 3; i++) barrel(k, x + 36 + i * 11, q - 8)
-    } else { crate(k, 3, d + 4, 9); crate(k, 13, d + 4, 7); barrel(k, w - 24, d + 4); lamp(k, a.cx, d, 24, IRON) }
+    } else { crate(k, 3, d + 4, 9); crate(k, 13, d + 4, 7); barrel(k, w - 24, d + 4); post(k, a.cx + 4, Math.round(a.yard + (d - a.yard) * 0.52) + 2); lamp(k, 40, d - 1, 24, IRON) }
   },
   move: (k, _p, t) => {
     const { w, h, r, raw, soft, blot, dark } = k, a = lay(w, h), gx = a.gx - 6, d = a.dock

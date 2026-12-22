@@ -1,6 +1,6 @@
 // A town: one street at the hour it is. Every house is a door to somewhere, and somebody in the road would like a favour.
 import { useState, type CSSProperties } from 'react'
-import { itemName } from '../../core/economy.ts'
+import { manyOf } from '../../core/economy.ts'
 import { leaderOf, type Game } from '../../core/fold.ts'
 import { FRIEND_AT, favourId, TOWNS, type Favour, type Service, type TownId } from '../../core/towns.ts'
 import { ROUTES } from '../../core/trips.ts'
@@ -25,10 +25,10 @@ export function askText(f: Favour): string {
     case 'win': return ['There are trainers all along the roads, and not one of them has lost this week. Do something about that.', 'I bet a good hat on you. Beat two of them out there and I keep it.'][f.i % 2]
     case 'bring': return `I have never seen a ${f.type} type fight. Not properly. Take one with you, win with it, and tell me how it was.`
     case 'meet': return `Something wild has been about at ${at}. Go and meet whoever lives there, and do not mind the teeth.`
-    case 'give': return `It is for a pie. ${f.need} ${itemName(f.item!)}, if your garden can spare them.`
+    case 'give': return `It is for a pie. ${manyOf(f.need, f.item!)}, if your garden can spare them.`
   }
 }
-const STEP: Record<Favour['kind'], (f: Favour) => string> = { visit: (f) => `${MANY(f.need, 'trip')} to ${ROUTES[f.place!].name}`, win: (f) => `Beat ${MANY(f.need, 'trainer')} on the roads`, bring: (f) => `${MANY(f.need, 'win')} with a ${f.type} type in the fight`, meet: (f) => `Meet ${f.need} wild Pokémon at ${ROUTES[f.place!].name}`, give: (f) => `${f.need} × ${itemName(f.item!)}` }
+const STEP: Record<Favour['kind'], (f: Favour) => string> = { visit: (f) => `${MANY(f.need, 'trip')} to ${ROUTES[f.place!].name}`, win: (f) => `Beat ${MANY(f.need, 'trainer')} on the roads`, bring: (f) => `${MANY(f.need, 'win')} with a ${f.type} type in the fight`, meet: (f) => `Meet ${f.need} wild Pokémon at ${ROUTES[f.place!].name}`, give: (f) => manyOf(f.need, f.item!) }
 
 /** A house with something in it for you today: a leader who will fight you, or beds that are ripe. */
 function waiting(g: Game, room: Service): string | null {
@@ -76,7 +76,7 @@ export function Town({ game, id, nav }: { game: Game; id: TownId; nav: Nav }) {
         {f ? (
           <>
             <div className="town-ask"><span className="town-need"><b>{STEP[f.kind](f)}</b><i role="meter" aria-label={STEP[f.kind](f)} aria-valuemin={0} aria-valuemax={f.need} aria-valuenow={have}>{Array.from({ length: f.need }, (_, i) => <u key={i} className={i < have ? 'on' : ''} />)}</i></span>
-              <span className="town-pay" aria-label={`Thanks: ${f.coins} coins and ${f.items.map(([x, n]) => `${n} ${itemName(x)}`).join(', ')}`}><span><ItemIcon id="coin" size={24} />{f.coins}</span>{f.items.map(([x, n]) => <span key={x}><ItemIcon id={x} size={24} />{n}</span>)}</span></div>
+              <span className="town-pay" aria-label={`Thanks: ${f.coins} coins and ${f.items.map(([x, n]) => manyOf(n, x)).join(', ')}`}><span><ItemIcon id="coin" size={24} />{f.coins}</span>{f.items.map(([x, n]) => <span key={x}><ItemIcon id={x} size={24} />{n}</span>)}</span></div>
             {f.kind === 'give' ? <button type="button" className="big b-amber" disabled={have < f.need} onClick={give}><b>{have < f.need ? `You have ${have}` : 'Hand them over'}</b>{have < f.need && <small>Pillars and the garden give berries</small>}</button>
               : <button type="button" className="big b-amber" onClick={() => { if (f.place && game.trips.open.includes(f.place) && game.trips.bank > 0) nav.swap({ k: 'trail', place: f.place }); else { nav.back(); nav.go('map') } }}><b>{f.place && game.trips.bank > 0 ? 'Go there' : 'To the map'}</b></button>}
           </>

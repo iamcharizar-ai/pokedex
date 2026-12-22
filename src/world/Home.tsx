@@ -133,7 +133,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
       <h1 className="placard"><span>{ROUTES[place].name}</span></h1>
       {goal && (
         <button type="button" className="aim24" onClick={() => { play('tap'); nav.open({ k: 'room', id: 'forge' }) }} aria-label={`The stone you are working towards: ${nameOf(goal.form)}, ${goal.have} of ${goal.need} shards set${goal.next ? `. ${goal.next.what}, ${goal.next.how}` : ''}`}>
-          <MegaStone mega={goal.form} size={32} /><span>{Array.from({ length: goal.need }, (_, i) => <i key={i} className={i < goal.have ? 'on' : ''} />)}</span>
+          <MegaStone mega={goal.form} size={52} /><span>{Array.from({ length: goal.need }, (_, i) => <i key={i} className={i < goal.have ? 'on' : ''} />)}</span>
         </button>
       )}
       <div className="cdeck">

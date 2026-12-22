@@ -5,7 +5,7 @@ import { ARENA_PRIZES, ARENAS, brainOf, hallTier, isLegend, prepared, prizeOf, R
 import type { Entrant } from '../../core/battle.ts'
 import { statusName } from '../../core/battle.ts'
 import { applyFind, ARENA_WAY, doorsOf, FINDS, HINTS, PACK_MAX, POT_KEPT, WAY_IDS, WAYS, type Find, type Hint } from '../../core/halls.ts'
-import { itemName } from '../../core/economy.ts'
+import { itemName, manyOf } from '../../core/economy.ts'
 import type { Game } from '../../core/fold.ts'
 import type { TripLog } from '../../core/trips.ts'
 import { ItemIcon } from '../Item.tsx'
@@ -76,7 +76,7 @@ export function Roam({ game, id, nav }: { game: Game; id: ArenaId; nav: Nav }) {
           {Array.from({ length: PACK_MAX }, (_, i) => pack[i] ? <button key={i} type="button" aria-pressed={held === pack[i]} onClick={() => { setHeld(held === pack[i] ? null : pack[i]); play('tap') }} aria-label={`${FINDS[pack[i]].name}. ${FINDS[pack[i]].line}`} title={FINDS[pack[i]].line}><img src={`/sprites/items/${FINDS[pack[i]].icon}.png`} alt="" width={32} height={32} className="pix" /></button> : <i key={i} />)}
           <button type="button" className="mini out" onClick={out}>{sure ? `Out with ${s.pot ?? 0}?` : 'Climb out'}</button></div>}
         {held && <p className="roam-find">{FINDS[held].line}</p>}
-        {fresh && prize && slot === null && <p className="arena-prize"><ItemIcon id={prizeOf(id, prize)[0][0]} size={24} /><span>{pike ? 'Nobody is healed between halls.' : `Fall, and ${Math.round(POT_KEPT * 100)}% of the pot is lost.`} {prize.at} in a run, once: {prizeOf(id, prize).map(([i, n]) => `${n > 1 ? `${n} × ` : ''}${itemName(i)}`).join(', ')}</span></p>}
+        {fresh && prize && slot === null && <p className="arena-prize"><ItemIcon id={prizeOf(id, prize)[0][0]} size={24} /><span>{pike ? 'Nobody is healed between halls.' : `Fall, and ${Math.round(POT_KEPT * 100)}% of the pot is lost.`} {prize.at} in a run, once: {prizeOf(id, prize).map(([i, n]) => n > 1 ? manyOf(n, i) : itemName(i)).join(', ')}</span></p>}
         <button type="button" className="big b-red" disabled={!can} onClick={go}><b>{fresh && bank < 1 ? 'No trips left today' : last ? `Face ${brainOf(id)}` : way === null ? (pike ? 'Choose a door' : 'Choose a way') : pike ? 'Open it' : 'Go down'}</b><small>{fresh ? (bank < 1 ? 'Walk 5,000 steps or finish a pillar' : `Uses 1 of ${bank} trips, for the whole run`) : 'Stop here and it waits for you'}</small></button>
       </div>
     </div>

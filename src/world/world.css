@@ -89,7 +89,7 @@ button.stand { cursor: pointer; }
 .big::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.55) 50%, transparent 58%) no-repeat 160% 0 / 230% 100%; animation: shine24 4.6s ease-in-out 1s infinite; pointer-events: none; }
 @keyframes shine24 { 0%, 70% { background-position: 160% 0; } 92%, 100% { background-position: -60% 0; } }
 .big:active:not(:disabled) { transform: translateY(5px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), inset 0 -3px 0 color-mix(in srgb, var(--bl) 45%, transparent), 0 0 0 var(--bl), 0 4px 8px rgba(6, 14, 34, 0.45); }
-.big:disabled { filter: grayscale(0.85) brightness(0.8); cursor: default; } .big:disabled::after { display: none; }
+.big:disabled { filter: grayscale(0.85) brightness(0.8); cursor: default; } .big:disabled small { font-weight: 700; text-shadow: 0 1px 0 #1c140a, 0 0 4px #1c140a, 0 0 2px #1c140a; } .big:disabled::after { display: none; }
 .b-amber { --b: var(--m-amber); --bh: var(--m-amber-hi); --bl: #8a4d00; } .b-red { --b: var(--m-red); --bh: var(--m-red-hi); --bl: #7a1610; } .b-blue { --b: #2f86e0; --bh: #83c4ff; --bl: #0f3f7c; }
 .b-calm { --b: #4d7aa8; --bh: #8fb4d6; --bl: #22405f; } .b-crystal { --b: var(--m-crystal); --bh: var(--m-crystal-hi); --bl: var(--m-crystal-lo); }
 .boots { display: flex; justify-content: center; align-items: center; gap: 4px; height: 24px; }

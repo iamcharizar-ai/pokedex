@@ -114,7 +114,8 @@ export function paintLab(g: Ctx, w: number, h: number, t: number, dark: number, 
   for (let y = 0; y < up; y++) { const at = foot - 7 - y, wave = y === up - 1 ? Math.round(Math.sin(t / 3) * 1) : 0; r(cx - a + 1, at + wave, a * 2 - 2, 1, mix('#1fa58c', '#a4ffd9', y / Math.max(1, deep))) }
   for (let i = 0; i < 7; i++) { const y = (i * 13 + t * (1 + (i % 3))) % Math.max(1, up); if (up > 6) r(cx - a + 3 + ((i * 11) % (a * 2 - 6)), foot - 8 - y, i % 2 ? 2 : 1, i % 2 ? 2 : 1, '#e4fff5') }
   r(cx - a + 2, top + 5, 2, foot - top - 14, 'rgba(255,255,255,0.35)'); r(cx + a - 3, top + 5, 1, foot - top - 14, 'rgba(255,255,255,0.2)')
-  g.globalAlpha = 0.1 + dark * 0.12 + Math.sin(t / 6) * 0.02; disc(r, cx, Math.round((top + foot) / 2), a + 14, Math.round((foot - top) / 2) + 6, '#8dffd8'); g.globalAlpha = 1
+  // its light, in steps that thin out as they go, so it has no edge at night
+  for (const [i, more] of [26, 19, 13, 8, 4].entries()) { g.globalAlpha = 0.018 + dark * 0.03 + Math.sin(t / 6 + i) * 0.004; disc(r, cx, Math.round((top + foot) / 2), a + more, Math.round((foot - top) / 2) + Math.round(more * 0.6), '#8dffd8') } g.globalAlpha = 1
   for (const [i, c] of [[0, '#ff6b5c'], [1, '#ffd23f'], [2, '#6fe08a']] as const) r(cx - 5 + i * 4, foot - 3, 2, 2, (t + i * 5) % 15 < 9 ? c : mix(c, '#000000', 0.6))
 }
 
