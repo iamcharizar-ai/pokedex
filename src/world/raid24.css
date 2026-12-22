@@ -31,7 +31,7 @@
 .den-panel .den-what,.den-what > span { flex-wrap:wrap }
 @media(max-height:630px){
   .den-panel { max-height:66dvh; gap:6px }
-  .den-tabs button { min-height:39px }
+  .den-tabs button { min-height:44px }
   .den24 .den-panel .squad-m { min-height:72px }
 }
 

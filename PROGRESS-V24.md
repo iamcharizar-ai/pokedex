@@ -1,15 +1,6 @@
-# Version 24 progress, for Astra's review
+# Version 24 progress
 
-Local only, 23 Dec 2026, on `v24-journey` in all five repos. Nothing was pushed, merged or deployed, no real ledger was read or written, and every test uses made-up data. `VITE_JOURNEY` is not set anywhere. The rules are in [RULES-V24.md](RULES-V24.md).
-
-**The gym change is in the working copy, not committed.** It runs through `core/fold.ts`, which holds your uncommitted work, and the files around it do not build without it. So the whole set is left unstaged, to go in together, this record and the rules with it:
-
-- New this round, on top of the same set: `core/{fold,trips,quests}.ts` with their Life OS copies, `src/lib/unlock.ts` (new), `src/world/outing.ts`, `src/world/{Battle,Gym,Dex}.tsx`, `src/App.tsx`, `tools/{fair-loss.test,loss-room}.mjs` (new), `tools/quest-room.mjs`, `package.json`. `Gym`, `Dex`, `Battle` and `App` hold your changes too.
-- The round before: `core/{fold,gymfight,trips}.ts` with their Life OS copies, `core/gym.test.ts`, `tools/{long-road,health-game.test}.mjs`, and changes to `tools/{long-player,long-audit,long-errands}.mjs` and its test, and that new test in `package.json`. **The health fixes are not part of it** and are committed: lifeos `0d44fe5`, `34a9d67`.
-- Mixed, yours and mine: `core/fold.ts`, `src/world/Battle.tsx`, `src/world/Trainer.tsx` (one sentence each in the last two), and `fold.ts` in Life OS.
-- Mine alone: `core/{gymfight,battle,trips,techniques}.ts`, `src/world/{Gym,Home,Today}.tsx`, `src/world/outing.ts`, `src/screens/Commands.tsx`, `src/App.tsx`, `core/{gym,v24,journey,adventure,arena,scenarios}.test.ts`, `tools/{gym-odds,gym-room,newcomer,long-player,long-audit,long-errands,first-catch}.mjs`; in Life OS `src/game-core/{gymfight,battle,trips,techniques}.ts` and `server/ai-snapshot.ts`.
-
-Every line you had added before I began is still there. Your workers were left alone. Both old patches are in, so their files are gone.
+23 Dec 2026. Claude leads the whole project since today, art included; Astra has left it. Everything is on `v24-journey` in all five repos, **in local commits only**: nothing was pushed, merged or deployed, no real ledger was read or written, and every test uses made-up data. `VITE_JOURNEY` is not set anywhere. The rules are in [RULES-V24.md](RULES-V24.md). What stood here before is kept below, as it was written for Astra.
 
 ## See day one
 
@@ -25,6 +16,59 @@ It prints the links. Nothing real can be reached from it: the cloud is switched 
 - `&starter=squirtle` or `bulbasaur` for somebody else. `npm run fresh -- --phone` opens it to a phone on the same Wi-Fi.
 
 `node tools/newcomer.mjs light squirtle 14` prints a fortnight as a plain player lives it.
+
+## What Claude built on 23 Dec
+
+**The world, painted.** One set of brushes (`src/world/scenes/kit.ts`) and twelve new places, with the meadow moved onto it; three towns rebuilt; an inside for each of the Frontier's seven halls; every hour of the day. No 3D-looking model is left: 334 unused ones were removed (they are in git before `a3364b7`).
+
+**Screens rebuilt:** trainer card and a room of your own, leaders' challenges, Today, Rumours, the morning, the Lab, the Forge's guidance to the next shard, and:
+
+- **Big news** (`News.tsx`, `NewsShow.tsx`): a place opening, a badge, a region, a stone, a legend, each a full scene; when much has waited, two scenes and a board.
+- **New roads** (`road` in `core/fold.ts`): finding a place used to be one line in a speech bubble. It is a scene now, with a window onto each place.
+- **Collect** (`Collect.tsx`): a cloth on the grass in place of the dark sheet. Both write the same rows (`src/lib/claims.ts`).
+
+**Battles:** every type has its own move effects, a throw worth watching, Mega Evolution, evolution and hatching as events, and sound made in code.
+
+**Rules changed**
+
+- Fair pay for every fight, wild ones and raids too. Old records keep what they paid.
+- The camp suggests where to go: one new land a day, and elsewhere once everybody in a place is yours (`whereNext`, `src/world/outing.ts`). Before this a made-up player spent nine days in the first meadow.
+- "Evolve" on the camp's main button is asked once for each Pokemon, and opens where it happens. Before, it stood in the way of everything else until you did it.
+
+**Speed:** the first load went from 710 KB of script to 481 KB, gzipped; the rest follows once the camp is up, and is kept for offline.
+
+## Played through
+
+`tools/.cache/look/fortnight.mjs` (not in git) taps through a new adventure on a real screen. Twelve days each with Charmander (375x812) and Bulbasaur (320x568): no error and no dead end. Charmander loses to Brock on day 2, beats him on day 5 and has four badges on day 9; Bulbasaur beats Brock on day 2 and is held up by Erika's grass team from day 8. That run came before the road scenes and the camp's suggestions; the first four days were played again with those, before the limit of one new land a day.
+
+## How to check it
+
+- `npm test` in each repo.
+- `node tools/rooms.mjs [how many at once] [name]`: every browser check of the world, side by side, each with its own cache.
+- `node tools/a11y-world.mjs <fixture server> [1/3]`: small targets, missing names, anything wider than the screen.
+- In `arbor/tools`: `switch-room`, `life-room`, `lesson-room`, `offline-room [app]`.
+
+CHECKED
+
+## Before any release
+
+- **It needs Rishab's word.**
+- `npm run sprites:deploy` first: the rear animations live in `sprites/back-ani`, on the sprites' own project.
+- **All five apps go together.** An old cached Life OS knows only Arbor's full published list and would un-tick Arbor after a short lesson. A push to the main branch of each is its deploy.
+- Then `VITE_JOURNEY=1` on the Pokedex build.
+- A phone still on an old app while a new adventure is played goes on showing the old game. What is done there on those days counts in neither.
+
+## Not verified
+
+- A real phone: speed, vibration, how the sound really sounds, a screen reader.
+- The real game's history under these rules, or a live Google exercise reading.
+- The classic screens' own `npm run shots` and `npm run a11y`.
+- Known limit: which trainer you chose for a new adventure shows as Red on another device until the first one has opened the room.
+- Obsidian: not authorised, not touched.
+
+---
+
+# Earlier record, as written for Astra
 
 ## This round: the same fair losses for trainers and legends
 

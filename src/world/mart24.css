@@ -22,7 +22,7 @@
 /* Apothecary shelves, enamel name plates and a brass price rail. */
 .mart24 > .mart-in { background: repeating-linear-gradient(90deg,#9d63390a 0 4px,transparent 4px 18px),linear-gradient(#f5d698,#ffedc4); padding:30px 10px 42px }
 .mart-tabs { justify-content:center; gap:4px; margin:0 auto 19px; padding:4px; background:#a96838; border-radius:16px; box-shadow:inset 0 3px #75452c,0 2px #ffefbe }
-.mart-tabs button { flex:1; min-height:40px; padding:0 4px; border:none; border-radius:12px; color:#fff8db; text-shadow:0 2px #633c28 }
+.mart-tabs button { flex:1; min-height:44px; padding:0 4px; border:none; border-radius:12px; color:#fff8db; text-shadow:0 2px #633c28 }
 .mart-tabs [aria-selected='true'] { background:linear-gradient(#fffce7,#ffdc91); box-shadow:0 3px #76412e; color:#672f1c; text-shadow:0 1px white }
 .mart-in section { position:relative; margin: 0 1px 22px; padding-top:14px }
 .mart-in section h2 { position:absolute; left:50%; top:0; transform:translateX(-50%); z-index:1; text-align:center; color:#fff2cc; text-shadow:0 2px #092641; background:linear-gradient(#307790,#1d4665); box-shadow:0 2px 0 2px #69352a; border:2px solid #ffd079; padding:1px 24px 2px; white-space:nowrap; border-radius:15px }
@@ -43,7 +43,7 @@
 .mart-in .goods button.on { background-color:#ffe3942b; box-shadow:inset 0 0 0 2px #ffdf77; border-radius:10px; color:#ffe482 }
 .mart-in .goods .on > .itemimg { translate:0 -2px; filter:drop-shadow(0 0 6px #ffce5b) }
 .counter24 { max-height:55dvh; overflow:auto; background:linear-gradient(#ffecbd,#eabb80); border-color:#9b562f; box-shadow:0 -4px #df8f47,0 -7px #6d392d,0 -13px 28px #28142455 }
-.counter24 .stow { float:right; font:400 26px var(--k-face); line-height:1; margin:-10px -10px 0 4px; padding:7px 12px; color:#733925; cursor:pointer; background:none; border:none }
+.counter24 .stow { float:right; font:400 26px var(--k-face); line-height:1; margin:-10px -10px 0 4px; min-width:44px; min-height:44px; padding:7px 12px; color:#733925; cursor:pointer; background:none; border:none }
 .counter24 .buy24 .itemimg { display:inline-block; vertical-align:middle; width:20px; height:20px }
 @media(max-width:360px) {
   .counter24 { gap:4px 7px; padding:12px 10px calc(14px + env(safe-area-inset-bottom)) }
