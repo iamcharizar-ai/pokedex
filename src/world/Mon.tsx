@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { nameOf, type Game, type Mon } from '../../core/fold.ts'
 import type { DayFacts } from '../../core/facts.ts'
 import { SPECIES } from '../../core/species.ts'
-import { evolveAt, graduateAt, levelOf, xpForLevel } from '../../core/rules.ts'
+import { MAX_LEVEL, evolveAt, graduateAt, levelOf, xpForLevel } from '../../core/rules.ts'
 import { biomeOfForm } from '../../core/places.ts'
 import { baseOf } from '../../core/basestats.ts'
 import { kitOf, learnset, MOVE_LIST } from '../../core/moves.ts'
@@ -25,7 +25,7 @@ import { Ceremony, type Change } from './Evolve.tsx'
 import { called, everyone, monOf } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
-import { paintCamp } from './Home.tsx'
+import { lakeside } from './Lakeside.ts'
 import { daysLed, memories, storyOf } from './story.ts'
 
 type Page = 'about' | 'moves' | 'growth' | 'story'
@@ -58,14 +58,13 @@ export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFa
     if (item ? useItem(item, m.uid, 'evolve', to) : useItem('', m.uid, 'grow', to)) { tellNew(game, ['evolve', 'itemevo']); setRear(false); setChange(next) }
   }
   const shown = partner ? game.display : m.form
-  const lo = xpForLevel(lv), hi = xpForLevel(lv + 1), full = Boolean(m.graduated), role = roleOf(m.form)
+  const lo = xpForLevel(lv), hi = xpForLevel(lv + 1), full = lv >= MAX_LEVEL, led = daysLed(game, m), role = roleOf(m.form)
   return (
     <div className={`mon24 ${partner ? 'is-partner' : ''}`} ref={root}>
       <div className="mon-stage" onPointerDown={down} onPointerUp={up}>
         {/* anyone else stands where its kind lives; the partner is at home, by the fire, on the camp's own rug */}
-        <Place place={partner ? 'meadow' : biomeOfForm(m.form)} horizon={partner ? 0.42 : 0.5} seed={partner ? 'home' : m.uid} className="mon-place"
-          paint={partner ? paintCamp('meadow', (w, h) => ({ tent: { x: w - 52, y: h * 0.62 }, post: { x: -90, y: 0 }, fire: { x: 44, y: h * 0.7 } })) : undefined}>
-          {(v) => <>{partner && <i className="rug" style={{ left: v.w * v.k * 0.5, top: v.h * v.k - 62 }} aria-hidden />}<Stand key={shown + rear} className="mon-fig" x={v.w * v.k * 0.5} y={v.h * v.k - 52} form={shown} shiny={m.shiny} size={Math.min(208, Math.round((v.h * v.k - 128) / 1.12))} back={rear} asleep={partner && game.asleep} label={`${nameOf(m.form)}. Tap to say hello`} onClick={(el) => { play('tap'); react(el.querySelector('img.sprite'), el, taps.current++, { shiny: m.shiny }) }} /></>}
+        <Place place={partner ? 'meadow' : biomeOfForm(m.form)} horizon={0.5} seed={m.uid} className="mon-place" scenery={partner ? lakeside : undefined}>
+          {(v) => <><Stand key={shown + rear} className="mon-fig" x={v.w * v.k * 0.5} y={v.h * v.k - 57} form={shown} shiny={m.shiny} size={Math.min(188, Math.round((v.h * v.k - 124) / 1.18))} back={rear} asleep={partner && game.asleep} label={`${nameOf(m.form)}. Tap to say hello`} onClick={(el) => { play('tap'); react(el.querySelector('img.sprite'), el, taps.current++, { shiny: m.shiny }) }} /></>}
         </Place>
         <header className="mon-top">
           <button type="button" className="w-back" onClick={nav.back} aria-label="Back"><span aria-hidden>‹</span></button>
@@ -73,19 +72,19 @@ export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFa
             {naming !== null
               ? <form className="namer" onSubmit={(e) => { e.preventDefault(); if (naming.trim() !== (m.nick ?? '')) useItem('', m.uid, 'nick', naming.trim()); setNaming(null) }}><input autoFocus maxLength={14} value={naming} onChange={(e) => setNaming(e.target.value)} placeholder={nameOf(m.form)} aria-label="Its name" /><button type="submit">Save</button></form>
               : <button type="button" className="mon-h" onClick={() => setNaming(m.nick ?? '')} aria-label={`${m.nick ?? nameOf(m.form)}. Change its name`}><h1>{m.nick ?? nameOf(m.form)}{m.shiny && <em> ★</em>}</h1><i aria-hidden>✎</i></button>}
-            <small>No. {String(r.d).padStart(3, '0')}{m.nick ? ` · ${nameOf(m.form)}` : ''} · {partner ? `Partner for ${daysLed(game, m)} days` : inTeam ? 'In the party' : 'In storage'}</small>
+            <small>No. {String(r.d).padStart(3, '0')}{m.nick ? ` · ${nameOf(m.form)}` : ''} · {partner ? `Partner for ${led} ${led === 1 ? 'day' : 'days'}` : inTeam ? 'In the party' : 'In storage'}</small>
           </div>
           <span className="mon-lv">Lv<b>{lv}</b></span>
         </header>
         <div className="mon-plate">
           <div className="mon-kind">{types.map((t) => <TypeSign key={t} t={t} />)}<b>{role[0]}</b></div>
-          <div className="mon-xp" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={full ? 100 : Math.round(((m.xp - lo) / (hi - lo)) * 100)} aria-label={full ? 'Fully trained' : `Level ${lv}, on the way to ${lv + 1}`}><i><u style={{ width: `${full ? 100 : Math.max(2, ((m.xp - lo) / (hi - lo)) * 100)}%` }} /></i><span>{full ? 'Fully trained' : `${Math.round(hi - m.xp).toLocaleString('en-IN')} XP to Lv ${lv + 1}`}</span></div>
+          <div className="mon-xp" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={full ? 100 : Math.round(((m.xp - lo) / (hi - lo)) * 100)} aria-label={full ? 'Max level' : `Level ${lv}, on the way to ${lv + 1}`}><i><u style={{ width: `${full ? 100 : Math.max(2, ((m.xp - lo) / (hi - lo)) * 100)}%` }} /></i><span>{full ? 'Max level' : `${Math.round(hi - m.xp).toLocaleString('en-IN')} XP to Lv ${lv + 1}`}</span></div>
         </div>
         <button type="button" className="rotate" onClick={() => { setRear(!rear); play('click') }} aria-label={rear ? 'See its front' : 'See its back'}>⟲</button>
         {all.length > 1 && <><button type="button" className="mon-turn l" onClick={() => turn(-1)} aria-label="The one before">‹</button><button type="button" className="mon-turn r" onClick={() => turn(1)} aria-label="The next one">›</button></>}
       </div>
       <div className="mon-tabs" role="tablist" aria-label="About it" style={{ ['--tc' as string]: typeColor(r.t) }}>{PAGES.map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={page === id} onClick={() => { setPage(id); play('tap') }}>{name}{id === 'growth' && ready && <i className="dot" />}</button>)}</div>
-      <div className="mon-page" key={page} role="tabpanel">
+      <div className="mon-page" data-page={page} key={m.uid + page} role="tabpanel">
         {page === 'about' && <About game={game} facts={facts} m={m} nav={nav} stage={() => root.current?.querySelector('.mon-stage')} say={role[1]} onStory={() => { setPage('story'); play('tap') }} />}
         {page === 'moves' && <Moves m={m} lv={lv} />}
         {page === 'growth' && <Growth game={game} m={m} lv={lv} evoAt={evoAt} into={into} ready={ready} partner={partner} busy={change !== null} onEvolve={evolve} onReplay={(from, to) => setChange({ from, to, shiny: m.shiny, lv, name: called(m, nameOf(from)) })} nav={nav} />}
@@ -102,18 +101,21 @@ function About({ game, facts, m, nav, stage, say, onStory }: { game: Game; facts
   const types = typesOf(m.form), weak = ALL_TYPES.filter((t) => effect(t, types) > 1), tough = ALL_TYPES.filter((t) => effect(t, types) < 1)
   return (
     <>
-      <p className="lead24">{say}</p>
+      <section className="field-notes">
+        <div className="field-title"><b>Battle profile</b><span>{m.nature?.name ?? roleOf(m.form)[0]} · {m.trips ?? 0} {m.trips === 1 ? 'trip' : 'trips'}</span></div>
+        <p className="lead24">{say}</p>
+        <dl className="indices">{(['HP','Attack','Defence','Speed'] as const).map((n,i) => <div key={n}><dt>{n}</dt><dd><b>{base[i]}</b><i><u style={{width:Math.min(100,base[i]*100/150)+'%'}} /></i></dd></div>)}</dl>
+      </section>
+      <div className="field-title"><b>Care</b><span>Friendship</span></div>
+      <Treats game={game} m={m} stage={stage} />
+      <Holds game={game} m={m} nav={nav} />
+
+      <div className="field-title"><b>Matchups</b></div>
+      <div className="against"><div><small>Weak to</small><span>{weak.map((t) => <TypeSign key={t} t={t} small />)}</span></div><div><small>Shrugs off</small><span>{tough.length ? tough.map((t) => <TypeSign key={t} t={t} small />) : <em>Nothing</em>}</span></div></div>
+      <div className="field-title"><b>Shared memories</b></div>
       <button type="button" className="keeps" onClick={onStory} aria-label="Its story">
         {past.map((p, i) => <span key={i}><i><img src={still(p.form, m.shiny)} alt="" width={96} height={96} className="pix" /><ItemIcon id={p.icon} size={24} /></i><time>{fmtDay(p.day)}</time><b>{p.text}</b></span>)}
       </button>
-      <Treats game={game} m={m} stage={stage} />
-      <Holds game={game} m={m} nav={nav} />
-      <dl className="stats24">{(['HP', 'Attack', 'Defence', 'Speed'] as const).map((n, i) => <div key={n}><dt>{n}</dt><dd><i style={{ width: `${Math.min(100, (base[i] / 150) * 100)}%` }} className={base[i] >= 95 ? 'hi' : base[i] < 55 ? 'lo' : ''} /></dd></div>)}</dl>
-      <ul className="facts24">
-        <li><small>Trips</small><b>{m.trips ?? 0}</b></li>
-        {m.nature && <li><small>Nature</small><b>{m.nature.name}</b></li>}
-      </ul>
-      <div className="against"><div><small>Weak to</small><span>{weak.map((t) => <TypeSign key={t} t={t} small />)}</span></div><div><small>Shrugs off</small><span>{tough.length ? tough.map((t) => <TypeSign key={t} t={t} small />) : <em>Nothing</em>}</span></div></div>
       <Stands game={game} m={m} />
     </>
   )
@@ -132,17 +134,17 @@ function Moves({ m, lv }: { m: Mon; lv: number }) {
   }
   return (
     <>
-      <p className="lead24">{slot === null ? 'It takes four into battle. Tap one to change it.' : 'Now pick what it learns instead.'}</p>
+      <p className="lead24">{slot === null ? 'Bring up to four moves. Tap a move to swap it.' : 'Now pick what it learns instead.'}</p>
       <div className="kit24">{Array.from({ length: 4 }, (_, i) => { const id = kit[i], mv = id ? MOVE_LIST[id] : null; return mv
         ? <button key={i} type="button" className={`mv k-${mv.kind} ${slot === i ? 'on' : ''}`} style={{ ['--tc' as string]: mv.kind === 'guard' ? '#7c8fb8' : typeColor(mv.t) }} aria-pressed={slot === i} onClick={() => { setSlot(slot === i ? null : i); play('tap') }}><img src={`/sprites/types/${mv.t}.png`} alt="" width={28} height={28} className="mv-t" /><span><b>{mv.n}</b><small>{mv.kind === 'heavy' ? 'Heavy' : mv.kind === 'light' ? 'Light' : mv.kind === 'guard' ? 'Block' : 'Trick'}{mv.p ? ` · ${mv.p}` : ''}</small></span></button>
-        : <span key={i} className="mv empty">Empty</span> })}</div>
+        : <span key={i} className="mv empty">Open slot</span> })}</div>
       <ul className="learn">
         {all.map(({ id, at }) => {
           const mv = MOVE_LIST[id], known = lv >= at, inKit = kit.includes(id)
           return (
             <li key={id} className={known ? '' : 'later'}>
               <button type="button" disabled={!known || inKit || (slot === null && kit.length >= 4)} onClick={() => put(id)}>
-                <img src={`/sprites/types/${mv.t}.png`} alt={mv.t} width={28} height={28} /><span><b>{mv.n}</b><small>{mv.text}</small></span><em>{!known ? `Lv ${at}` : inKit ? 'Taken' : mv.p ? mv.p : '—'}</em>
+                <img src={`/sprites/types/${mv.t}.png`} alt={mv.t} width={28} height={28} /><span><b>{mv.n}</b><small>{mv.text}</small></span><em>{!known ? `Lv ${at}` : inKit ? 'Equipped' : mv.p ? mv.p : '—'}</em>
               </button>
             </li>
           )
@@ -160,7 +162,7 @@ function Growth({ game, m, lv, evoAt, into, ready, partner, busy, onEvolve, onRe
   const stones = stonesFor(game, m).filter((x, i, l) => l.findIndex((y) => y.form === x.form) === i)
   return (
     <>
-      <ol className="line24">
+      <div className="field-title"><b>Evolution</b><span>{m.path.length} {m.path.length === 1 ? "form" : "forms"} seen</span></div><ol className="line24">
         {m.path.map((f, i) => <li key={f} className={f === m.form ? 'now' : 'was'}><button type="button" className="line-m" disabled={i === 0 || busy} onClick={() => onReplay(m.path[i - 1], f)} aria-label={i ? `${nameOf(f)}. See it evolve again` : nameOf(f)}><img src={still(f, m.shiny)} alt="" width={96} height={96} className="pix" /></button><b>{nameOf(f)}{i > 0 && <i aria-hidden> ↻</i>}</b></li>)}
         {into.length > 0 && <li className={`next ${into.length > 1 ? 'many' : ''}`}><span>{into.map((f) => <button key={f} type="button" className={pick === f ? 'on' : ''} aria-pressed={pick === f} onClick={() => { setPick(f); play('tap'); if (partner && into.length > 1) useItem('', m.uid, 'branch', f) }} aria-label={game.dex[f] ? nameOf(f) : 'Not met yet'}><img src={still(f, m.shiny)} alt="" width={96} height={96} className={`pix ${game.dex[f] ? '' : 'dim'}`} /></button>)}</span><b>{pick && game.dex[pick] ? nameOf(pick) : into.length > 1 ? `${into.length} ways to go` : '?'}</b></li>}
       </ol>
@@ -170,7 +172,8 @@ function Growth({ game, m, lv, evoAt, into, ready, partner, busy, onEvolve, onRe
         ) : <Goal name={`Evolves at Lv ${evoAt}`} have={lv} need={evoAt} how={partner ? (into.length > 1 ? `Your partner evolves by itself. ${pick ? 'You have chosen how; you can still change it.' : 'Tap a form to choose how, or your work decides.'}` : 'Your partner grows with everything you do, and evolves by itself.') : 'Take it on trips: everyone who goes learns, and whoever fights learns most.'} />
       ) : <p className="lead24">This is its final form.</p>}
       {!ready && stones.map(({ item, form }) => <button key={item} type="button" className={`use24 ${sure === item ? 'sure' : ''}`} disabled={busy} onClick={() => { if (sure === item) onEvolve(form, item); else { setSure(item); play('tap') } }}><ItemIcon id={item} size={48} /><span><b>{sure === item ? 'Tap again to evolve it' : `Use the ${itemName(item)}`}</b><small>{sure === item ? 'The stone is used up, and this cannot be undone.' : `It becomes ${game.dex[form] ? nameOf(form) : 'something new'} at once, whatever its level.`}</small></span></button>)}
-      {!m.graduated && <Goal name={`Fully trained at Lv ${end}`} have={lv} need={end} how={partner ? undefined : `Trips take it to Lv ${end - 1}. The last level it reaches as your partner.`} />}
+      {m.graduated && <p className="lead24">{lv >= MAX_LEVEL ? "Reached the level cap." : "Graduated. Battles still earn XP at half rate."}</p>}
+      {!m.graduated && <Goal name={`Graduation at Lv ${end}`} have={lv} need={end} how={partner ? undefined : `Trips take it to Lv ${end - 1}. The last level it reaches as your partner.`} />}
       {candyFor(game, m) && <button type="button" className="use24" onClick={(e) => { const el = e.currentTarget; if (useItem('rare-candy', m.uid, 'candy')) { play('level'); react(el.querySelector('img'), el, 3) } }}><ItemIcon id="rare-candy" size={48} /><span><b>Rare Candy</b><small>One level up. You have {game.inv['rare-candy']}.</small></span></button>}
       {megas.map((f) => {
         const forged = m.megas?.includes(f)
@@ -197,7 +200,7 @@ function Story({ game, facts, m }: { game: Game; facts: DayFacts[]; m: Mon }) {
   const days = Math.max(1, Math.round((Date.parse(game.today.day) - Date.parse(m.from)) / 86400000))
   return (
     <>
-      <p className="lead24">{days === 1 ? 'One day' : `${days} days`} together.</p>
+      <div className="memory-cover"><img src={still(m.path[0] ?? m.form,m.shiny)} className="pix" alt="" width={96} height={96}/><div><small>From {fmtDay(m.from)}</small><p className="lead24">{days === 1 ? 'One day' : `${days} days`} together.</p></div></div>
       <ol className="story24">{(all ? pages : pages.slice(0, 12)).map((p, i) => <li key={i} className={p.big ? 'big-day' : ''}><ItemIcon id={p.icon} size={24} /><time>{fmtDay(p.day)}</time><p>{p.text}</p>{p.big && <img className="then pix" src={still(p.form, m.shiny)} alt={`As ${nameOf(p.form)}`} width={96} height={96} loading="lazy" />}</li>)}</ol>
       {!all && pages.length > 12 && <button type="button" className="mini wide" onClick={() => setAll(true)}>Read back to the start ({pages.length - 12} more)</button>}
     </>

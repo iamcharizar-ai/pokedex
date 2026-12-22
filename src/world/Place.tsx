@@ -2,9 +2,11 @@
 // grid, and Pokemon that stand in it. Every new screen is one of these with something happening in it.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { SPECIES } from '../../core/species.ts'
+import { still as pixelStill } from '../lib/art.ts'
 import { spritePath } from '../../core/fold.ts'
 import { sceneItem, type Biome } from '../../core/places.ts'
 import { useBoxes } from '../Fit.tsx'
+import { cycleMs, posePath } from './poses.ts'
 import { useBack } from '../lib/backs.ts'
 import { GridSprite, useNatural } from '../lib/pixel.tsx'
 import { typeColor } from '../screens/types.ts'
@@ -24,13 +26,14 @@ export interface PlaceProps {
   meType?: string
   seed?: string
   /** painted over the ground, eight times a second */
+  scenery?: (g: Ctx, v: View, t: number) => void
   paint?: (g: Ctx, v: View, t: number) => void
   className?: string
   children?: (v: View) => ReactNode
 }
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function Place({ place, horizon = 0.44, foe, me, meType, seed, paint, className = '', children }: PlaceProps) {
+export function Place({ place, horizon = 0.44, foe, me, meType, seed, paint, scenery, className = '', children }: PlaceProps) {
   const root = useRef<HTMLDivElement>(null)
   const [[cw, ch], setBox] = useState<[number, number]>([0, 0])
   useLayoutEffect(() => {
@@ -54,7 +57,7 @@ export function Place({ place, horizon = 0.44, foe, me, meType, seed, paint, cla
   const v: View = { w, h, k, lay, dark: look.dark }
   return (
     <div ref={root} className={`wplace ${className}`} data-dark={look.dark > 0.5 || undefined} style={{ ['--lit' as string]: litFilter(light) } as CSSProperties}>
-      {cw > 0 && <Stage k={k} s={s} label="" />}
+      {cw > 0 && (scenery ? <Paint v={v} paint={scenery} /> : <Stage k={k} s={s} label="" />)}
       {cw > 0 && paint && <Paint v={v} paint={paint} />}
       {cw > 0 && children?.(v)}
     </div>
@@ -75,21 +78,31 @@ function Paint({ v, paint }: { v: View; paint: NonNullable<PlaceProps['paint']> 
     const tick = (at: number) => { id = requestAnimationFrame(tick); if (document.hidden || at - last < 125) return; last = at; t++; draw() }
     id = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(id)
-  }, [v.w, v.h, v.dark > 0.5])
+  }, [v.w, v.h, v.dark > 0.5, paint])
   return <canvas ref={ref} className="wplace-paint" width={v.w} height={v.h} style={{ width: v.w * v.k, height: v.h * v.k }} aria-hidden />
 }
 
 /** A sprite about `size` pixels across at a whole-number scale: animated when the file is, cropped when it is a still. */
 export function Figure({ form, shiny, size, back, still, className = '', max = 5 }: { form: string; shiny?: boolean; size: number; back?: boolean; still?: boolean; className?: string; max?: number }) {
   const boxes = useBoxes(), rear = useBack(form, shiny)
-  const front = spritePath(form, shiny)
+  const sheet = posePath(form, !!back, !!shiny)
+  const [failed, fail] = useState('')
+  const front = still || reduced() ? pixelStill(form, shiny) : spritePath(form, shiny)
   const art = back && rear ? rear : { path: front, gif: front.endsWith('.gif'), crop: front.endsWith('.gif') ? undefined : boxes?.[form], hold: !front.endsWith('.gif') && !boxes }
   const { px, onLoad } = useNatural(art.path)
   const own = art.crop ? [art.crop[2] - art.crop[0], art.crop[3] - art.crop[1]] : px
   const k = own ? spriteScale(Math.max(own[0], own[1]), size, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, max) : 2
+  // The sheet's own whitespace is part of the pose. Cropping each frame
+  // individually would move the feet up and down as the wings open.
+  if (sheet && sheet !== failed) {
+    const edge = 96 * spriteScale(96, size, window.devicePixelRatio || 1, max)
+    return <span className={'pose-strip ' + className} style={{ width: edge, height: edge }}>
+      <img key={sheet} src={sheet} alt="" className={still ? 'pose-fixed' : 'pose-loop'} style={{ animationDuration: cycleMs(form, !!back, !!shiny) + 'ms' }} draggable={false} onError={() => fail(sheet)} />
+    </span>
+  }
   return (
     <>
-      {!px && <img src={art.path} alt="" hidden onLoad={onLoad} />}
+      {!px && <img src={art.path} alt="" hidden onLoad={onLoad} onError={back && rear ? rear.fail : undefined} />}
       {px && <GridSprite key={art.path + k} src={art.path} k={k} maxW={size * 1.25} maxH={size * 1.25} animated={art.gif && !still} crop={art.crop} hold={art.hold} className={className} />}
     </>
   )

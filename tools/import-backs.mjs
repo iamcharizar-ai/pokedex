@@ -7,11 +7,12 @@ import { SPECIES } from '../core/species.ts'
 const root = process.argv[2]
 if (!root || !fs.existsSync(path.join(root,'gen5-back'))) throw new Error('Expected gen5-back')
 const dest = 'public/battle-art'
-fs.mkdirSync(dest,{recursive:true})
+const moving = 'sprites/back-ani' // with the sprite library, which is deployed by itself: 70 MB is too much for the app's own build
+fs.mkdirSync(dest,{recursive:true}); fs.mkdirSync(moving,{recursive:true})
 const table = {}
 let count = 0, animated = 0, bytes = 0
-function put(src,file) {
-  const target = path.join(dest,file)
+function put(src,file,to=dest) {
+  const target = path.join(to,file)
   fs.copyFileSync(src,target)
   bytes += fs.statSync(src).size
 }
@@ -19,7 +20,7 @@ for (const shiny of ['', '-shiny']) {
   for (const form of Object.keys(SPECIES)) {
     const key = form+shiny
     const source = path.join(root,'gen5-back'+shiny,form+'.png')
-    const gif = path.join(root,'ani-back'+shiny,form+'.gif')
+    const gif = path.join(root,'gen5ani-back'+shiny,form+'.gif')
     if (!fs.existsSync(source)) continue
     const {data,width,height} = PNG.sync.read(fs.readFileSync(source))
     let l=width,t=height,r=0,b=0
@@ -30,10 +31,11 @@ for (const shiny of ['', '-shiny']) {
     if(r<=l || b<=t) continue
     put(source,key+'.png')
     count++
-    const cap = /-(mega|gmax)/.test(form) ? 130000 : 22000
-    const animate = fs.existsSync(gif) && fs.statSync(gif).size<=cap
-    if (animate) { put(gif,key+'.gif'); animated++ }
-    table[key]=[l,t,r,b,Number(animate)]
+    // 1 was a rendered model. Keep a separate URL so a cached model can never
+    // appear in a pixel battle. Only the active fighter requests its animation.
+    const animate = fs.existsSync(gif)
+    if (animate) { put(gif,key+'.gif',moving); animated++ }
+    table[key]=[l,t,r,b,animate ? 2 : 0]
   }
 }
 for(const name of ['anabel','noland','greta','spenser','tucker','lucy','brandon']) {

@@ -58,7 +58,7 @@ test('before the journey every history is, to the letter, what the live game mak
 const f = fixture('late', null, null, null, 'off')!, CUT = addDays(f.today, -20)
 const opt = (day: string): LedgerEvent => ({ device: 'phone', at: `${day}T09:00:00.000Z`, day, type: USE_EVENT, payload: { uid: '', what: JOURNEY, tz: 0, n: 'j' }, inserted_at: `${day}T09:00:01.000Z` })
 const upTo = (day: string, events = f.events) => events.filter((e) => e.day <= day)
-const earned = (g: Game) => ({ league: g.league.index, slot: g.league.slot, hp: g.league.hp, wallet: g.wallet, inv: g.inv, partner: [g.partner.form, g.partner.xp], all: [g.partner, ...g.queue, ...g.graduates].map((m) => [m.uid, m.form, m.xp, m.megas]), held: g.held, hall: g.hall, feats: g.feats, moments: g.moments })
+const earned = (g: Game) => ({ league: g.league.index, slot: g.league.slot, ...(g.league.fight ? {} : { hp: g.league.hp }), wallet: g.wallet, inv: g.inv, partner: [g.partner.form, g.partner.xp], all: [g.partner, ...g.queue, ...g.graduates].map((m) => [m.uid, m.form, m.xp, m.megas]), held: g.held, hall: g.hall, feats: g.feats, moments: g.moments })
 test('choosing it changes nothing that day, and keeps every badge, coin, reward and Pokemon the old game gave', () => {
   const old = foldAt(f, upTo(CUT), CUT), chosen = foldAt(f, [...upTo(CUT), opt(CUT)], CUT)
   assert.deepEqual(earned(chosen), earned(old))
@@ -66,7 +66,7 @@ test('choosing it changes nothing that day, and keeps every badge, coin, reward 
   // the first morning: badges, leader and purse as they were left the night before (only that day's own work is new)
   const next = addDays(CUT, 1), quiet = upTo(CUT), g = foldAt(f, [...quiet, opt(CUT)], next), was = foldAt(f, quiet, next)
   assert.equal(g.trips.on, true)
-  assert.deepEqual(earned(g), earned(was))
+  const { hp, ...kept } = earned(was); assert.deepEqual(earned(g), kept); assert.ok(hp! < was.league.max && g.league.level, 'only the leader is another kind of thing: a team that never changes, not HP worn by work')
   assert.ok(g.trips.bank > 0)
 })
 test('leaders beaten by work up to the last old day stay beaten, however late the journey is chosen', () => {
@@ -82,7 +82,7 @@ test('leaders beaten by work up to the last old day stay beaten, however late th
 const START = addDays(CUT, 1)
 /** A gym won by someone strong, wherever they stand. */
 function win(g: Game, tries = g.league.tries): TripRecord {
-  const key = { ...readGymNumber(g.league.n)!, tries }, squad = [{ uid: g.partner.uid, form: 'mewtwo', lv: 100 }], t: TripRecord = { v: 1, n: gymNumber(key), place: 'meadow', way: 0, squad, foes: gymFoes(key, 8, 0), edges: [], acts: [] }
+  const key = { ...readGymNumber(g.league.n)!, tries }, squad = [{ uid: g.partner.uid, form: 'mewtwo', lv: 100 }], t: TripRecord = { v: 1, n: gymNumber(key), place: 'meadow', way: 0, squad, foes: gymFoes(key), edges: [], acts: [] }
   let b = begin(setupOf(t, true))
   while (!b.over) { const a = b.team[0].kit.map((id, i) => [i, expected(b, 0, id).dmg]).sort((x, y) => y[1] - x[1]).map(([i]) => `m${i}`).find((x) => step(b, x).ok) ?? 'run'; t.acts.push(a); b = step(b, a).next }
   assert.equal(b.over, 'won')
@@ -126,7 +126,7 @@ test('a record far ahead of the count is a mistake, not a road', () => {
   const base = [...upTo(CUT), opt(CUT)], g = foldAt(f, base, START), k = readGymNumber(g.league.n)!, l = lineup(LEAGUES[k.league])
   const far = { ...k, slot: 0, league: k.league + 1, tries: 0 }
   if (l.length - k.slot <= 3) return
-  const t: TripRecord = { ...win(g), n: gymNumber(far), foes: gymFoes(far, 8, 0) }
+  const t: TripRecord = { ...win(g), n: gymNumber(far), foes: gymFoes(far) }
   assert.ok(isGymTrip(t.n) && leaderTeam(far.league, far.slot).length)
   assert.deepEqual([foldAt(f, [...base, trip(START, t)], START).league.index, levelOf(g.partner.xp)], [g.league.index, levelOf(g.partner.xp)])
 })

@@ -55,7 +55,7 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 - Today's work gives an edge that changes a choice, never the result by itself: gym one more heavy use, 8,000 steps two more turns, code shows the planned move,
   Arbor a free switch, guitar no missed tricks, a good night halves the first hit.
 - Caught Pokemon join at Lv 5 + badges (15 at most, always before they evolve). The Lab counts only what they learn after joining.
-- A trip trains the three who go: 18 + 3 x the foe's level XP, half for whoever did not fight, half for a fight not won, nothing for one never begun. Anyone but the partner stops
+- A trip trains the three who go: 18 + 3 x the foe's level XP, half for whoever did not fight, and for a fight not won: against a trainer or a legend, by the damage done (as for a leader, below) and nothing for leaving; against any other wild one, half, or nothing if you leave before the first move. A record from before this rule pays half, as it did (`fair` on the trip, and a legend's numbers below `LAIR_FAIR_N`). Anyone but the partner stops
   one short of fully trained. They evolve when you say so.
 
 ## A new adventure (`core/adventure.ts`, `src/world/Adventures.tsx`)
@@ -70,7 +70,7 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 - A resting adventure can be looked at. Nothing in it can be done, and looking writes nothing.
 - Day one: one Pokemon at level 1, an empty Bag, no coins or gems, three trips, and nothing for any day before it.
 - An empty day costs nothing in a new adventure: no XP fades, the leader wins nothing back, and the Pokemon by the camp waits.
-- The first two leaders have half and three quarters of their usual guard.
+- The first wild fights, with nobody but the starter: a wild one's hits come to 30%, it stays a turn longer, and a move it would resist is an ordinary one. It ends with the first catch, or at level 12. The ball is no surer than any other (`tools/first-catch.mjs`).
 
 ### What opens, and when (`core/doors.ts`)
 
@@ -85,7 +85,7 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 | The Forge | your first shard |
 | Legends | your first key |
 
-After the village, at most one opens a morning, and the morning report says so. Nothing that is open closes again. Until a place opens, nothing is earned there unseen: no Symbols, no research, no guard worn. A place that is shut says what opens it, and how far that is.
+After the village, at most one opens a morning, and the morning report says so. Nothing that is open closes again. Until a place opens, nothing is earned there unseen: no Symbols, no research. A place that is shut says what opens it, and how far that is.
 
 ## Leaders' challenges (`core/trials.ts`, `src/world/Trials.tsx`)
 
@@ -104,15 +104,20 @@ After the village, at most one opens a morning, and the morning report says so. 
 
 ## Gyms (`core/gymfight.ts`, `src/world/Gym.tsx`)
 
-- Each day's pillars lower the leader's **guard** exactly as they used to take HP. The guard is levels: untouched, their team is 6 levels over their mark; worn to nothing, it is at it.
-- The badge is won **in a battle**, at any time, for one trip. Work past an empty guard goes on to the next leader (up to half of theirs), so waiting to fight wastes little.
-- Losing takes nothing but the trip, and wears the guard by 15%. There is no waiting to try again. The gym says how near the last try was and what the one left standing is weak to.
+- **A leader never changes.** Every team and its levels are written down by league, place and lap (`TEAMS`, `gymLevel`): Brock stands at 9 and 10, Blue at 44 to 46, Geeta at 98 to 100. Not a loss, not work, not idle days, not your own strength moves them. A Rematch lap stands at 94 and up.
+- The badge is won **in a battle and only there**, at any time, for one trip. You train, come back, and beat the same three.
+- Work strengthens you, not them: trips, XP, and what the day's pillars lend to every fight. **Rush** trains the three behind the partner, a third of its worth each.
+- A loss costs the trip and nothing else. Whoever went learns from what they wore off the leader's team: half of what a win pays for it at the very most, never as if the foe stood more than ten levels above them (`lossXp`, `core/trips.ts`). Somebody far too weak learns next to nothing, and running away teaches nothing. A loss already recorded (a number below `GYM_FAIR_N`) keeps what it paid. The gym says how near the last try was, what the one left standing is weak to, and what your best was then and is now.
+- Whoever is fully trained goes on learning from fights, at half the pace, up to level 100: there is always further to train.
+- A challenge made under the older rule keeps the levels it was fought at (its number is below `GYM_FIXED_N`) and is paid as it was. For a new one the levels in the record are ignored: the written ones are fought.
 - Each of a league's eight gyms teaches one thing: types, cover, speed, conditions, home ground, teamwork, a giant or Mega at the end, everything. The Elite Four and Champions reuse them.
-- Every league has its own teams: a signature Pokemon each, the others picked once from the leader's type.
-- `node tools/gym-odds.mjs` prints how they come out. In Kanto, a player who only hits hardest with a middling team mostly loses to a full guard and mostly wins with it down.
+- Every league has its own teams: a signature Pokemon each and two more, written down. A win is recorded against that team, so a team already met must not be edited.
+- **Beating a champion opens the next region**, with nobody fully trained if it comes to that: the leaders ahead stand at levels that ask for a trained team by themselves. It used to need two fully trained for each region as well. Leagues won before this rule wait as they did, and what is open never closes.
+- `node tools/gym-odds.mjs [league]` prints the chance of winning by how far your best stands from theirs.
 
 ## The Battle Frontier (`core/arena.ts`, `core/halls.ts`, `src/world/{Frontier,Halls,HallBits}.tsx`)
 
+- There is one of each thing to hold. A prize you already have is paid as its price in gems.
 An island with seven halls. Everyone is at level 50. A run is seven steps, costs one trip at the first, and waits for you on any device. No XP, no hearts, no edges from today's work.
 
 | Hall | Badges | What it asks |
@@ -150,7 +155,7 @@ An island with seven halls. Everyone is at level 50. A run is seven steps, costs
 ## Legends (`core/quests.ts`)
 
 - A Legend key starts a search instead of calling its legend to the camp. Any trip to the place where it lives finds one sign; with all of them found, it is in its lair.
-- What a fight takes off it stays off. Above half it hardly looks at a ball; below, it hits a fifth harder and a ball holds twice as well. A search given up returns the key.
+- What a fight takes off it stays off, and teaches once: a try pays only for the damage done in that try. Above half it hardly looks at a ball; below, it hits a fifth harder and a ball holds twice as well. A search given up returns the key.
 - Each place keeps marks: five trips, a trainer beaten, and the ones who live there met. All three pay 10 gems once; every place of a region pays 50.
 
 ## The Max Den (`core/raid.ts`, `core/dynamax.ts`)
@@ -185,7 +190,7 @@ An island with seven halls. Everyone is at level 50. A run is seven steps, costs
 - A trip whose number is ahead of the count still stands (a correction to an earlier day can void one, and must not strand the ones after it).
 - A fight with the Pokemon by the camp names the day it came. If it has gone since, nothing is caught twice and its successor is not touched.
 - A tick taken back never takes a trip or a catch away: the count goes below nothing and the next trips pay it back.
-- A fight left half way is kept on the device and picked up where it was.
+- A fight left half way is kept on the device and picked up where it was, by the rule it was begun under, a leader's and a legend's too.
 - Every day before the journey folds exactly as the live game folds it (`core/oracle.test.ts`, `core/journey.test.ts` against `tests/before/live.json`).
 
 ## Measured, on the owner's days from 25 Nov to 22 Dec

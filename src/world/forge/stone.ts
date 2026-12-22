@@ -59,7 +59,11 @@ export function stonePixels(art: StoneArt, look: Look): { x: number; y: number; 
     else {
       const w = hexRgb(look.want[f])
       if (cut || rim) out.push({ x: x + PAD, y: y + PAD, c: [w[0], w[1], w[2], rim ? 235 : 120] })
-      else out.push({ x: x + PAD, y: y + PAD, c: [12, 8, 24, 215] })
+      else {
+        // Empty sockets are dark cut glass. Reserve the actual stone art for set shards.
+        const bevel = x + y < 8 ? .36 : x + y < 13 ? .21 : x > 8 ? .07 : .12
+        out.push({ x: x + PAD, y: y + PAD, c: mix([17, 13, 37, 245], w, bevel) })
+      }
     }
   }
   return out

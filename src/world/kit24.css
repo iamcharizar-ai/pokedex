@@ -52,3 +52,65 @@
 .ev-card dl { margin: 0; display: grid; gap: 6px; } .ev-card dl > div { display: grid; grid-template-columns: 74px 1fr 36px; align-items: center; } .ev-card dt { font: 400 15px var(--k-face); } .ev-card dd { position: relative; margin: 0; height: 12px; background: rgba(255, 255, 255, 0.14); border-radius: 6px; overflow: hidden; } .ev-card dd i, .ev-card dd u { position: absolute; left: 0; top: 0; bottom: 0; background: #ffe07a; } .ev-card dd u { background: #8f86c9; } .ev-card dl b { font: 400 15px var(--k-face); color: #ffe07a; text-align: right; } .ev-card dl .less { color: #b9b2e6; }
 @media (prefers-reduced-motion: reduce) { .evolve24, .out24, .out-back, .dexpage24 { animation: none; } .ev-card { transition: none; } }
 @media (max-height: 640px) { .ev-say { margin-bottom: 8px; } .ev-say b { font-size: 28px; } .ev-card { gap: 7px; } .ev-card .big { min-height: 52px; } }
+
+/* Pocket field scanner. The lens, counter and display are separate from the list. */
+.w-scroll.dex24 {background:#17263f;color:#ecf5ff}
+.dex24 .dex-top {position:relative;background:linear-gradient(130deg,#fb5744,#cc2531 64%,#a82035);border:0;border-bottom:4px solid #761830;padding:calc(14px + env(safe-area-inset-top)) 8px 12px;box-shadow:inset 0 -3px #f8584e}
+.dex24 .dex-top>div {background:#182842;box-shadow:inset 0 2px 4px #0d1b35,0 2px #ff9c80;border:3px solid #751a2d;border-radius:14px;padding:8px 12px;gap:4px}
+.dex24 .dex-top h1 {font-size:24px;text-shadow:0 2px #071025}
+.dex24 .dex-top i {background:#081126;height:8px}
+.dex24 .dex-top u {background:linear-gradient(#9affef,#43cec7)}
+.dex24 .dex-top small {font:600 12px system-ui;color:#aef8ed}
+.dex24 .dex-turn {background:linear-gradient(#314260,#1a233c);border:2px solid #6c172b;color:#fff;border-radius:50%;width:44px;height:44px;align-self:center;justify-self:center;padding:0;box-shadow:0 3px #761830,inset 0 2px #ffffff35;font:400 34px/1 var(--k-face)}
+.dex24 .dex-find {display:flex;align-items:center;gap:12px;background:#23344f;padding:10px 12px}
+.dex24 .dex-find::before {content:'';flex:0 0 30px;height:30px;border-radius:50%;background:radial-gradient(circle at 32% 28%,white 0 9%,#7fffff 14%,#43d4ff 30%,#1674ca 52%,#07346f 72%);box-shadow:0 0 0 3px #e5efff,0 0 0 5px #0e1830;margin:0 4px}
+.dex24 .dex-find input {border:2px solid #101d33;background:#f0fbff;border-radius:10px;min-height:44px;min-width:0}
+.dex24 .dex-show {background:#23344f;padding:0 8px 7px}
+.dex24 .dex-show button {color:#d4e1f6;font-size:clamp(12px,3.6vw,16px);padding-inline:5px;border-radius:9px;border:0}
+.dex24 .dex-show button[aria-pressed=true] {color:#122338;background:#8be3ef;box-shadow:inset 0 -3px #47b2cb}
+.dex24 .dex-grid {grid-template-columns:repeat(auto-fill,minmax(min(86px,22%),1fr));gap:6px;padding:10px 8px 20px}
+.dex24 .dex-grid button {border:1px solid #425a76;background:repeating-linear-gradient(135deg,#293a58 0 7px,#2d405e 7px 14px);border-radius:9px;color:#a9c9e7;box-shadow:0 2px #08172b;padding:6px 2px}
+.dex24 .dex-grid button small {font:700 12px ui-monospace,monospace;letter-spacing:.04em;color:#a9bfd8}
+.dex24 .dex-grid button.own,.dex24 .dex-grid button.seen {background:radial-gradient(ellipse 38% 7px at 50% 74px,#243b573d,transparent),linear-gradient(145deg,#fff,#c5e3f2);border-color:#e2f6ff;color:#213151}
+.dex24 .dex-grid button.own {background:radial-gradient(ellipse 35% 6px at 50% 73px,#14243a52,transparent),linear-gradient(155deg,#ffffff 0%,color-mix(in srgb,var(--kind) 29%,#fff) 88%);box-shadow:inset 0 -4px var(--kind),0 2px #0b1326}
+.dex24 .dex-grid button.own small,.dex24 .dex-grid button.seen small {color:#415170}
+.dex24 .dex-grid button .dim {filter:brightness(0) invert(.7);opacity:.58}
+.dex24 .dex-grid button.own:not(:has(i))::after {content:'';position:absolute;right:6px;top:6px;width:10px;height:10px;border:2px solid #243654;border-radius:50%;background:linear-gradient(#f84d46 40%,#243654 40% 60%,#fff 60%)}
+.dex24 .dex-grid b {font-size:clamp(12px,3.45vw,14px);max-width:100%}
+.dex24 .dex-shut {color:#d4e9fa}
+.dex24 .dex-grid button:focus-visible {outline:3px solid #fff195}
+
+/* Travel pack. Search and arrangement use the same pockets and item art. */
+.bag24 {
+  background: repeating-linear-gradient(45deg,#08173317 0 2px,transparent 2px 5px),linear-gradient(#274c75,#142b48);
+  padding-top: 0;
+}
+.bag-top {
+  margin: 0 -12px 14px; padding: calc(13px + env(safe-area-inset-top)) 14px 20px;
+  background: linear-gradient(110deg,#fff2,transparent 30%),linear-gradient(#e75439,#ab2f2e);
+  outline: 2px dashed #ffcf8caa; outline-offset: -7px; border-radius: 0 0 36px 36px;
+  box-shadow: 0 4px #75232a,0 7px #131a34,0 10px 10px #040f233d;
+}
+.bag-top h1 { padding-left: 6px }
+.bag-find { display:flex; align-items:center; margin: 20px 4px 14px; background:#0e223d; box-shadow: inset 0 3px 4px #020f2199, 0 2px #5b7b97; border-radius: 14px; position:relative }
+.bag-find::before { content:''; width:11px; height:11px; border:3px solid #afcfef; border-radius:100%; margin:0 3px 3px 15px }
+.bag-find::after { content:''; position:absolute; left:28px; top:calc(50% + 6px); width:8px; height:3px; background:#afcfef; transform:rotate(45deg) }
+.bag-find input,.bag-find button { background:none; border:0; color:white; min-height:44px; font:inherit }
+.bag-find input { flex:1; min-width:0; font-size:16px; padding: 0 12px }
+.bag-find input::placeholder { color:#c7dbf4 }
+.bag-find input::-webkit-search-cancel-button { display:none }
+.bag-find button { width:46px; font-size:24px; cursor:pointer }
+.bag-say { margin: 18px 8px }
+.bag24 .pocket { margin-bottom:20px }
+.bag24 .pocket h2 { position:relative; z-index:1; margin:0 0 -6px 12px; padding:3px 18px 4px 27px; color:#41250b; background:linear-gradient(#ffe899,#efad4a); box-shadow:0 3px #8a4930,0 5px #07172a66; border-radius:6px 14px 14px 6px }
+.bag24 .pocket h2::before { content:''; position:absolute; left:10px; top:9px; height:7px; width:7px; background:#2a3246; border-radius:50%; box-shadow:0 2px #ffefaf }
+.bag24 .pocket > div {
+  background:linear-gradient(#102038,#1a314d); box-shadow:inset 0 7px 12px #050e21,0 3px #57708c; padding:17px 11px 12px;
+  grid-template-columns:repeat(auto-fill,minmax(min(78px,100%),1fr)); gap:5px;
+}
+.bag24 .pocket > div::after { border-color:#7e9db46b }
+.bag24 .thing { height:auto; min-height:87px; grid-template-rows:48px auto; align-content:start; padding:4px 1px 6px; background:#89bef60e; box-shadow:inset 0 1px #b4d9ff1c,0 2px #0b192d }
+.bag24 .thing.carry { background:#ba663f }
+.bag24 .thing > b { top:34px; bottom:auto; box-shadow:0 2px #24192f }
+.bag24 .thing .by { top:12px; bottom:auto; filter:drop-shadow(0 1px 1px #091635) }
+.item-caption { font:400 14px/1.05 var(--k-face); color:#f2f7ff; margin-top:5px; text-wrap:balance; overflow-wrap:anywhere; max-width:100% }

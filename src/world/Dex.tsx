@@ -4,7 +4,8 @@ import { nameOf, type Game, type Mon } from '../../core/fold.ts'
 import { ROUTES } from '../../core/trips.ts'
 import { SPECIES } from '../../core/species.ts'
 import { biomeOfForm } from '../../core/places.ts'
-import { GRADUATES_PER_REGION, REGIONS, levelOf } from '../../core/rules.ts'
+import { REGIONS, levelOf } from '../../core/rules.ts'
+import { opensWhen } from '../lib/unlock.ts'
 import { LEGEND_KEYS, itemName } from '../../core/economy.ts'
 import { useBoxes, fitOf } from '../Fit.tsx'
 import { ItemIcon } from '../Item.tsx'
@@ -58,10 +59,10 @@ export function DexTab({ game, nav }: { game: Game; nav: Nav }) {
       </header>
       <div className="dex-find"><input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, number or type" aria-label="Find in every region" /></div>
       <div className="dex-show" role="group" aria-label="Show" data-noswipe>{SHOW.map(([id, n]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{n}</button>)}</div>
-      {shut && !q && <p className="dex-shut">Opens when the {REGIONS[region - 2]} league is beaten and {(region - 1) * GRADUATES_PER_REGION} Pokémon are fully trained. You have {game.graduates.length}.</p>}
+      {shut && !q && <p className="dex-shut">{opensWhen(game, region)}</p>}
       <div className="dex-grid">
         {list.map(([id, r]) => { const e = game.dex[id]; return (
-          <button key={id} type="button" className={e?.own ? 'own' : e ? 'seen' : ''} onClick={() => { setOpen(id); play('tap') }} aria-label={`Number ${r.d}, ${e ? r.n : 'not met'}${e?.own ? ', caught' : e ? ', only seen' : ''}`}>
+          <button key={id} type="button" style={e?.own ? { ['--kind' as string]: typeColor(r.t) } : undefined} className={e?.own ? 'own' : e ? 'seen' : ''} onClick={() => { setOpen(id); play('tap') }} aria-label={`Number ${r.d}, ${e ? r.n : 'not met'}${e?.own ? ', caught' : e ? ', only seen' : ''}`}>
             <small>{no(r.d)}</small><img src={still(id, e?.shiny)} alt="" width={64} height={64} loading="lazy" decoding="async" className={`pix ${e ? '' : 'dim'}`} style={{ transform: fitOf(boxes?.[id], 64, 54) }} /><b>{e ? r.n : '???'}</b>{e?.shiny && <i aria-hidden>★</i>}
           </button>) })}
       </div>

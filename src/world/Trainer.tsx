@@ -16,27 +16,30 @@ import { journalOf, keepsakesOf, search, type Entry, type Keepsake, type Kind } 
 import type { Deed } from './deeds.ts'
 import { Hatching } from './Nursery.tsx'
 import { called, monOf } from './outing.ts'
+import { Lookout } from './Lookout.tsx'
+import { HeartRoad } from './HeartRoad.tsx'
 import { Adventures } from './Adventures.tsx'
 import { TRIAL_BADGES, TRIAL_IDS } from '../../core/trials.ts'
 import type { Nav } from './Shell.tsx'
 
-type Page = 'shelf' | 'journal' | 'badges' | 'goals'
-const PAGES: [Page, string][] = [['shelf', 'Shelf'], ['journal', 'Journal'], ['badges', 'Badges'], ['goals', 'Goals']]
+type Page = 'road' | 'shelf' | 'journal' | 'badges' | 'goals'
+const PAGES: [Page, string][] = [['shelf', 'Shelf'], ['road', 'Road'], ['journal', 'Journal'], ['badges', 'Badges'], ['goals', 'Goals']]
 const long = (day: string) => new Date(day + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
 const year = (day: string) => new Date(day + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 
 export function TrainerRoom({ game, facts, deeds, nav }: { game: Game; facts: DayFacts[]; deeds: () => Deed[]; nav: Nav }) {
   const [page, setPage] = useState<Page>('shelf'), [rules, setRules] = useState(false), t = game.trainer
   return (
-    <div className="me24">
+    <div className="me24 lookout-room">
       <header className="me-top">
         <TopLine title={`Level ${t.level}`} sub={t.next ? `${(t.next - t.hearts).toLocaleString('en-IN')} hearts to the next` : `${t.hearts.toLocaleString('en-IN')} hearts`} onBack={nav.back} dark><button type="button" className="mini" onClick={() => setRules(!rules)}>{rules ? 'Close' : 'How it works'}</button></TopLine>
-        {!rules && <div className="me-stage"><img src="/trainers/red.png" alt="" width={160} height={160} className="pix" /><img src={still(game.display, game.partner.shiny)} alt="" width={96} height={96} className="pix me-mon" /><dl><div><dt>Days</dt><dd>{game.days.length}</dd></div><div><dt>Caught</dt><dd>{Object.values(game.dex).filter((e) => e.own).length}</dd></div><div><dt>Badges</dt><dd>{game.trips.badges}</dd></div><div><dt>Trips</dt><dd>{game.trips.log.length}</dd></div></dl></div>}
+        {!rules && <div className="me-stage"><Lookout badges={game.trips.badges} /><img src="/trainers/red.png" alt="" width={160} height={160} className="pix" /><img src={still(game.display, game.partner.shiny)} alt="" width={96} height={96} className="pix me-mon" /><dl><div><dt>Days</dt><dd>{game.days.length}</dd></div><div><dt>Caught</dt><dd>{Object.values(game.dex).filter((e) => e.own).length}</dd></div><div><dt>Badges</dt><dd>{game.trips.badges}</dd></div><div><dt>Trips</dt><dd>{game.trips.log.length}</dd></div></dl></div>}
       </header>
       {rules ? <main className="w-scroll me-rules"><Rules /><details className="old-rules"><summary>What each day pays, in full</summary><div className="legacy"><RulesTab game={game} onTour={() => undefined} /></div></details></main> : (
         <>
           <div className="me-tabs" role="tablist">{PAGES.map(([id, n]) => <button key={id} type="button" role="tab" aria-selected={page === id} onClick={() => { setPage(id); play('tap') }}>{n}</button>)}</div>
           <main className="w-scroll me-page" key={page} role="tabpanel">
+            {page === 'road' && <HeartRoad game={game} />}
             {page === 'shelf' && <Shelf game={game} facts={facts} deeds={deeds} nav={nav} />}
             {page === 'journal' && <Journal game={game} facts={facts} deeds={deeds} nav={nav} />}
             {page === 'badges' && <>{game.trips.badges >= TRIAL_BADGES && <button type="button" className="mini wide" onClick={() => nav.open({ k: 'room', id: 'trials' })}>Leaders’ challenges · {Object.keys(game.trips.trials.won).length} of {TRIAL_IDS.length}</button>}<Badges game={game} /></>}
@@ -55,10 +58,11 @@ function Thing({ k, size }: { k: Keepsake; size: 48 | 96 }) {
   return <ItemIcon id={k.icon} size={size} />
 }
 function Shelf({ game, facts, deeds, nav }: { game: Game; facts: DayFacts[]; deeds: () => Deed[]; nav: Nav }) {
-  const all = useMemo(() => keepsakesOf(game, facts, deeds()), [game, facts]), [sel, setSel] = useState<string | null>(null), k = all.find((x) => x.id === sel) ?? all[all.length - 1], rows = Array.from({ length: Math.max(2, Math.ceil(all.length / 4)) }, (_, i) => all.slice(i * 4, i * 4 + 4)), m = k?.uid ? monOf(game, k.uid) : undefined
+  const all = useMemo(() => keepsakesOf(game, facts, deeds()), [game, facts]), [sel, setSel] = useState<string | null>(null), k = all.find((x) => x.id === sel) ?? all[all.length - 1], rows = Array.from({ length: Math.max(1, Math.ceil(all.length / 4)) }, (_, i) => all.slice(i * 4, i * 4 + 4)), m = k?.uid ? monOf(game, k.uid) : undefined
   return (
     <div className="shelf24">
-      <div className="case">{rows.map((r, i) => <div key={i} className="plank">{r.map((x) => <button key={x.id} type="button" className={x.id === k?.id ? 'on' : ''} aria-pressed={x.id === k?.id} onClick={() => { setSel(x.id); play('tap') }} aria-label={x.name}><Thing k={x} size={48} /></button>)}</div>)}</div>
+      <div className="shelf-head">Keepsakes<span>{all.length} collected</span></div>
+      <div className="case">{rows.map((r, i) => <div key={i} className="plank">{r.map((x) => <button key={x.id} type="button" className={x.id === k?.id ? 'on' : ''} aria-pressed={x.id === k?.id} onClick={() => { setSel(x.id); play('tap') }} aria-label={x.name}><Thing k={x} size={48} /></button>)}{Array.from({length:4-r.length},(_,j)=><span key={j} className="museum-slot" aria-hidden>✦</span>)}</div>)}</div>
       {k && <article className="kept" key={k.id} aria-live="polite"><span className="kept-art"><Thing k={k} size={96} /></span><div><h2>{k.name}</h2><time>{year(k.day)}</time><p>{k.text}</p>{m && <button type="button" className="mini" onClick={() => nav.open({ k: 'mon', uid: m.uid })}><img src={still(m.form, m.shiny)} alt="" width={32} height={32} className="pix" />{called(m, nameOf(m.form))}</button>}</div></article>}
     </div>
   )
@@ -73,7 +77,7 @@ function Journal({ game, facts, deeds, nav }: { game: Game; facts: DayFacts[]; d
       <input type="search" value={words} onChange={(e) => { setWords(e.target.value); setN(20) }} placeholder="A name, a place, a thing" aria-label="Search the journal" />
       <div className="j-kinds" role="group" aria-label="Show" data-noswipe>{FILTERS.map(([id, name]) => <button key={name} type="button" aria-pressed={kind === id} onClick={() => { setKind(id); setN(20); play('tap') }}>{name}</button>)}</div>
       {list.slice(0, n).map((d) => (
-        <section key={d.day}><h2>{long(d.day)}</h2><ul>{d.entries.map((e, i) => { const m = e.uid ? monOf(game, e.uid) : undefined; return (
+        <section key={d.day}><h2>{long(d.day)} · {d.day.slice(0,4)}</h2><ul>{d.entries.map((e, i) => { const m = e.uid ? monOf(game, e.uid) : undefined; return (
           <li key={i} className={e.big ? 'big-day' : ''}><ItemIcon id={e.icon} size={24} /><p>{e.text}</p>
             {e.again && <button type="button" className="j-again" onClick={() => { play('tap'); setAgain(e) }} aria-label={`See it again: ${e.text}`}>↻</button>}
             {(m || e.form) && (m ? <button type="button" className="j-mon" onClick={() => nav.open({ k: 'mon', uid: m.uid })} aria-label={`To ${called(m, nameOf(m.form))}`}><img src={still(e.form ?? m.form, e.shiny || m.shiny)} alt="" width={64} height={64} className="pix" loading="lazy" /></button> : <span className="j-mon"><img src={still(e.form!, e.shiny)} alt="" width={64} height={64} className="pix" loading="lazy" /></span>)}
@@ -109,7 +113,7 @@ function Rules() {
     ['choice-band', 'Battles', 'You see what the foe is about to do. Block a heavy hit and it is left open. A wild one leaves when its turns run out.'],
     ['expert-belt', 'Things to hold', 'There is one of each. Whoever holds it takes it into every fight.'],
     ['scope-lens', 'Your day helps', 'The gym, a long walk, code, Arbor, guitar and good sleep each give your team one small edge for the day.'],
-    ['key-stone', 'Gyms', 'Your work wears a leader’s guard down. The badge is won by beating them, and a loss can be tried again.'],
+    ['key-stone', 'Gyms', 'A leader’s team and levels never change. If you lose, train and come back: your team still learns from the fight, and only a win moves you on.'],
     ['red-shard', 'The Forge', 'Three shards finish a Mega Stone. Each stays where you set it, and can be taken back until you place the Key Stone.'],
     ['comet-shard', 'Mega Evolution', 'Once in any battle, for three turns on the field: other types, more strength, and it moves first. On a day its stone shines on the Momentum row, it lasts the whole battle.'],
     ['soul-dew', 'Legends', 'A Legend key starts a search. Find its signs where it lives, then face it. What you take off it stays off.'],

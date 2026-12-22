@@ -10,6 +10,7 @@ await withDevices('lair', 'map', '.maptab', async ({ device, did, sent, fold }) 
   await a.reload('.w-shell'); await a.page.locator('.o-battle').waitFor({ timeout: 20000 }); await a.page.waitForTimeout(1500)
   // whoever was sent may have fallen: then the next one goes in first
   if (await a.page.locator('.tray-m:not([disabled])').count()) { await a.page.locator('.tray-m:not([disabled])').first().click(); await a.page.waitForTimeout(3000) }
+  await a.page.locator('.mv:not([disabled])').first().click({ timeout: 20000 }); await a.page.waitForTimeout(4500); if (await a.page.locator('.tray-m:not([disabled])').count()) { await a.page.locator('.tray-m:not([disabled])').first().click(); await a.page.waitForTimeout(3000) }
   await a.page.locator('.act', { hasText: 'Leave' }).click(); await a.page.locator('.result .big').click({ timeout: 20000 }); await sent('trip', 1)
   let q = fold().trips.quests.now; assert.equal(q.tries, 2); assert.equal(did('trip').length, 1); assert.ok(q.hp < fold(true).trips.quests.now.hp, 'the wound is kept')
   console.log(`ok a try interrupted, taken up and written once (${Math.round(q.hp * 100)}% left)`)

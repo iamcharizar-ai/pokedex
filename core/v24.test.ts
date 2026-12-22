@@ -175,7 +175,7 @@ test('a tick taken back never takes a trip, or what it caught, away', () => {
   assert.equal(less.trips.n, 6)
   assert.equal(less.trips.bank, 0, 'never shown below nothing')
   assert.deepEqual(less.queue.map((m) => m.uid), full.queue.map((m) => m.uid))
-  assert.equal(fold([...days, dayOf(1, { steps: 12000 })]).trips.bank, 0, 'what was over-spent is paid back first')
+  assert.equal(fold([...days, dayOf(1, { steps: 12000 })]).trips.bank, 2, 'and the next morning starts from nothing, not from less')
 })
 
 test('the wild Pokemon by the camp keeps the damage of a fight that did not end in a catch', () => {
@@ -301,14 +301,14 @@ test('a second wind is spent once, and one taken back by a correction never undo
   assert.equal(once.trips.log[0].how, 'caught')
   days[0].uses!.push(structuredClone(days[0].uses![0]))
   assert.deepEqual(fold(days), once, 'sent twice is once')
-  // the run is deleted in Google Health that evening: what it caught stays, and the next one pays it back
+  // the run is deleted in Google Health that evening: what it caught stays, and nothing is owed the next morning
   days[0].body = { steps: 12000, cardioMin: 0 }
   go(days, { ...SURE, pace: 'far' })
   const less = fold(days)
   assert.equal(less.trips.wind.bank, 0)
   assert.equal(less.trips.n, 2)
-  assert.equal(fold([...days, dayOf(1, { cardio: 30 })]).trips.wind.bank, 0)
-  assert.equal(fold([...days, dayOf(1, { cardio: 30 }), dayOf(2, { cardio: 30 })]).trips.wind.bank, 1)
+  assert.equal(fold([...days, dayOf(1, { cardio: 30 })]).trips.wind.bank, 1)
+  assert.equal(fold([...days, dayOf(1, { cardio: 30 }), dayOf(2, { cardio: 30 })]).trips.wind.bank, 2)
 })
 
 test('roads: one trip learns every road out, and the trip itself is an ordinary one', () => {
@@ -413,4 +413,15 @@ test('caught by the camp on one device and by a perfect day on another: one Poke
   days[0].habits = days[0].habits.map((h) => ({ ...h, frac: 1, done: true }))
   const g = fold(days)
   assert.equal([g.partner, ...g.queue].filter((m) => m.base === w.form && m.from === days[0].day).length, 1)
+})
+
+test('the first catch: worth weakening for with any starter, sure with none, and only for one who is all alone', async () => {
+  const { rate } = await import('../tools/first-catch.mjs') as { rate: (who: string, lv: number, how: string, alone?: boolean, n?: number) => number }
+  for (const who of ['bulbasaur', 'charmander', 'squirtle']) {
+    const weaken = rate(who, 1, 'weaken'), early = rate(who, 1, 'early'), was = rate(who, 1, 'weaken', false)
+    assert.ok(weaken >= 45 && weaken <= 90, `${who}: ${weaken}%`); assert.ok(weaken > early, `${who}: ${weaken}% weakened, ${early}% at once`); assert.ok(weaken > was); assert.equal(rate(who, 1, 'hit'), 0, 'nobody is caught without a ball')
+  }
+  const t = (n: number, lv: number, alone?: true) => setupOf({ v: 1, n: 0, place: 'meadow', way: 0, squad: Array.from({ length: n }, (_, i) => ({ uid: `${i}`, form: 'squirtle', lv })), foes: [{ uid: 'wild', form: 'oddish', lv: 2 }], edges: [], acts: [], ...(alone ? { alone } : {}) }, false)
+  assert.equal(t(1, 1, true).alone, true)
+  assert.deepEqual(t(1, 1).alone, undefined, 'a record from before is fought as it was'); assert.equal(t(2, 1, true).alone, undefined); assert.equal(t(1, 12, true).alone, undefined)
 })

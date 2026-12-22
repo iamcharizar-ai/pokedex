@@ -10,7 +10,7 @@
 //  • /api/* is never touched: a signed-in response must not outlive the session in a cache
 // Only good responses are cached: ok, HTML for the shell, nothing marked no-store.
 // Bump CACHE when this file's strategy changes; old caches are dropped on activate.
-const CACHE = 'pokedex-shell-v6'
+const CACHE = 'pokedex-shell-v7'
 const SPRITES = 'pokedex-sprites-v1'
 const PAGE_TIMEOUT_MS = 2500
 
@@ -46,6 +46,25 @@ const offline = () => new Response('Offline', { status: 503, statusText: 'Offlin
 const put = (req, res, name = CACHE) =>
   caches.open(name).then((c) => c.put(req, res)).catch(() => {})
 
+/** Keep a page that came from the network, after everything it cannot start without: a line that drops between a new page and
+ *  its scripts must leave the version that was there, not a page with nothing behind it. */
+const validBuildFile = (path, res) => cacheable(res) &&
+  (path.endsWith('.css') ? /^text\/css\b/i : /(?:java|ecma)script\b/i).test(res.headers.get('content-type') || '')
+async function keepPage(page) {
+  const c = await caches.open(CACHE)
+  const html = await page.clone().text()
+  const needs = [...new Set(html.match(/\/assets\/[^"'\s)<>]+\.(?:js|css)\b/g) || [])]
+  await Promise.all(needs.map(async (a) => {
+    const hit = await c.match(a)
+    if (hit && validBuildFile(a, hit)) return
+    const res = await fetch(a)
+    if (!res.ok) throw new Error(a + ' ' + res.status)
+    if (!validBuildFile(a, res)) throw new Error('Cannot keep ' + a)
+    await c.put(a, res)
+  }))
+  await c.put('/', page)
+}
+
 async function precache() {
   const c = await caches.open(CACHE)
   const page = await fetch('/', { cache: 'reload' })
@@ -57,6 +76,7 @@ async function precache() {
   const grab = async (path, essential) => {
     try {
       const res = await fetch(path)
+      if (essential && !validBuildFile(path, res)) throw new Error('Invalid build file ' + path)
       if (!res.ok) throw new Error(path + ' ' + res.status)
       if (!cacheable(res, false, true)) { if (essential) throw new Error(path + ' is not a build file'); return null }
       await c.put(path, res.clone())
@@ -106,7 +126,10 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ai/')) return
 
-  const fixed = url.pathname.startsWith('/sprites/') ? SPRITES : url.pathname.startsWith('/assets/') ? CACHE : null
+  // Keep the mutable back-view index network-first. Only request a specific
+  // pose on demand, and let the same image validation protect it offline.
+  const art = url.pathname.startsWith('/sprites/') || url.pathname.startsWith('/poses/')
+  const fixed = art ? SPRITES : url.pathname.startsWith('/assets/') ? CACHE : null
   if (fixed) {
     e.respondWith(
       caches.match(req).then((hit) => hit || (fixed === SPRITES ? spriteFetch(req) : fetch(req)).then((res) => {
@@ -121,7 +144,7 @@ self.addEventListener('fetch', (e) => {
   const key = nav ? '/' : req
   let write = Promise.resolve()
   const network = fetch(req).then((res) => {
-    if (cacheable(res, nav)) write = put(key, res.clone())
+    if (cacheable(res, nav)) write = nav ? keepPage(res.clone()).catch(() => {}) : put(key, res.clone())
     return res
   })
   // keep the worker alive until the cache write finishes, without making the response wait for it

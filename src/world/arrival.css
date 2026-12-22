@@ -1,0 +1,30 @@
+.threshold-ask.arrival { padding: 12px; background: rgba(10,17,42,.86); overflow: auto; }
+.threshold-ask.arrival > div { padding: 18px 0 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%,410px); max-height: 100%; border: 3px solid #283355; box-shadow: 0 6px #121832, inset 0 0 0 3px #f0c77c; }
+.threshold-ask.arrival > div > * { flex: none; }
+.arrival #new-h { font-size: clamp(20px,6vw,26px); text-align: center; margin: 0 10px; color: #35253c; }
+.arrival #new-h + p { margin: -6px 8px 2px; font-size: 16px; font-weight: 600; }
+.arrival .scene24.arrival-lake { width: 100%; position: relative; inset: auto; height: clamp(202px,33vh,270px); overflow: hidden; background: #575a96; border-block: 3px solid #324559; }
+.arrival-lake canvas { position: absolute; inset: 0; image-rendering: pixelated; }
+.arrival-pick { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; padding: 0 4px 8px; }
+.arrival-pick button { border: 0; padding: 0; cursor: pointer; background: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 11px; align-self: end; min-height: 134px; }
+.arrival-pick button > span,.arrival-alone { position: relative; display: grid; justify-items: center; align-items: end; }
+.arrival-pick button > span::before,.arrival-alone::before { content: ''; position: absolute; bottom: -6px; background: #15263780; border-radius: 50%; width: 65px; height: 14px; }
+.arrival-lake img { position: relative; z-index: 1; }
+.arrival-alone { position: absolute; bottom: 20%; width: 100%; }
+.arrival-pick button b { box-sizing: border-box; width: 100%; font: 400 clamp(12px,3.8vw,16px)/1 var(--k-face); letter-spacing: 0; border: 2px solid #111c31; border-radius: 9px; box-shadow: inset 0 2px #ffffff3b, 0 3px #101f33; color: white; text-shadow: 0 1px 2px #10182f; padding: 10px 0; }
+.choose-bulbasaur b { background: #238359; } .choose-charmander b { background: #bf452a; } .choose-squirtle b { background: #2266b3; }
+.arrival-pick button:is(:hover,:focus-visible) b { border-color: #ffdc74; }
+.arrival-pick button:active { translate: 0 2px; }
+.threshold-ask.arrival :is(.mini,.big) { width: calc(100% - 34px); }
+.threshold-ask.arrival .arrival-info { display: grid; list-style: disc; padding: 0 17px 0 32px; margin: 2px 0; font-size: 15px; gap: 6px; line-height: 1.35; color: #35253c; }
+@media (max-height: 670px) {
+  .threshold-ask.arrival > div { gap: 7px; padding-block: 10px; }
+  .arrival .scene24.arrival-lake:has(.arrival-alone) { height: 151px; }
+  .threshold-ask.arrival .arrival-info { font-size: 14px; }
+}
+
+.threshold-ask.pass-gate { background:radial-gradient(ellipse at 50% 45%,#413358,#121732 78%) }
+.threshold-ask.pass-gate > div { padding-top:0; border-color:#65403e; box-shadow:0 0 0 3px #ebbb74,0 9px #160e23; grid-template-columns:minmax(0,1fr) }
+.threshold-ask.pass-gate .pass-view { width:calc(100% + 40px); height:clamp(136px,26dvh,212px); border-bottom:4px solid #b87946 }
+.threshold-ask.pass-gate p { line-height:1.4; text-wrap:balance }
+.threshold-ask.pass-gate h2 { text-align:center }

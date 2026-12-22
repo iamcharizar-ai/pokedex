@@ -145,6 +145,8 @@ button.stand { cursor: pointer; }
 
 /* ── the map ── */
 .maptab { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); background: #1f5f9e; }
+.map-zoom { position: absolute; z-index: 6; left: 10px; top: calc(12px + env(safe-area-inset-top)); display: grid; place-items: center; color: #fff7db; background: linear-gradient(#376292, #203a68); width: 46px; height: 46px; border: 2px solid #142a4d; border-radius: 13px; box-shadow: inset 0 2px #6894b4, 0 3px #132340; }
+.map-zoom:active { translate: 0 2px; box-shadow: inset 0 2px #6894b4; }
 .map-scroll { overflow: auto; scrollbar-width: none; overscroll-behavior: contain; } .map-scroll::-webkit-scrollbar { display: none; }
 .map-sheet { position: relative; margin: 0 auto; } .map-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .pin { position: absolute; z-index: 2; translate: -50% -50%; display: grid; justify-items: center; padding: 10px; border: 0; background: none; cursor: pointer; }

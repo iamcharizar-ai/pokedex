@@ -15,10 +15,14 @@ import { typeColor } from '../screens/types.ts'
 import { Hp, TypeSign, typesOf } from './bits.tsx'
 import { burst, come, faint, flinch, glow, number, shake, strike, throwBall, wait } from './fight.ts'
 import { ARENAS, readArenaNumber, ROUNDS } from '../../core/arena.ts'
-import { LESSONS } from '../../core/gymfight.ts'
+import { lakeside } from './Lakeside.ts'
+import { stadium } from './Stadium.ts'
+import { isTrialTrip } from '../../core/trials.ts'
+import { gymLeader, readGymNumber, LESSONS } from '../../core/gymfight.ts'
 import { called, campStands, everyone, keepTrip, monOf, stillHeld } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
+import { posePath } from './poses.ts'
 import { MegaButton, megaRise, MegaSay, someMega } from './MegaChoice.tsx'
 import { Asks, JudgeStrip, Verdict } from './HallBits.tsx'
 import { ASK_NAME, FINDS, type Find } from '../../core/halls.ts'
@@ -37,6 +41,12 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const trainer = lead?.kind === 'trainer' ? lead.trainer! : null
   const setup = useMemo(() => setupOf(trip, Boolean(trainer)), [trip, trainer])
   const arena = readArenaNumber(trip.n)
+  const court = useMemo(() => {
+    const gym = readGymNumber(trip.n)
+    return gym || isTrialTrip(trip.n) || readArenaNumber(trip.n)
+      ? stadium((gym && gymLeader(gym)?.type) || typesOf(trip.foes[0].form)[0])
+      : trip.place === 'meadow' ? lakeside : undefined
+  }, [trip.n, trip.place])
   const judged = setup.rule?.id === 'judge', moody = setup.rule?.id === 'mood'
   const prompt = judged ? 'Three turns, and then the judges.' : moody ? 'Ask, and it does as its temper lets it.' : setup.rule && setup.rule.id in LESSONS ? LESSONS[setup.rule.id as keyof typeof LESSONS].text : arena ? `${ARENAS[arena.id].name} · Floor ${arena.round + 1} of ${ROUNDS}` : ''
   const [b, setB] = useState<Fight>(() => trip.acts.reduce((x, a) => step(x, a).next, begin(setup)))
@@ -147,7 +157,12 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
       case 'mega':
         if (!x.on) { setText(`${nm(0, prev)} is itself again.`); setSeen((s) => ({ ...s, form: x.form })); await glow(fig(0), '#bfe9ff', false); return wait(420) }
         setText(`${nm(0, prev)} answers the Key Stone!`)
-        await megaRise(root, fx.current, mid(0), fig(0), x.form, typesOf(x.form), () => setSeen((s) => ({ ...s, form: x.form, st: [null, s.st[1]] })))
+        const sheet = posePath(x.form, true, !!prev.team[prev.ti].shiny)
+        if (sheet) { const sprite = new Image(); sprite.src = sheet; void sprite.decode().catch(() => undefined) }
+        await megaRise(root, fx.current, mid(0), fig(0), x.form, typesOf(x.form), () => {
+          setText(nameOf(x.form).replace(/^(.+)-Mega(?:-([XY]))?$/, (_, mon, variant) => 'Mega ' + mon + (variant ? ' ' + variant : '')) + '!')
+          setSeen((s) => ({ ...s, form: x.form, st: [null, s.st[1]] }))
+        })
         return
       case 'worn': setText(`${nm(1, prev)} is worn out. Any ball will hold it now!`); play('level'); await glow(fig(1), '#ffd75a', false); return wait(700)
       case 'berry': setText(`It sniffs at the ${itemName(x.item)}... and settles.`); play('feed'); await glow(fig(1), '#ff9ec4'); return wait(500)
@@ -209,7 +224,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const maxStay = b.setup.kind === 'wild' ? begin(b.setup).stays : 0
   return (
     <div className={`fight ${busy ? 'busy' : ''}`} ref={root}>
-      <Place place={trip.place} horizon={0.36} foe={[0.72, 0.455]} me={[0.27, 0.86]} meType={me.types[0]} seed={foe.form}>
+      <Place place={trip.place} scenery={court} horizon={0.36} foe={[0.72, 0.455]} me={[0.27, 0.86]} meType={me.types[0]} seed={foe.form}>
         {(v) => (
           <>
             <Stand key={`f${seen.foe}`} className="f-foe" x={v.lay.foe.x * v.k} y={v.lay.foe.y * v.k + 3} form={foe.form} shiny={foe.shiny} size={148} label={nameOf(foe.form)} />
@@ -293,6 +308,13 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   )
 }
 
+/** A fight not won, in a line or two: what it taught them, and why when it was nothing (core/fold.ts byDamage). */
+const unwon = (how: string, turn: number, log?: { xp: number; lair?: object }): string =>
+  how === 'left' && !log?.xp ? turn < 2 ? 'You turned back before it began.' : log?.lair ? 'No XP for leaving, but the damage you did stays.' : 'No XP for leaving: they learn from a fight seen through.'
+  : log?.lair ? log.xp ? 'They learned from it, and the damage you did stays.' : 'They did too little damage to learn from it, but it stays.'
+  : log && !log.xp ? 'Nobody is hurt, but they did too little damage to learn from it.'
+  : how === 'lost' ? 'Everyone is tired and nobody is hurt. They learned from it.' : 'Nothing lost. They learned from it all the same.'
+
 /** What the trip came to: read from the game after the fold has run the fight again. */
 function Result({ view, before, trip, fight, trainer, nav }: { view: Store; before: Game; trip: TripRecord; fight: Fight; trainer?: string; nav: Nav }) {
   const { game } = view, log = game.trips.log.find((l) => l.n === trip.n), how = log?.how ?? fight.over ?? 'left'
@@ -309,10 +331,11 @@ function Result({ view, before, trip, fight, trainer, nav }: { view: Store; befo
     ? won ? (arena.round + 1 === ROUNDS ? `You stand at the very bottom, and carry ${pot} coins back up.` : arena.finds?.length ? `You find ${arena.finds.map((f) => `a ${FINDS[f as Find].name}`).join(' and ')}. The stairs go on down.` : 'The stairs go on down.') : `They carry you out. Half of what you had found is still in your hands: ${pot} coins.`
     : arena
     ? `${ARENAS[arena.id].name} · ${arena.round + Number(won)} of ${ROUNDS} floors cleared. ${won && arena.round + 1 < ROUNDS ? 'Your next fight is ready.' : 'Best run: ' + game.trips.arena[arena.id].best + '.'}`
+    : log?.trial ? won ? 'Challenge cleared! Your reward is in Collect.' : `Your team earned no XP. You can challenge ${trainer} again for one trip.`
     : log?.gym && won ? `You defeated ${trainer}. ${game.trips.badges > before.trips.badges ? 'Badge earned!' : 'League progress saved.'}`
-    : log?.gym && how === 'lost' ? `${log.gym.down} of ${log.gym.of} down. The leader’s guard is weaker for your next challenge.`
+    : log?.gym && how === 'lost' ? `${log.gym.down} of ${log.gym.of} down. ${trainer} will be here with the same team. Train, and come back stronger.`
     : caught ? (twin ? `Another ${nameOf(form)}. It became 20 hearts for the one you have.` : `${nameOf(form)} joins you at Lv ${got ? levelOf(got.xp) : 5}.`)
-    : how === 'won' ? `${trainer} shakes your hand.` : trip.way === 'here' && how !== 'lost' ? 'It still stands by the camp, and the damage stays.' : how === 'lost' ? 'Everyone is tired and nobody is hurt. They learned from it.' : log?.xp ? 'Nothing lost. They learned from it all the same.' : 'You turned back before it began.'
+    : how === 'won' ? `${trainer} shakes your hand.` : trip.way === 'here' && how !== 'lost' ? 'It still stands by the camp, and the damage stays.' : unwon(how, fight.turn, log)
   return (
     <div className={`result ${won ? 'won' : ''}`} role="dialog" aria-label={head}>
       {won && <i className="wrays" aria-hidden />}

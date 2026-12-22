@@ -16,18 +16,72 @@ const coast = (y: number): [number, number] => { const e = y < 24 ? (24 - y) * 2
 export function paintIsle(g: Ctx, t: number, dark: number, at: Record<ArenaId, HallState>): void {
   const night = (c: string) => (dark > 0 ? mix(c, '#141a44', dark * 0.5) : c)
   const px: Px = (x, y, w, h, c) => { g.fillStyle = night(c); g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)) }
-  // the sea, and light on it
-  for (let y = 0; y < ISLE_H; y += 2) px(0, y, ISLE_W, 2, mix('#5fc3e6', '#2a6cc0', y / ISLE_H))
-  for (let i = 0; i < 40; i++) { const x = (i * 37 + ((t >> 2) + i) * ((i % 3) + 1)) % (ISLE_W + 8) - 4, y = (i * 53) % ISLE_H; px(x, y, 3 + (i % 3), 1, '#a9e6f7') }
-  for (let y = 12; y < ISLE_H - 2; y++) { const [a, b] = coast(y), foam = ((t >> 3) + y) % 9 < 5 ? 2 : 3; px(a - foam, y + 1, b - a + foam * 2, 1, '#dff6ff') }
-  for (let y = 12; y < ISLE_H - 3; y++) { const [a, b] = coast(y); px(a, y, b - a, 1, '#ecd9a0'); px(a + 3, y, b - a - 6, 1, y % 7 < 3 ? '#7cc466' : '#76bd60') }
-  // the paving that joins them
-  for (const [p, q] of PATHS) { const [x0, y0] = HALL_AT[p], [x1, y1] = HALL_AT[q], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) { const k = i / n, x = x0 + (x1 - x0) * k + Math.sin(k * Math.PI) * 5, y = y0 + 3 + (y1 - y0) * k; px(x - 2, y, 5, 3, i % 6 < 3 ? '#e4d3a6' : '#d8c493') } }
-  // trees and flowers where nothing else is
-  for (let i = 0; i < 54; i++) {
-    const x = 8 + (i * 47) % (ISLE_W - 16), y = 26 + (i * 31) % (ISLE_H - 40), [a, b] = coast(y)
-    if (x < a + 6 || x > b - 8 || Object.values(HALL_AT).some(([hx, hy]) => Math.abs(hx - x) < 21 && y > hy - 34 && y < hy + 15)) continue
-    if (i % 3) { px(x - 1, y + 3, 6, 2, '#5a9a4a'); px(x, y - 3, 4, 6, '#3f8a45'); px(x + 1, y - 5, 2, 2, '#58a757'); px(x + 1, y + 3, 1, 2, '#6d4a2c') } else { px(x, y, 1, 1, '#ff8fb5'); px(x + 2, y + 1, 1, 1, '#fff2a0') }
+  // Reef, breakers and a cut bank beneath the turf. Render back to front so
+  // the surf stays below the cliff even while it laps around the coves.
+  for (let y=0;y<ISLE_H;y+=2) px(0,y,ISLE_W,2,mix('#309ecf','#144f9e',y/ISLE_H))
+  for (let y=10;y<140;y++) {
+    const [a,b]=coast(y)
+    const surf=2+Math.sin((y+(t>>1))*.45)
+    px(a-7,y+6,b-a+14,1,'#209ec3')
+    px(a-4,y+6,b-a+8,1,'#43d0cd')
+    px(a-surf,y+6,b-a+surf*2,1,'#c5ffff')
+  }
+  for(let i=0;i<110;i++) {
+    const x=(37*i+(t>>2))%136-2, y=i*53%146
+    px(x,y,1+i%4,1,i%3?'#89e2ef':'#e0ffff')
+  }
+  for(let y=12;y<140;y++){
+    const [a,b]=coast(y)
+    px(a,y+5,b-a,1,'#784c48')
+    px(a,y+4,b-a,1,'#be7142')
+    px(a,y+2,b-a,2,'#eea557')
+    px(a,y,b-a,2,'#ffe49a')
+    px(a+2,y,b-a-4,1,'#3a8852')
+    px(a+3,y,b-a-6,1,y%8<4?'#8acc61':'#81c25a')
+  }
+  for(let i=0;i<360;i++) {
+    const x=i*79%132,y=14+((i*31+i*i)%123),[a,b]=coast(y)
+    if(x>a+4 && x<b-6) px(x,y,2,1,i%3?'#62ad56':'#b9e676')
+  }
+  // Two rows of cobbles and a sunlit kerb.
+  for (const [p,q] of PATHS) {
+    const [x0,y0]=HALL_AT[p],[x1,y1]=HALL_AT[q],n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))
+    for (let edge=1;edge>=0;edge--) for(let i=0;i<=n;i++){
+      const k=i/n,x=x0+(x1-x0)*k+Math.sin(k*Math.PI)*5,y=y0+3+(y1-y0)*k
+      if(edge) px(x-3,y-1,7,6,'#ac8c5b')
+      else {
+        px(x-2,y,5,4,i%6<3?'#f7d494':'#ffe3a3')
+        if(i%4===0) px(x-1,y+1,2,1,'#e3af71')
+      }
+    }
+  }
+  // A little lighthouse past the dome. The beacon glints against the sea.
+  px(56,26,21,3,'#539650'); px(61,12,10,15,'#aa5555')
+  px(61,15,7,6,'#fff6d1'); px(68,15,3,6,'#c5c2be')
+  px(63,23,3,4,'#613544'); px(59,11,14,2,'#433754')
+  px(62,6,8,5,'#a34b39'); px(63,7,6,4,t%22<6?'#fff9c5':'#ffc64a')
+  px(60,5,12,2,'#d24b37'); px(62,4,8,1,'#ff9968'); px(64,2,4,2,'#5c354b')
+  for (const [x,y] of [[34,25],[43,22],[55,20],[80,22],[86,20],[95,26],[41,32],[50,34],[57,32],[76,33],[84,31],[36,41],[46,39],[9,65],[121,61],[47,93],[83,92],[64,94],[13,112],[20,111],[117,112],[12,124],[25,118],[71,119],[120,126],[67,132]]) {
+    px(x-5,y-1,11,2,'#469457');px(x-1,y-4,2,4,'#693843')
+    for(let j=0;j<3;j++){
+      const r=5-j,h=y-5-j*3
+      px(x-r,h,2*r,2,'#195955');px(x-r+1,h-2,2*r-2,3,'#248055')
+      px(x-r+1,h-2,r-1,2,'#51b956');px(x-r+2,h-3,r-2,1,'#9bdd64')
+    }
+    px(x-1,y-15,2,2,'#c5e765')
+    px(x-5,y+2,1,1,'#fff9bd');px(x-3,y+1,1,1,'#ff7573')
+  }
+  // Reflecting pool at the heart of the three paths.
+  for(let i=-6;i<=6;i++){
+    const r=Math.round(12*Math.sqrt(1-(i/6.5)**2))
+    px(66-r,84+i,2*r,1,'#916550');px(66-r,82+i,2*r,1,'#fff3cf')
+    if(Math.abs(i)<=4) px(69-r,82+i,2*r-6,1,i<0?'#299fbd':'#5cded9')
+  }
+  px(64,75,4,8,'#a3a2b5');px(64,76,2,6,'#f7f4e9')
+  px(61,75,10,2,'#fff5d4');px(65,70,2,5,'#82edfe')
+  for(let x=-7;x<=7;x++){
+    const y=72+x*x*.2
+    if(x%3 || t%4<2) px(66+x,y,1,2,'#e1ffff')
   }
   for (const id of ['tower', 'pyramid', 'dome', 'factory', 'palace', 'pike', 'arena'] as ArenaId[]) {
     const [x, y] = HALL_AT[id], s = at[id]
@@ -35,11 +89,38 @@ export function paintIsle(g: Ctx, t: number, dark: number, at: Record<ArenaId, H
     const c = (h: string) => (s.open ? h : mix(h, '#7d8294', 0.72))
     const p: Px = (dx, dy, w, h, k) => px(x + dx, y + dy, w, h, c(k))
     const lit = (i: number) => (s.open && i < s.best ? '#ffe27a' : '#33405e')
-    px(x - 17, y + 1, 35, 3, '#5f9c50')
+    const width = id === 'tower' ? 14 : 19
+    p(-width,3,width*2+1,2,'#4d8049')
+    p(-width,1,width*2+1,3,'#756580')
+    p(-width,1,width*2+1,1,'#fff2ce')
+    for(let i=-width+1;i<width;i+=4) p(i,2,3,1,'#baa7a1')
     HALLS[id](p, lit, t, s.open)
+    // Warm windows and enamel trim, clear of the seven progress lamps.
+    if(id==='tower') for(let i=0;i<7;i++){
+      const w=9-Math.floor(i*.8)
+      p(-w,-11-i*5,w*2+1,1,'#f3f4ff')
+      p(-2,-8-i*5,5,1,'#7187bd')
+      if(i<4) for(const x of [-w+2,w-3]) p(x,-10-i*5,2,2,'#6799cd')
+    }
+    if(id==='pyramid') for(let i=0;i<7;i++){
+      p(-17+i*2,-5-i*3,13-i*2,1,'#d0984a')
+      p(4,-5-i*3,14-i*2,1,'#946235')
+    }
+    if(id==='palace'){
+      p(-9,-23,19,1,'#9e4563');p(-2,-27,5,4,'#ffd369');p(-1,-26,3,2,'#fffcce')
+    }
+    if(id==='dome'){
+      p(-6,-20,5,2,'#edfffa');p(-8,-18,3,2,'#edfffa')
+      p(-19,-9,39,1,'#2f6a77');p(-19,-8,39,1,'#90c4df')
+    }
+    if(id==='arena') for(const x of [-17,12]) {
+      p(x,-11,5,6,'#922634');p(x,-10,5,4,'#ed6a35');p(x+1,-10,2,4,'#ffe688')
+    }
+    if(id==='factory') for(const x of [-14,-7]) p(x,-21,5,2,'#e9b48c')
+    if(id==='pike') for(let i=0;i<4;i++) p(9,-20+i*3,3,1,'#cb95ea')
     if (!s.open) { for (let i = -9; i <= 9; i += 3) px(x + i, y - 4, 1, 6, '#4a4f63'); px(x - 10, y - 3, 21, 1, '#6c7288') }
     const top = TOPS[id]
-    if (s.trophy) { const col = s.trophy === 'gold' ? '#ffd23f' : '#e6edf7', w = (t >> 2) % 4; px(x + top[0], y + top[1] - 9, 1, 10, '#4a3a2a'); px(x + top[0] + 1, y + top[1] - 9, 7, 2, col); px(x + top[0] + 1, y + top[1] - 7, w % 2 ? 6 : 7, 2, mix(col, '#8a6a2a', 0.25)); px(x + top[0] + 1, y + top[1] - 5, w < 2 ? 4 : 5, 1, col) }
+    if (s.trophy) { const col = s.trophy === 'gold' ? '#ffd23f' : '#e6edf7', w = (t >> 2) % 4; px(x + top[0], y + top[1] - (id === 'tower' ? 5 : 9), 1, 10, '#4a3a2a'); px(x + top[0] + 1, y + top[1] - (id === 'tower' ? 5 : 9), 7, 2, col); px(x + top[0] + 1, y + top[1] - (id === 'tower' ? 3 : 7), w % 2 ? 6 : 7, 2, mix(col, '#8a6a2a', 0.25)); px(x + top[0] + 1, y + top[1] - (id === 'tower' ? 1 : 5), w < 2 ? 4 : 5, 1, col) }
     if (s.waiting) { const on = t % 8 < 5; px(x - 14, y - 6, 1, 8, '#4a3a2a'); px(x - 16, y - 10, 5, 5, on ? '#ff7a3a' : '#c94f22'); px(x - 15, y - 9, 3, 3, on ? '#fff2b0' : '#ffb35a') }
   }
 }
@@ -81,7 +162,7 @@ const HALLS: Record<ArenaId, (p: Px, lit: (i: number) => string, t: number, open
   pike: (p, lit, t) => {
     for (let i = 0; i < 7; i++) { const x = -18 + i * 4, h = 7 + Math.round(Math.sin(i * 1.5) * 3); p(x, -h - 3, 5, h + 4, i % 2 ? '#8a5bb8' : '#7a4aa8'); p(x, -h - 3, 5, 2, '#b690dd'); p(x, -2, 5, 3, '#e8d38a'); p(x + 1, -h + 1, 2, 2, lit(i)) }
     p(8, -26, 5, 24, '#7a4aa8'); p(8, -26, 2, 24, '#b690dd'); p(11, -22, 2, 22, '#e8d38a'); p(4, -31, 14, 7, '#8a5bb8'); p(4, -31, 14, 2, '#b690dd'); p(3, -28, 1, 3, '#8a5bb8'); p(14, -29, 2, 2, '#ffe24a'); p(15, -29, 1, 2, '#33203f'); p(6, -29, 2, 2, '#ffe24a')
-    if (t % 16 < 5) { p(10, -24, 2, 3, '#ff5a6e'); p(9, -21, 1, 1, '#ff5a6e'); p(12, -21, 1, 1, '#ff5a6e') } p(5, -5, 12, 6, '#3a2350'); p(6, -4, 10, 5, '#120a1c'); p(7, -4, 1, 2, '#fff'); p(14, -4, 1, 2, '#fff')
+    if (t % 16 < 5) { p(10, -24, 2, 3, '#ff5a6e'); p(9, -21, 1, 1, '#ff5a6e'); p(12, -21, 1, 1, '#ff5a6e') } p(5, -5, 12, 6, '#3a2350'); p(6, -4, 10, 5, '#120a1c'); p(7, -4, 1, 2, '#ffffff'); p(14, -4, 1, 2, '#ffffff')
   },
   // a dojo: red posts, a great curved roof, a drum at each side
   arena: (p, lit) => {

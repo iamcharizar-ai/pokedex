@@ -83,6 +83,8 @@ export function Workshop({ game, nav }: { game: Game; nav: Nav }) {
   // the order of the shelf changes as stones fill; what is on the pedestal does not
   const now = slots.find((s) => keyOf(s) === pick) ?? slots.find((s) => !made(s)) ?? slots[0] ?? null
   /** a facet on its way: in the ledger already, not yet in the picture */
+  // The last glint finishes after the facet appears. Keep input locked until then.
+  const [settling, setSettling] = useState(false)
   const [flying, setFlying] = useState<number | null>(null)
   const [stage, setStage] = useState<'bench' | 'key' | 'run' | 'done'>('bench')
   const [focus, setFocus] = useState<number | null>(null), [said, setSaid] = useState<string | null>(null)
@@ -109,7 +111,7 @@ export function Workshop({ game, nav }: { game: Game; nav: Nav }) {
   const recipe = sel ? recipeOf(sel.mega) : [], shown = kinds.map((k, i) => (i === flying ? null : k))
   const type = SPECIES[sel?.m.form ?? '']?.t, hue = typeColor(type)
   // everything in the room is sized from the room: the Pokemon at the back, the stone in front of it, the altar under the stone
-  const px = Math.max(5, Math.min(11, Math.floor(Math.min(w * 0.42, h * 0.31) / 14))), altar = Math.round(Math.min(w * 0.94, h * 0.78)), monSize = Math.round(Math.min(w * 0.58, h * 0.44))
+  const px = Math.max(2, Math.min(8, Math.round(Math.min(w * 0.24, h * 0.21) / 14))), altar = Math.round(Math.min(w * 0.94, h * 0.78)), monSize = Math.round(Math.min(w * 0.58, h * 0.44))
   const flat = 0.5, altarY = h - altar * flat * 0.5 - 8, stoneY = Math.max(px * 11, altarY - altar * flat * 0.06 - px * 7.5)
   useEffect(() => { const g = refs.wall.current?.getContext('2d'); if (g && w && h) paintChamber(g, Math.ceil(w / 3), Math.ceil(h / 3), hue) }, [w, h, hue])
   useEffect(() => { if (stage !== 'run') show.current?.stone(whole || stage === 'done' ? [null, null, null] : kinds, type ?? '', hue) }, [sel && keyOf(sel), kinds.join(), whole, stage, hue])
@@ -119,7 +121,7 @@ export function Workshop({ game, nav }: { game: Game; nav: Nav }) {
   const wantHere = at >= 0 ? recipe[at] : undefined, setHere = at >= 0 ? kinds[at] : null
   const use = !wantHere || setHere ? null : have(wantHere) > 0 ? wantHere : have(COMET_SHARD) > 0 ? COMET_SHARD : null
   const full = flying === null && sel ? facetsFull(sel.m.facets?.[sel.mega]) : false, needs = sel ? needsOf(game, sel.m) : [], short = needs.find((n) => !n.ok)
-  const busy = flying !== null || stage === 'run' || stage === 'key'
+  const busy = settling || flying !== null || stage === 'run' || stage === 'key'
   const source = (kind: string): string => {
     const tag = MARK_TAGS.find((t) => MARKS[t].shard === kind), t = tag && game.tracks[tag]
     return tag && t ? `${SKILL[tag]} track, ${t.pips} of ${t.of}` : 'A month reviewed in Life OS'
@@ -132,9 +134,10 @@ export function Workshop({ game, nav }: { game: Game; nav: Nav }) {
     // written first. Refused (used on another device, or the place is taken): nothing moves, and it says so
     if (!from || !useItem(kind, sel.m.uid, 'facet', facetKey(sel.mega, i))) { setSaid('That shard is not in your Bag any more.'); return }
     setSaid(null)
+    setSettling(true)
     setFlying(i)
     const last = kinds.every((k, j) => j === i || k !== null)
-    show.current!.land24({ from, f: i, kind, last, art, px, landed: () => flushSync(() => setFlying(null)), done: () => setFocus(null) })
+    show.current!.land24({ from, f: i, kind, last, art, px, landed: () => flushSync(() => setFlying(null)), done: () => { setFocus(null); setSettling(false) } })
   }
   const takeBack = (i: number) => { if (!sel || busy) return; if (useItem('', sel.m.uid, 'unfacet', facetKey(sel.mega, i))) { play('click'); setFocus(i); setSaid(null) } }
   const begin = useCallback((s: Slot, k: string[]) => {
@@ -174,7 +177,7 @@ export function Workshop({ game, nav }: { game: Game; nav: Nav }) {
           <i ref={refs.centre} className="fg-mark" style={{ left: `${MIDDLE[0] * 100}%`, top: `${MIDDLE[1] * 100}%` }} />
         </div>
         <div className="fg-dark" ref={refs.dark} />
-        <div className="fg-mon" style={{ left: w / 2, top: Math.max(monSize * 0.86, stoneY - px * 5) }} role="img" aria-label={asMega ? nameOf(sel.mega) : nameOf(sel.m.form)}>
+        <div className="fg-mon" style={{ left: w / 2, top: Math.max(monSize * 0.9, stoneY - px * 8.5 - 9) }} role="img" aria-label={asMega ? nameOf(sel.mega) : nameOf(sel.m.form)}>
           <div ref={refs.mon} style={{ opacity: asMega ? 0 : undefined }}><Figure form={sel.m.form} shiny={sel.m.shiny} size={monSize} /></div>
           <div ref={refs.pale} className="pale"><Figure form={sel.m.form} shiny={sel.m.shiny} size={monSize} still /></div>
           <div ref={refs.mega} className={asMega ? 'here' : 'away'}><Figure form={sel.mega} shiny={sel.m.shiny} size={Math.round(monSize * 1.08)} /></div>
@@ -212,16 +215,17 @@ export function Workshop({ game, nav }: { game: Game; nav: Nav }) {
                 return (
                   <button key={i} type="button" ref={(el) => { slotEls.current[i] = el }} className={`fg-slot ${k ? 'set' : ready ? 'ready' : ''} ${at === i && !busy ? 'on' : ''}`} style={{ ['--sc' as string]: shardHex(k ?? kind) } as CSSProperties} disabled={busy} aria-pressed={at === i} onClick={() => { setFocus(i); setSaid(null); play('tap') }}
                     aria-label={`${itemName(k ?? kind)}: ${k ? 'set' : have(kind) > 0 ? `${have(kind)} in your Bag` : 'none in your Bag'}`}>
-                    <ItemIcon id={k ?? kind} size={48} /><small>{i === flying ? '…' : k ? 'Set' : have(kind) > 0 ? `×${have(kind)}` : have(COMET_SHARD) > 0 ? 'Comet' : 'None'}</small>
+                    <ItemIcon id={k ?? kind} size={48} /><small><span className="fg-color">{itemName(k ?? kind).replace(/ Shard$/, '')} </span>{i === flying ? '…' : k ? 'Set' : have(kind) > 0 ? `×${have(kind)}` : have(COMET_SHARD) > 0 ? 'Comet' : 'None'}</small>
                   </button>
                 )
               })}
             </div>
-            <p className="fg-line" aria-live="polite">{said ?? (flying !== null ? '' : setHere && at >= 0 && flying === null ? `${itemName(setHere)}, set ${fmtDay(sel.m.facets![sel.mega][at]!.day)}. It can come back out until the stone is forged.` : full ? (short ? short.say : 'Three facets, one stone. Only the Key Stone is missing.') : wantHere ? (have(wantHere) > 0 ? 'It stays in the stone from now on.' : `${itemName(wantHere)}: ${source(wantHere)}.${have(COMET_SHARD) > 0 ? ' A Comet fits any place.' : ''}`) : '')}</p>
+            <p className="fg-line" aria-live="polite">{said ?? (flying !== null ? '' : setHere && at >= 0 && flying === null ? `${itemName(setHere)}, set ${fmtDay(sel.m.facets![sel.mega][at]!.day)}. It can come back out until the stone is forged.` : full ? (short ? short.say : 'Three facets, one stone. Only the Key Stone is missing.') : wantHere ? (have(wantHere) > 0 ? 'You can take shards back until you forge the stone.' : `${itemName(wantHere)}: ${source(wantHere)}.${have(COMET_SHARD) > 0 ? ' A Comet fits any place.' : ''}`) : '')}</p>
             {full && focus === null ? <button type="button" className="big b-crystal" disabled={Boolean(short) || busy} onClick={() => { play('click'); setStage('key') }}><b>{short ? 'Not yet' : 'Light the forge'}</b></button>
               : setHere && flying === null ? <button type="button" className="big b-calm" disabled={busy} onClick={() => takeBack(at)}><b>Take it back</b></button>
                 : <button type="button" className={`big ${use === COMET_SHARD ? 'b-blue' : 'b-amber'}`} disabled={!use || !art || busy} onClick={() => use && place(at, use)}><b>{flying !== null ? '…' : use ? `Set the ${itemName(use).replace(/ Shard$/, '')}` : 'No shard for it yet'}</b></button>}
-            <ul className="fg-needs" aria-label="Needed to forge it">{needs.map((n) => <li key={n.icon} className={n.ok ? 'ok' : ''} title={n.ok ? undefined : n.say}><ItemIcon id={n.icon} size={24} /><span>{n.name}</span></li>)}</ul>
+            <ul className="fg-needs" aria-label="Needed to forge it">{needs.map((n) => <li key={n.icon} className={n.ok ? 'ok' : ''}>{n.ok ? <><ItemIcon id={n.icon} size={24} /><span>{n.name}</span></> :
+                <button type="button" className="fg-missing" disabled={busy} aria-pressed={said === n.say} onClick={() => { play('tap'); setSaid(said === n.say ? null : n.say) }}><ItemIcon id={n.icon} size={24} /><span>{n.name}</span></button>}</li>)}</ul>
           </>
         )}
       </section>

@@ -35,3 +35,10 @@
 .pack24 { display: flex; align-items: center; gap: 6px; } .pack24 .pot { display: flex; align-items: center; gap: 3px; min-width: 58px; font: 400 17px var(--k-face); color: var(--p-ink); } .pack24 > button:not(.out), .pack24 > i { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid #c9a96a; border-radius: 11px; background: #fff7e2; } .pack24 > i { width: 32px; height: 32px; border-style: dashed; background: none; } .pack24 button[aria-pressed='true'] { background: #ffe27a; border-color: var(--m-red); } .pack24 .out { margin-left: auto; min-height: 44px; } .roam-find { margin: -4px 0 0 !important; font-size: 14px; }
 @media (max-width: 350px) { .judge24 span { padding: 3px 5px; font-size: 12px; } .hall-card { grid-template-columns: 60px 1fr; } .hall-brain { width: 60px; } .way24 b { font-size: 12px; } .pack24 > i { width: 24px; height: 24px; } }
 .isle-page .sym24 { margin: 0 14px; }
+
+.r-frontier .topline { background:linear-gradient(#325d93,#162d56) }
+.isle { border-bottom:3px solid #254777 }
+.isle .hall b { border-width:2px; border-radius:8px; box-shadow:0 2px #142f4877 }
+.isle .hall.on b { border-color:#6a2930; background:linear-gradient(#ff7952,#ce362c); text-shadow:0 1px #692233; box-shadow:0 0 0 2px #ffe895,0 4px #45213799 }
+.isle .hall.on::before { inset:6% 1% -4%; box-shadow:0 0 16px 5px #fff599ae, inset 0 0 14px 3px #ffed8361 }
+.isle .hall.on::after { content:''; position:absolute; right:4%; bottom:30%; height:16px; width:16px; background:#ffec83; border:3px solid #562b35; clip-path:polygon(100% 0,0 50%,100% 100%); filter:drop-shadow(1px 2px #70383a) }

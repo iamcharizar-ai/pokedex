@@ -27,3 +27,40 @@
 .sym-bar { display: block; height: 16px; background: rgba(90, 62, 30, 0.22); border: 2px solid var(--p-ink); border-radius: 9px; overflow: hidden; } .sym-bar u { display: block; height: 100%; background: linear-gradient(#c5a4ff, #8657d6); } .sym-have { display: block; margin: 3px 0 8px; font: 400 16px var(--k-face); } .sym-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 4px; } .sym-keys button { display: grid; justify-items: center; align-content: start; padding: 4px 2px 8px; color: var(--p-ink); background: none; border: 0; border-radius: 12px; cursor: pointer; } .sym-keys button:disabled { cursor: default; } .sym-keys button:disabled img { opacity: 0.5; } .sym-keys button:not(:disabled) { background: #fffdf4; box-shadow: 0 0 0 2px #8657d6; } .sym-keys b { font: 400 15px/1.1 var(--k-face); text-align: center; } .sym-keys small { font-size: 13px; line-height: 1.25; font-weight: 600; text-align: center; color: var(--p-ink-2); }
 .lost24 { display: flex; overflow-x: auto; margin: 0 -16px; padding: 0 12px; scrollbar-width: none; } .lost24 button { position: relative; flex: none; width: 68px; height: 70px; padding: 0; background: none; border: 0; border-radius: 12px; cursor: pointer; } .lost24 [aria-pressed='true'] { background: radial-gradient(circle, #c9b0f5, transparent 72%); } .lost24 .dark24 { filter: brightness(0); opacity: 0.55; } .lost24 i { position: absolute; right: 7px; top: 5px; width: 12px; height: 12px; background: var(--m-red); border-radius: 50%; } .sym24 .lost-say { display: flex; gap: 9px; align-items: center; } .lost-say span { flex: 1; }
 .r-day { background: var(--p-paper); }
+
+/* Apothecary shelves, enamel name plates and a brass price rail. */
+.mart24 > .mart-in { background: repeating-linear-gradient(90deg,#9d63390a 0 4px,transparent 4px 18px),linear-gradient(#f5d698,#ffedc4); padding:30px 10px 42px }
+.mart-tabs { justify-content:center; gap:4px; margin:0 auto 19px; padding:4px; background:#a96838; border-radius:16px; box-shadow:inset 0 3px #75452c,0 2px #ffefbe }
+.mart-tabs button { flex:1; min-height:40px; padding:0 4px; border:none; border-radius:12px; color:#fff8db; text-shadow:0 2px #633c28 }
+.mart-tabs [aria-selected='true'] { background:linear-gradient(#fffce7,#ffdc91); box-shadow:0 3px #76412e; color:#672f1c; text-shadow:0 1px white }
+.mart-in section { position:relative; margin: 0 1px 22px; padding-top:14px }
+.mart-in section h2 { position:absolute; left:50%; top:0; transform:translateX(-50%); z-index:1; text-align:center; color:#fff2cc; text-shadow:0 2px #092641; background:linear-gradient(#307790,#1d4665); box-shadow:0 2px 0 2px #69352a; border:2px solid #ffd079; padding:1px 24px 2px; white-space:nowrap; border-radius:15px }
+.mart-in .goods {
+  grid-template-columns:repeat(auto-fill,minmax(min(80px,100%),1fr)); row-gap:0; padding:14px 3px 3px; border:5px solid #ac6638;
+  border-radius:14px 14px 8px 8px; background:repeating-linear-gradient(90deg,#fff1 0 2px,transparent 2px 22px),linear-gradient(#64393a,#844832);
+  box-shadow:0 0 0 2px #6d392d,0 6px #793e2d,0 9px 4px #50281c55,inset 0 6px 10px #39172b;
+}
+.mart-in .goods button {
+  min-height:122px; padding:8px 2px 5px; color:#fff4dc;
+  background:linear-gradient(transparent calc(100% - 34px),#ffe2a3 calc(100% - 34px) calc(100% - 31px),#db9051 calc(100% - 31px) calc(100% - 23px),#824227 calc(100% - 23px) calc(100% - 20px),#492528 calc(100% - 20px));
+}
+.goods-name { display:grid; place-items:center; min-height:32px; font:400 14px/1.05 var(--k-face); text-shadow:0 2px #421f25; text-wrap:balance; overflow-wrap:anywhere; padding:0 1px 5px }
+.mart-in .tag24 { margin-top:7px; color:#402521; min-width:54px; justify-content:center; box-shadow:0 2px #251122 }
+.mart-in .sold { color:#366d39 }
+.mart-in .short { color:#a52126 }
+.mart-in .goods .got > .itemimg { opacity:.68 }
+.mart-in .goods button.on { background-color:#ffe3942b; box-shadow:inset 0 0 0 2px #ffdf77; border-radius:10px; color:#ffe482 }
+.mart-in .goods .on > .itemimg { translate:0 -2px; filter:drop-shadow(0 0 6px #ffce5b) }
+.counter24 { max-height:55dvh; overflow:auto; background:linear-gradient(#ffecbd,#eabb80); border-color:#9b562f; box-shadow:0 -4px #df8f47,0 -7px #6d392d,0 -13px 28px #28142455 }
+.counter24 .stow { float:right; font:400 26px var(--k-face); line-height:1; margin:-10px -10px 0 4px; padding:7px 12px; color:#733925; cursor:pointer; background:none; border:none }
+.counter24 .buy24 .itemimg { display:inline-block; vertical-align:middle; width:20px; height:20px }
+@media(max-width:360px) {
+  .counter24 { gap:4px 7px; padding:12px 10px calc(14px + env(safe-area-inset-bottom)) }
+  .counter24 .on-counter { width:74px; height:78px }
+  .counter24 .on-counter .itemimg { width:72px; height:72px }
+  .counter24 .big b { font-size:18px }
+}
+
+.mart-in .goods:has(> :only-child) { grid-template-columns:1fr }
+.mart-in .goods:has(> :nth-child(3):last-child) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.mart-in .goods:has(> :nth-child(2):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)) }

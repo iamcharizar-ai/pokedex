@@ -8,11 +8,11 @@ const disc = (r: R, x: number, y: number, a: number, b: number, c: string) => { 
 
 /** `dark` 0 to 1: how far into the night it is outside. */
 export function paintNursery(g: Ctx, w: number, h: number, t: number, dark: number): void {
-  const r = pen(g), floor = Math.round(h * 0.6), sky = mix('#9fd4f2', '#1a2352', dark), wall = mix('#c98f5c', '#7a4c3a', dark * 0.7), beam = '#5f3823'
+  const r = pen(g), floor = Math.round(h * 0.6), wall = mix('#c98f5c', '#7a4c3a', dark * 0.7), beam = '#5f3823'
   r(0, 0, w, h, wall)
   // the glass roof and its sky
   const roof = Math.round(floor * 0.44)
-  r(0, 0, w, roof, sky); if (dark > 0.5) { const s = rng('stars'); for (let i = 0; i < 26; i++) { const x = s() * w, y = s() * roof; if ((i + (t >> 3)) % 9) r(x, y, 1, 1, '#e8edff') } } else disc(r, w * 0.76, roof * 0.42, 6, 6, '#fff3b8')
+  ridge(r,w,roof,t,dark)
   for (let i = 0; i <= 5; i++) { const x = (i / 5) * w; r(x - 1, 0, 2, roof, beam) } r(0, Math.round(roof * 0.5), w, 1, beam); r(0, roof, w, 3, beam); r(0, roof + 3, w, 1, mix(beam, '#000000', 0.4))
   // planks, a shelf with jars and a folded blanket, a string of lamps
   for (let y = roof + 4; y < floor; y += 7) r(0, y, w, 1, mix(wall, '#000000', 0.16)); for (let x = 9; x < w; x += 23) r(x, roof + 4, 1, floor - roof - 4, mix(wall, '#000000', 0.1))
@@ -20,6 +20,7 @@ export function paintNursery(g: Ctx, w: number, h: number, t: number, dark: numb
   for (const [x, c] of [[7, '#e0586f'], [14, '#f0c04a'], [21, '#6fbf73']] as const) { r(x, sh - 7, 5, 7, mix(c, '#ffffff', 0.18)); r(x, sh - 8, 5, 1, '#fff3da'); r(x + 1, sh - 6, 1, 4, '#ffffff') }
   r(w - 31, sh - 4, 17, 4, '#5d86c9'); r(w - 31, sh - 4, 17, 1, '#8fb2e6'); r(w - 11, sh - 6, 6, 6, '#c8c1b2'); r(w - 10, sh - 8, 4, 2, '#a89f8e')
   for (let i = 0; i < 7; i++) { const x = ((i + 0.5) / 7) * w, y = roof + 6 + Math.round(Math.sin(((i + 0.5) / 7) * Math.PI) * 5), on = (i + (t >> 2)) % 7 !== 0; r(x, y, 2, 3, on ? '#ffe49a' : '#e0b860'); if (dark > 0.3) { g.globalAlpha = 0.16; disc(r, x + 1, y + 1, 5, 5, '#ffd982'); g.globalAlpha = 1 } }
+  furnishings(r,w,roof,floor,t,dark)
   // the floor, and a round rug the nests stand on
   for (let y = floor; y < h; y++) r(0, y, w, 1, mix('#9a6640', '#4f2f22', ((y - floor) / (h - floor)) * 0.7 + dark * 0.2)); for (let y = floor + 6; y < h; y += 9) r(0, y, w, 1, '#53321f')
   disc(r, w / 2, floor + (h - floor) * 0.56, w * 0.44, (h - floor) * 0.36, '#b8465a'); disc(r, w / 2, floor + (h - floor) * 0.56, w * 0.4, (h - floor) * 0.31, '#e9c987'); disc(r, w / 2, floor + (h - floor) * 0.56, w * 0.37, (h - floor) * 0.28, '#c85468')
@@ -49,11 +50,12 @@ export type Stage = 0 | 1 | 2 | 3 | 4 | 5
 export const STAGE_WORD = ['Planted', 'Sprouted', 'Growing', 'Flowering', 'Fruiting', 'Ready to pick'] as const
 export function paintGarden(g: Ctx, w: number, h: number, t: number, dark: number, wet: boolean, rain: boolean): void {
   const r = pen(g), top = Math.round(h * 0.3), s = rng('garden'), grass = mix('#7cc25a', '#27513f', dark * 0.8)
-  for (let y = 0; y < top; y++) r(0, y, w, 1, mix(mix('#8fd0f3', '#dff2fb', y / top), mix('#121b45', '#3c4684', y / top), dark))
+  ridge(r,w,top,t,dark)
   // hills, a hedge, a fence
   for (let x = 0; x < w; x++) { const a = 7 + Math.sin(x / 17) * 4 + Math.sin(x / 7.3) * 2; r(x, top - a - 4, 1, a + 5, mix('#8dbf88', '#233f52', dark)) } for (let x = -3; x < w; x += 7) disc(r, x + 3, top - 1, 6, 5, mix(x % 2 ? '#3f8b4a' : '#357c42', '#132a2e', dark * 0.8))
   r(0, top, w, h - top, grass); for (let i = 0; i < 90; i++) r(s() * w, top + 3 + s() * (h - top), 1, 1 + s() * 2, mix(grass, s() < 0.5 ? '#ffffff' : '#000000', 0.14))
   for (let x = 3; x < w; x += 13) { r(x, top - 6, 3, 12, '#e9d3a8'); r(x, top - 7, 3, 1, '#fff2d2'); r(x + 2, top - 6, 1, 12, '#b8986a') } r(0, top - 3, w, 2, '#dcc392'); r(0, top + 2, w, 2, '#c9ad7a')
+  orchard(r,w,h,top,dark,wet)
   // a rain barrel by the fence, full when water was logged
   r(w - 21, top + 2, 15, 17, '#8a5a34'); r(w - 21, top + 5, 15, 1, '#54331c'); r(w - 21, top + 14, 15, 1, '#54331c'); disc(r, w - 14, top + 2, 7, 2, wet ? '#6fc3ee' : '#4a3020'); if (wet && t % 12 < 6) r(w - 16, top + 2, 3, 1, '#dff5ff')
   // whoever is about: two butterflies by day, fireflies by night
@@ -75,7 +77,11 @@ const SHAPES: Record<Habit, Shape> = {
 export function paintBed(g: Ctx, x: number, y: number, t: number, stage: Stage, c: string, o: { habit?: Habit;  picked?: boolean; on?: boolean; wet?: boolean; i: number }): void {
   const r = pen(g), sway = Math.sin(t / 7 + o.i * 1.7) * (stage > 1 ? 1 : 0)
   if (o.on) { g.globalAlpha = 0.5; disc(r, x, y + 1, 21, 8, '#fff2a8'); g.globalAlpha = 1 }
-  disc(r, x, y + 2, 18, 6, '#3f2616'); disc(r, x, y, 17, 5, o.wet ? '#5d3a22' : '#8a5c38'); for (let i = -12; i <= 12; i += 5) r(x + i, y - 1 + (Math.abs(i) % 2), 3, 1, o.wet ? '#472a18' : '#74492b')
+  disc(r,x,y+4,18,6,'#183f4266')
+  disc(r,x,y+3,18,6,'#54343b')
+  disc(r,x,y+1,18,6,'#e9ab68')
+  for(let j=-14;j<=14;j+=4) r(x+j,y+5-Math.floor(Math.abs(j)/6),1,3,'#754531')
+  disc(r, x, y + 2, 17, 5, '#3f2616'); disc(r, x, y, 17, 5, o.wet ? '#5d3a22' : '#8a5c38'); for (let i = -12; i <= 12; i += 5) r(x + i, y - 1 + (Math.abs(i) % 2), 3, 1, o.wet ? '#472a18' : '#74492b')
   if (stage === 0) { disc(r, x, y - 2, 4, 2, '#a8754a'); return }
   const shape = SHAPES[o.habit ?? 'bush'], small = stage < 3, grown = stage === 1 ? 0.5 : 0.74, leaf = shape.leaf, dark = mix(leaf, '#0f2a24', 0.42), lit = mix(leaf, '#e9ffb0', 0.5)
   for (const [a, b, w, h] of shape.stem) if (h > 1) r(x + a, y - (small ? h * grown : h), w, small ? h * grown : h, o.habit === 'cane' ? '#c9a56a' : '#6b4a2a'); else if (!small) r(x + a, y + b, w, h, o.habit === 'creeper' ? dark : '#a98350')
@@ -111,3 +117,122 @@ export function paintLab(g: Ctx, w: number, h: number, t: number, dark: number, 
   g.globalAlpha = 0.1 + dark * 0.12 + Math.sin(t / 6) * 0.02; disc(r, cx, Math.round((top + foot) / 2), a + 14, Math.round((foot - top) / 2) + 6, '#8dffd8'); g.globalAlpha = 1
   for (const [i, c] of [[0, '#ff6b5c'], [1, '#ffd23f'], [2, '#6fe08a']] as const) r(cx - 5 + i * 4, foot - 3, 2, 2, (t + i * 5) % 15 < 9 ? c : mix(c, '#000000', 0.6))
 }
+
+// Woodland skyline shared by the greenhouse windows and the orchard.
+function ridge(r:R,w:number,h:number,t:number,dark:number){
+  const s=rng('orchard')
+  const shade=(c:string)=>mix(c,'#111846',dark*.74)
+  for(let n=0;n<9;n++)r(0,h*n/9,w,h/9+1,shade(mix('#4199de','#fff1bb',n/8)))
+  for(let i=0;i<6;i++){
+    const x=(i*61+Math.floor(t/9))%(w+40)-20,y=h*(.22+.22*s())
+    for(let j=0;j<4;j++)disc(r,x+j*4,y,5,2+Math.floor(s()*4),shade('#fffbee'))
+    r(x-5,y+1,22,2,shade('#dfecff'))
+  }
+  const sun=w*.76
+  disc(r,sun,h*.46,8,8,'#fff2b7');disc(r,sun,h*.46,6,6,'#ffffec')
+  if(dark>.45)for(let i=0;i<36;i++)r(s()*w,s()*h*.6,1,1,'#e8edff')
+  for(let x=0;x<w;x++){
+    const y=h*(.68+Math.sin(x*.087)*.09)+s()*2
+    r(x,y,1,h-y,shade('#789ec4'))
+    if(y<h*.64)r(x,y,1,2+s()*2,shade('#e1f5fc'))
+    const z=h*.79+Math.sin(x*.11)*3-s()*3
+    r(x,z,1,h-z,shade('#397c7b'))
+  }
+  for(let i=0;i<w;i+=5){
+    const a=h-4-s()*4
+    disc(r,i,a,7,5,shade('#235b53'));disc(r,i+1,a-1,6,4,shade('#51974b'));disc(r,i+1,a-3,4,2,shade('#9fc954'))
+  }
+}
+
+function furnishings(r:R,w:number,roof:number,floor:number,t:number,dark:number) {
+  const ink='#422438',wood='#874336',rim='#e69855',lit='#ffe397',s=rng('nursery')
+  const sh=Math.round((roof+floor)/2)
+  // A continuous sill and a low cabinet on each side of the nests.
+  r(0,roof,w,2,rim);r(0,roof+2,w,2,ink)
+  for(let x=0;x<w;x+=5)r(x,roof-1,3,1,'#ffd486')
+  for(const side of [-1,1]){
+    const left=side===1?w-33:0
+    const x=side===1?w-10:10
+    for(let j=0;j<roof;j++){
+      const q=Math.max(3,Math.round(12-Math.sin(j/roof*2.6)*9))
+      r(side===1?w-q:0,j,q,1,'#822f46')
+      r(side===1?w-q:0,j,Math.max(1,q-2),1,'#ba3f4d')
+      r(side===1?w-q:q-1,j,1,1,'#ed7960')
+    }
+    r(side===1?w-6:0,roof*.64,6,2,lit)
+    r(left,floor-18,33,20,ink);r(left,floor-19,33,2,rim)
+    for(let j=0;j<3;j++){
+      const a=left+j*11+1
+      r(a,floor-16,9,16,wood);r(a,floor-16,9,1,'#bb6846')
+      if(j===1)for(let k=0;k<3;k++){r(a+1,floor-12+k*5,7,1,ink);r(a+3,floor-14+k*5,3,1,lit)}
+      else for(let k=0;k<3;k++){
+        const z=7+Math.floor(s()*7),b=a+1+k*2
+        r(b,floor-1-z,2,z,['#669c85','#dc6952','#d8a759'][k]);r(b,floor-z,1,1,lit)
+      }
+    }
+    // Glazed plant pots.
+    for(let i=-3;i<=3;i++)for(let k=0;k<8;k++){
+      const a=x+i*k*.39,b=floor-23-k*(1.9-Math.abs(i)*.32)+k*k*.065
+      r(a,b,2,3,'#20463f');r(a,b,2,1,i%2?'#6cb04d':'#acd76c')
+    }
+    r(x-4,floor-25,9,6,'#9a4240');r(x-3,floor-24,5,5,'#e67d4d');r(x-5,floor-26,11,2,lit)
+    const p=side===1?w*.69:w*.31, y=sh-6
+    if(floor-roof>46){
+      r(p-8,y-9,17,21,ink);r(p-7,y-8,15,19,rim);r(p-6,y-7,13,17,'#ffe1a9')
+      disc(r,p,y,5,5,'#ae6552');disc(r,p,y,4,4,side===1?'#6bc7cb':'#ea7057')
+      r(p-4,y,9,2,ink);r(p-4,y+2,9,1,'#fff3ca');disc(r,p,y+1,2,2,ink);r(p-1,y,3,2,'#fffcee')
+    }
+  }
+  for(let j=0;j<w;j++){
+    const a=roof+6+Math.sin((j/w)*Math.PI)*5
+    r(j,a,1,1,wood)
+    if(j%15===7){r(j-1,a,3,4,'#f6a153');r(j,a+1,1,2,'#fffee4');disc(r,j,a+2,4,4,'#ffe08c2b')}
+  }
+  for(let i=0;i<25;i++)r(s()*w,roof+6+(s()*(floor-roof)+t*.18)%(floor-roof),1,1,'#fff5c887')
+  if(dark>.2)r(0,roof,w,floor-roof,'rgba(42,23,65,'+dark*.25+')')
+}
+
+function orchard(r:R,w:number,h:number,top:number,dark:number,wet:boolean) {
+  const s=rng('orchard-floor'),shade=(c:string)=>mix(c,'#142440',dark*.64)
+  // A glasshouse with panes that light up after sunset.
+  const x=Math.round(w*.51)
+  for(let j=0;j<11;j++){
+    const a=3+j
+    r(x-a,top-23+j,2*a+1,1,shade('#365268'));r(x-a+2,top-23+j,2*a-3,1,shade('#78d3dc'))
+    r(x-1,top-23+j,2,1,shade('#fff3c7'))
+  }
+  r(x-13,top-12,27,13,shade('#654339'))
+  for(let j=0;j<5;j++){
+    const a=x-12+j*5
+    r(a,top-11,4,10,dark>.5?'#ffa24d':'#71adc5')
+    r(a,top-10,2,6,'#fff7ce88');r(a,top-6,4,1,'#704637')
+  }
+  r(x-2,top-10,5,10,'#633747');r(x-1,top-9,3,5,'#ffd884')
+  // Flagstones curve through the beds to the picnic table.
+  for(let j=0;j<12;j++){
+    const y=top+11+j*(h-top-16)/12, a=x+Math.sin(j*.59)*w*.13
+    if(j>1&&j<5)continue
+    disc(r,a,y+1,6,2,shade('#609148'));disc(r,a,y,6,2,shade('#e2ca8a'));r(a-3,y-1,6,1,shade('#fff2b9'))
+  }
+  for(let i=0;i<340;i++){
+    const a=s()*w,y=top+8+s()*(h-top-8)
+    r(a,y,2,1,i%2?'#204e4938':'#fbff9b44')
+    if(i%4===0){r(a,y-1,1,2,shade('#368845'));r(a+1,y-2,1,2,shade('#588b43'))}
+  }
+  for(const side of [0,w]){
+    for(let i=0;i<22;i++){
+      const a=side+(s()-.5)*16,y=top+6+s()*(h-top)
+      if(y<h*.58&&y>h*.41)continue
+      disc(r,a,y,6,5,shade('#23584e'));disc(r,a,y-2,5,4,shade('#4b9e49'));r(a-2,y-5,5,2,shade('#abce53'))
+      r(a,y-2,3,1,i%2?'#fff4be':'#ff9297');r(a+1,y-3,1,3,'#ffe89b')
+    }
+    const a=side?side-6:7
+    r(a-2,top-16,5,21,shade('#724239'));r(a,top-16,2,21,shade('#b3653f'))
+    for(let j=0;j<11;j++){
+      const b=a+s()*20-10,y=top-16-s()*12
+      disc(r,b,y,11,9,shade('#214f49'));disc(r,b,y-3,10,8,shade('#498c47'));disc(r,b+1,y-6,8,5,shade('#8cc252'))
+      if(j%2){disc(r,b,y,2,2,shade(wet?'#f9634b':'#ffb658'));r(b,y-1,1,1,litFruit)}
+    }
+  }
+}
+const litFruit='#fff9ce'

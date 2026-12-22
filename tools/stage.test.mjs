@@ -108,3 +108,39 @@ test('a bought scene is its own place whoever the wild Pokemon is, and follows t
   // the cave has no sky: the hour does not change it
   assert.equal(pics({ theme: 'theme-cave', minutes: 0 }), pics({ theme: 'theme-cave', minutes: 720 }))
 })
+
+// Cap work per frame so an overflowing seeded random number fails fast.
+test('journey scenes stay within a finite drawing budget at phone sizes', async () => {
+  const { meadow } = await import('../src/world/Meadow.ts')
+  const { stadium, lineupHall } = await import('../src/world/Stadium.ts')
+  const { stormDen, stormBattle } = await import('../src/world/Rift.ts')
+  const { gate } = await import('../src/world/Pass.ts')
+  const { paintGarden, paintNursery } = await import('../src/world/homes.ts')
+  const { paintIsle, HALL_AT } = await import('../src/world/isle.ts')
+  const halls = Object.fromEntries(Object.keys(HALL_AT).map((key,i)=>[key,{best:i,open:i!==1,trophy:i%2?'silver':'gold',waiting:i===3}]))
+  const { lakeside } = await import('../src/world/Lakeside.ts')
+  let calls = 0
+  const g = {
+    fillRect(...args) {
+      if (++calls > 50000) throw new Error('drawing budget exceeded')
+      assert.ok(args.every(x=>Number.isFinite(x)&&Math.abs(x)<2048))
+    },
+    drawImage(){calls++}
+  }
+  const prev=globalThis.document
+  try {
+    globalThis.document={createElement:()=>({getContext:()=>g})}
+    for(const draw of [meadow(),stadium('Water'),lakeside,lineupHall('Dark'),stormDen,stormBattle,
+      (g,v,t)=>gate(g,v.w,v.h,t), (g,v,t)=>paintIsle(g,t,v.dark,halls),
+      (g,v,t)=>paintGarden(g,v.w,v.h,t,v.dark,true,false), (g,v,t)=>paintNursery(g,v.w,v.h,t,v.dark)]){
+      for(const [w,h] of [[160,130],[195,385],[260,420]]) for(const dark of [0,1]){
+        const v={w,h,dark,k:2,lay:{horizon:Math.round(h*.35),me:{x:45,y:h*.86,rx:40,ry:11},foe:{x:120,y:h*.45,rx:32,ry:9}}}
+        for(const t of [0,1,10000]){
+          calls=0
+          draw(g,v,t)
+          assert.ok(calls>10)
+        }
+      }
+    }
+  }finally{if(prev===undefined)delete globalThis.document;else globalThis.document=prev}
+})

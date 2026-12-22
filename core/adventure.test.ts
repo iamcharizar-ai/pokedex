@@ -111,7 +111,7 @@ test('rest is safe: ten days of nothing take nothing, and the one by the camp wa
   for (let i = 1; i <= 10; i++) {
     const g = fold(quiet, addDays(d5, i))
     assert.ok(!g.moments.some((m) => m.kind === 'slip' || m.kind === 'endure')); assert.equal(g.wild?.form ?? a.wild?.form, g.wild?.form); for (const m of all(a)) assert.ok(all(g).find((x) => x.uid === m.uid)!.xp >= m.xp)
-    assert.ok(g.wallet.coins >= a.wallet.coins && g.wallet.gems >= a.wallet.gems); assert.ok(g.league.slot > a.league.slot || g.league.hp <= a.league.hp, 'the leader wins nothing back'); for (const id of DOOR_IDS) assert.ok(!a.trips.doors![id].open || g.trips.doors![id].open)
+    assert.ok(g.wallet.coins >= a.wallet.coins && g.wallet.gems >= a.wallet.gems); assert.ok(g.league.slot > a.league.slot || g.league.level === a.league.level, 'the leader is as they were'); for (const id of DOOR_IDS) assert.ok(!a.trips.doors![id].open || g.trips.doors![id].open)
   }
   const w = fold(quiet, addDays(d5, 2)), x = fold(quiet, addDays(d5, 10)); assert.ok(w.wild && x.wild && w.wild.from === x.wild.from, 'it did not leave')
 })
@@ -122,7 +122,7 @@ for (const [how, starter] of [['light', 'squirtle'], ['steady', 'charmander'], [
   days.forEach(({ game: g }, i) => {
     for (const id of DOOR_IDS) if (g.trips.doors![id].open && i) assert.ok(days.slice(i).every((x) => x.game.trips.doors![id].open), `${id} stays open`)
     if (!g.trips.doors!.frontier.open) assert.ok(g.frontier.every((x) => x.wins === 0), 'no Symbol before the Frontier'); if (!g.trips.doors!.lab.open) assert.equal(g.research.points, 0)
-    if (!g.trips.doors!.gym.open) assert.equal(g.league.hp, g.league.max); assert.ok(g.trips.bank >= 0)
+    if (!g.trips.doors!.gym.open) assert.equal(g.league.tries, 0); assert.ok(g.trips.bank >= 0)
   })
   assert.ok(end.moments.filter((m) => m.kind === 'door').every((m) => m.day >= D1)); if (end.trips.doors!.nursery.open) assert.ok(end.egg || end.moments.some((m) => m.kind === 'hatch'), 'the egg is in the Nursery, or hatched')
 })

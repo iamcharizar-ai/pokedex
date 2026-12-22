@@ -46,6 +46,11 @@ export function BagTab({ game, nav }: { game: Game; nav: Nav }) {
     const left = new Set([...loose, ...gear, ...scenes, ...stoneOrder(forgedStones(game)).map((f) => STONE + f)])
     return POCKETS.map(([name, test]) => { const ids = [...left].filter(test); ids.forEach((id) => left.delete(id)); return [name, ids] as const }).filter(([, ids]) => ids.length > 0)
   }, [game, counts])
+  const [query, setQuery] = useState('')
+  const needle = arrange ? '' : query.trim().toLowerCase()
+  const visible = needle ? pockets.map(([name, ids]) => [
+    name, name.toLowerCase().includes(needle) ? ids : ids.filter(id => thingName(id).toLowerCase().includes(needle)),
+  ] as const).filter(([, ids]) => ids.length) : pockets
   // where each thing lies is how you left it, on this device
   const [saved, setSaved] = useState(loadLayout), layout = useMemo(() => reconcile(saved, pockets.flatMap(([, ids]) => ids)), [saved, pockets])
   const place = (id: string, there: string) => { const next = moveTo(layout, id, layout.indexOf(there)); setSaved(next); storeLayout(next); setCarry(null); play('click') }
@@ -57,13 +62,18 @@ export function BagTab({ game, nav }: { game: Game; nav: Nav }) {
     <div className="w-scroll bag24">
       <header className="bag-top"><h1>Bag</h1><button type="button" className="mini" aria-pressed={arrange} onClick={() => { setArrange(!arrange); setCarry(null); play('tap') }}>{arrange ? 'Done' : 'Arrange'}</button><button type="button" className="mini to-mart" onClick={() => nav.open({ k: 'room', id: 'mart' })}><ItemIcon id="coin" size={24} />Mart</button></header>
       {arrange && <p className="bag-say">{carry ? 'Tap another in the same pocket to trade places.' : 'Tap the one to move.'}</p>}
-      {pockets.map(([name, ids]) => (
+      {!arrange && pockets.length > 0 && <div className="bag-find">
+        <input type="search" aria-label="Find an item or pocket" placeholder="Find an item or pocket" value={query} onChange={e => setQuery(e.target.value)} />
+        {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search">×</button>}
+      </div>}
+      {!visible.length && <p className="bag-say" role="status">{needle ? 'Nothing in your bag matches.' : 'Your pockets are empty.'}</p>}
+      {visible.map(([name, ids]) => (
         <section key={name} className="pocket"><h2>{name}</h2>
           <div>{[...ids].sort((a, b) => layout.indexOf(a) - layout.indexOf(b)).map((id) => {
             const n = counts[id] ?? 0, by = isGear(id) ? everyone(game).find((m) => m.held === id) : undefined
             return (
               <button key={id} type="button" className={`thing ${carry === id ? 'carry' : ''}`} onClick={() => tap(id, ids)} aria-label={`${thingName(id)}${n > 1 ? `, ${n}` : ''}${by ? `, held by ${nameFor(by)}` : ''}${news.isNew(id) ? ', new' : ''}`}>
-                <Art id={id} size={48} />{n > 1 && <b>{n}</b>}{by && <img className="pix by" src={still(by.form, by.shiny)} alt="" width={48} height={48} />}{news.isNew(id) && <u aria-hidden />}
+                <Art id={id} size={48} />{n > 1 && <b>{n}</b>}{by && <img className="pix by" src={still(by.form, by.shiny)} alt="" width={48} height={48} />}{news.isNew(id) && <u aria-hidden />}<span className="item-caption">{thingName(id)}</span>
               </button>
             )
           })}</div>

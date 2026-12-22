@@ -4,9 +4,9 @@ import { itemName } from '../../core/economy.ts'
 import { EDGES } from '../../core/battle.ts'
 import { CARDIO_DAY_MIN, rhythmOf, type Pace as Rhythm } from '../../core/fitness.ts'
 import type { DayFacts } from '../../core/facts.ts'
-import { leaderOf, nameOf, type Game } from '../../core/fold.ts'
+import { nameOf, type Game } from '../../core/fold.ts'
 import { maxChoices } from '../../core/special.ts'
-import { MOVES, moveNames, technique, weeklyMoves, type Move } from '../../core/techniques.ts'
+import { MOVES, RUSH_TEAM, moveNames, technique, weeklyMoves, type Move } from '../../core/techniques.ts'
 import { STEPS_PER_TRIP, sumTrips, WIND_WEEK, type TripSource } from '../../core/trips.ts'
 import { ItemIcon } from '../Item.tsx'
 import { fmtDay } from '../lib/art.ts'
@@ -48,12 +48,12 @@ export function Today({ view, nav }: { view: Store; nav: Nav }) {
 }
 
 const ICON: Record<Move, string> = { pursuit: 'razor-claw', focus: 'focus-sash', rush: 'power-bracer' }
-/** One move a day, charged by the day's work: at the wild one, the leader, or into your partner. All three in a week earn a shard. */
+/** One move a day, charged by the day's work: at the wild one, into your partner, or into the three behind it. All three in a week earn a shard. */
 function DayMove({ game, f }: { game: Game; f: DayFacts }) {
-  const [pick, setPick] = useState<Move>(), charge = game.moveCharge ?? 0, used = game.today.technique, wild = game.wild, leader = leaderOf(game.league.index, game.league.slot), { moves, shard } = weeklyMoves(game.days, game.today.day)
-  const room: Record<Move, number> = { pursuit: wild && !wild.caught ? wild.hp : 0, focus: Infinity, rush: !leader || game.league.waiting || game.moments.some((m) => m.kind === 'gym' && m.day === f.day) ? 0 : game.league.hp }
+  const [pick, setPick] = useState<Move>(), charge = game.moveCharge ?? 0, used = game.today.technique, wild = game.wild, behind = game.team.slice(0, RUSH_TEAM), { moves, shard } = weeklyMoves(game.days, game.today.day)
+  const room: Record<Move, number> = { pursuit: wild && !wild.caught ? wild.hp : 0, focus: Infinity, rush: behind.length ? Infinity : 0 }
   const see = (m: Move) => { const t = technique(f.day, charge, m, game.days.at(-2)); return Math.min(t.amount, room[m]) }
-  const does = (m: Move, n: number) => (m === 'focus' ? `+${n} XP for ${nameFor(game.partner)}` : m === 'rush' ? `${n} off ${leader?.name ?? 'the leader'}’s guard` : `${n} HP off the wild ${wild ? nameOf(wild.form) : 'Pokémon'}`)
+  const does = (m: Move, n: number) => (m === 'focus' ? `+${n} XP for ${nameFor(game.partner)}` : m === 'rush' ? `+${n} XP shared by ${behind.map((x) => nameFor(x)).join(', ') || 'your team'}` : `${n} HP off the wild ${wild ? nameOf(wild.form) : 'Pokémon'}`)
   const m = used?.move ?? pick
   return (
     <section className="day24 move24">

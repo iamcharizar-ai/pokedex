@@ -13,7 +13,7 @@ const icons = { pursuit: 'razor-claw', focus: 'focus-sash', rush: 'power-bracer'
 function Icon({move}:{move:Move}) {
   return <img alt="" className="sprite" width="32" height="32" src={import.meta.env.BASE_URL+'techniques/'+icons[move]+'.png'} />
 }
-const benefit = (t:Technique) => t.move === 'focus' ? '+'+t.amount+' XP' : '−'+t.amount+' HP'
+const benefit = (t:Technique, fight = false) => t.move === 'focus' || (fight && t.move === 'rush') ? '+'+t.amount+' XP' : '−'+t.amount+' HP'
 const targets = { pursuit:'Wild', focus:'Partner', rush:'Leader' }
 
 export function Commands({game,fact}:{game:Game;fact?:DayFacts}) {
@@ -27,14 +27,14 @@ export function Commands({game,fact}:{game:Game;fact?:DayFacts}) {
   const hp = {
     pursuit: wild && !wild.caught ? wild.hp : 0,
     focus: Infinity,
-    rush: !leader || game.league.waiting || game.moments.some(m=>m.kind==='gym' && m.day===fact.day) ? 0 : game.league.hp
+    rush: game.league.fight ? (game.team.length ? Infinity : 0) : !leader || game.league.waiting || game.moments.some(m=>m.kind==='gym' && m.day===fact.day) ? 0 : game.league.hp
   }
   const preview = (move:Move) => {
     const t = technique(fact.day,charge,move,past)
     return {...t,amount:Math.min(t.amount,hp[move])}
   }
   const selected = used ?? (pick && preview(pick))
-  const names = {pursuit: wild && nameOf(wild.form),focus:nameOf(game.partner.form),rush:leader?.name}
+  const names = {pursuit: wild && nameOf(wild.form),focus:nameOf(game.partner.form),rush:game.league.fight ? 'Your team' : leader?.name}
   return <section className="commands" aria-label="Daily battle move">
     <div className="cmd-title"><strong>{used ? 'Move locked in' : 'Choose a move'}</strong>
       <span aria-label={charge+' of 4 charges'}>⚡ {charge} / 4 <i aria-hidden>{[1,2,3,4].map(n=><b key={n} className={charge>=n?'lit':''}/>)}</i></span>
@@ -46,18 +46,18 @@ export function Commands({game,fact}:{game:Game;fact?:DayFacts}) {
         return <button key={move} type="button" data-move={move} aria-pressed={active}
           disabled={!!used || !charge || !hp[move]} onClick={()=>setPick(active ? undefined : move)}>
           <Icon move={move}/><strong>{moveNames[move]}</strong>
-          <small>{used && !active ? targets[move] : !hp[move] && !used ? 'Cleared' : !charge ? targets[move] : benefit(t)}</small>
+          <small>{used && !active ? targets[move] : !hp[move] && !used ? 'Cleared' : !charge ? targets[move] : benefit(t,game.league.fight)}</small>
           {t.chain>1 && (!used || active) && <em>×{1+(t.chain-1)*.25}</em>}
         </button>
       })}
     </div>
     <div className="cmd-note" aria-live="polite">
-      {used ? <span>{targets[used.move]} · {benefit(used)} today. Switch moves tomorrow for a chain bonus.</span>
+      {used ? <span>{targets[used.move]} · {benefit(used,game.league.fight)} today. Switch moves tomorrow for a chain bonus.</span>
       : !charge ? 'Code, train, practise guitar or log Arbor to charge a move.'
       : selected && selected.amount ? <>
-        <span>{names[selected.move]} · {benefit(selected)}<br/>One move per day</span>
+        <span>{names[selected.move]} · {benefit(selected,game.league.fight)}<br/>One move per day</span>
         <button type="button" onClick={()=>{if(useItem('','','technique',selected.move)) setPick(undefined)}}>Use {moveNames[selected.move]}</button>
-      </> : 'Pursuit hits wild Pokémon. Rush hits leaders.'}
+      </> : 'Pursuit hits wild Pokémon. ' + (game.league.fight ? 'Rush trains the three behind your partner.' : 'Rush hits leaders.')}
     </div>
   </section>
 }

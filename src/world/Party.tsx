@@ -4,7 +4,8 @@ import { nameOf, type Game, type Mon } from '../../core/fold.ts'
 import { SPECIES } from '../../core/species.ts'
 import { bondLevel, levelOf } from '../../core/rules.ts'
 import { ALL_TYPES, effect } from '../../core/types.ts'
-import type { Biome } from '../../core/places.ts'
+import { placeFolk, type Biome } from '../../core/places.ts'
+import { ROUTES } from '../../core/trips.ts'
 import { MOVE_LIST } from '../../core/moves.ts'
 import { useBoxes } from '../Fit.tsx'
 import { fitOf } from '../Fit.tsx'
@@ -12,6 +13,7 @@ import { still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
 import { move } from '../Team.tsx'
 import { TypeSign, typesOf } from './bits.tsx'
+import { meadow } from './Meadow.ts'
 import { paintFireflies, paintPath } from './camp.ts'
 import { readyToGrow, soilOf } from './Home.tsx'
 import { partyLayout } from './layout.ts'
@@ -28,6 +30,7 @@ type Sort = 'level' | 'new' | 'type' | 'dex'
 const SORTS: [Sort, string][] = [['level', 'Strongest'], ['new', 'Newest'], ['type', 'Type'], ['dex', 'Number']]
 
 export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: Nav }) {
+  const valley = useMemo(meadow, [])
   const six: (Mon | null)[] = [game.partner, ...game.teamSlots]
   const [arrange, setArrange] = useState(false), [held, setHeld] = useState<string | null>(null)
   const [sort, setSort] = useState<Sort>('level'), [find, setFind] = useState(''), [only, setOnly] = useState<Only | null>(null)
@@ -64,10 +67,10 @@ export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: 
   return (
     <div className="w-scroll partytab">
       <div className="formation" ref={scene} style={{ height: lay.h }}>
-        <Place place={place} horizon={lay.horizon} paint={(g, v, t) => { if (place !== 'cliff') paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }); paintFireflies(g, v.w, v.h, v.lay.horizon, t, v.dark) }}>
+        <Place place={place} scenery={place === 'meadow' ? valley : undefined} horizon={lay.horizon} paint={(g, v, t) => { if (place !== 'cliff') paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }); paintFireflies(g, v.w, v.h, v.lay.horizon, t, v.dark) }}>
           {() => six.map((m, i) => {
             const { x, y: Y, size } = lay.stands[i], X = x + mid
-            if (!m) return <button key={i} type="button" className={`stand hole ${held ? 'can' : ''}`} style={{ left: X, top: Y }} onClick={() => tap(null, i)} aria-label="An open place">＋</button>
+            if (!m) return !arrange || !held ? null : <button key={i} type="button" className={`stand hole ${held ? 'can' : ''}`} style={{ left: X, top: Y }} onClick={() => tap(null, i)} aria-label="An open place">＋</button>
             return (
               <Stand key={m.uid} className={`pm pm-${i} ${held === m.uid ? 'held' : ''} ${arrange ? 'arr' : ''}`} z={i === 0 ? 4 : i < 3 ? 3 : 2} x={X} y={Y} form={i === 0 ? game.display : m.form} shiny={m.shiny} size={size} label={`${called(m, nameOf(m.form))}, level ${levelOf(m.xp)}${i === 0 ? ', your partner' : ''}`} onClick={() => tap(m.uid, i)}>
                 <span className="pm-tag">{grow.has(m.uid) && <i className="grow">▲</i>}<b>{called(m, nameOf(m.form))}</b><small>{levelOf(m.xp)}</small></span>
@@ -76,10 +79,17 @@ export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: 
           })}
         </Place>
         <h1 className="placard"><span>Your party</span></h1>
-        <button type="button" className={`arrange ${arrange ? 'on' : ''}`} aria-pressed={arrange} onClick={() => { setArrange(!arrange); setHeld(null); play('tap') }}>{arrange ? 'Done' : 'Arrange'}</button>
+        {(whole.length > 0 || team.length > 1) && <button type="button" className={`arrange ${arrange ? 'on' : ''}`} aria-pressed={arrange} onClick={() => { setArrange(!arrange); setHeld(null); play('tap') }}>{arrange ? 'Done' : 'Arrange'}</button>}
         {arrange && <p className="arrange-say">{held ? 'Now tap where it goes.' : 'Tap one to pick it up.'}</p>}
       </div>
-      <div className="balance">
+      {team.length === 1 && !whole.length ? <div className="first-route"><section className="first-friend">
+        <p><b>Your first teammate</b>Weaken a wild Pokémon, then throw a ball before it leaves.</p>
+        <button className="mini" type="button" disabled={!game.trips.bank} onClick={() => nav.open({k:'trail',place})}>{game.trips.bank ? 'Explore' : 'Out of trips'}</button>
+      </section>
+        <div className="first-wild"><h2>Wild in {ROUTES[place].name}</h2>
+        <div>{placeFolk(place).filter(id => (SPECIES[id]?.g ?? 9) <= game.regions).sort((a,b)=>Number(!!game.dex[b])-Number(!!game.dex[a])).slice(0,4).map(id=>
+          <span key={id}><img className={game.dex[id] ? 'pix' : 'pix dim'} src={still(id)} alt="" width={64} height={64}/>{game.dex[id] ? nameOf(id) : '???'}</span>)}</div>
+        </div></div> : <><div className="balance">
         <div><small>Watch for</small><span>{weak.length ? weak.map(([t]) => <TypeSign key={t} t={t} small />) : <em>Nothing shared</em>}</span></div>
         <div><small>No strong hit on</small><span>{gaps.length ? gaps.map((t) => <TypeSign key={t} t={t} small />) : <em>Every type covered</em>}</span></div>
       </div>
@@ -97,7 +107,7 @@ export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: 
           ))}
           {box.length === 0 && <p className="cmd-none">{find || only ? 'Nobody like that in storage.' : 'Everyone you have is in the party.'}</p>}
         </div>
-      </section>
+      </section></>}
     </div>
   )
 }

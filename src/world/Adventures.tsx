@@ -1,6 +1,7 @@
 // The adventures there are, on your trainer card: which is being played, the ones that rest, and a new one. What each of them is: core/adventure.ts.
 import { Scene } from './Scene.tsx'
 import { Figure } from './Place.tsx'
+import { gate } from './Pass.ts'
 import { sunrise } from './sunrise.ts'
 import { useState } from 'react'
 import { FIRST, STARTERS, type Adventure, type Starter } from '../../core/adventure.ts'
@@ -92,9 +93,9 @@ export function Resting() {
 export function Closed({ place, doors, onBack }: { place: string; doors: Doors; onBack: () => void }) {
   const id = doorOf(place), s = id ? doors[id] : null, name = place === 'gate' ? 'Cinder Gate' : place === 'halt' ? 'Redstep Halt' : place === 'garden' ? 'The garden' : place === 'mart' ? 'The Mart' : id ? DOORS[id].name : ''
   return (
-    <div className="threshold-ask" role="dialog" aria-modal="true" aria-labelledby="shut-h">
+    <div className="threshold-ask pass-gate" role="dialog" aria-modal="true" aria-labelledby="shut-h">
       <div>
-        <ItemIcon id="town-map" size={96} /><h2 id="shut-h">{name}</h2>
+        <Scene paint={gate} k={2} keyed="gate" className="pass-view" /><h2 id="shut-h">{name}</h2>
         <p style={{ margin: 0, textAlign: 'center' }}>{opensWhen(place)}.{s && s.need > 1 ? ` ${s.have} of ${s.need} so far.` : ''}{s && s.have >= s.need ? ' Come back in the morning.' : ''}</p>
         <button type="button" className="big b-amber" autoFocus onClick={onBack}><b>Back</b></button>
       </div>

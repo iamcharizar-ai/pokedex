@@ -1,6 +1,7 @@
 // The camp: where the game opens. One scene, your partner in the middle of it, whatever is near the camp standing where it stands, and one
 // big button that is always the next thing worth doing. Nothing here scrolls and nothing here has to be read.
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { meadow } from './Meadow.ts'
+import { useMemo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SPECIES } from '../../core/species.ts'
 import { evolveAt, levelOf } from '../../core/rules.ts'
 import { leaderOf, nameOf, type Game } from '../../core/fold.ts'
@@ -62,6 +63,7 @@ function greeting(g: Game, name: string, steps: number): string {
 }
 
 export function Home({ view, place, nav, covered }: { view: Store; place: Biome; nav: Nav; covered: boolean }) {
+  const valley = useMemo(meadow, [])
   const { game, facts } = view
   const { partner, wild, trips } = game
   const name = called(partner, nameOf(partner.form))
@@ -84,8 +86,8 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   const leader = leaderOf(game.league.index, game.league.slot)
   const act = grow[0] ? { word: 'Evolve', note: nameOf(grow[0].form), tone: 'crystal', go: () => nav.open({ k: 'mon', uid: grow[0].uid }) }
     : trips.bank > 0 && standing ? { word: 'Encounter', note: `Wild ${nameOf(standing.form)}`, tone: 'red', go: () => nav.open({ k: 'trail', place, here: true }) }
-    // a leader worn right down is the day's main thing, until they have been tried today
-    : trips.bank > 0 && leader && game.league.fight && !game.league.waiting && game.league.hp <= 0 && !trips.log.some((x) => x.gym && x.day === game.today.day) ? { word: 'Challenge', note: `${leader.name}’s guard is down`, tone: 'red', go: () => nav.open({ k: 'room', id: 'gym' }) }
+    // a leader you have grown level with is the day's main thing, until they have been tried today
+    : trips.bank > 0 && leader && game.league.fight && !game.league.waiting && trips.best >= (game.league.level ?? 0) && trips.doors?.gym.open !== false && !trips.log.some((x) => x.gym && x.day === game.today.day) ? { word: 'Challenge', note: `${leader.name} · Lv ${game.league.level}`, tone: 'red', go: () => nav.open({ k: 'room', id: 'gym' }) }
     : trips.bank > 0 ? { word: 'Explore', note: ROUTES[place].name, tone: 'amber', go: () => nav.open({ k: 'trail', place }) }
     : { word: 'Rest', note: nextTrip(steps, trips.from.steps ?? 0), tone: 'calm', go: () => nav.open({ k: 'room', id: 'day' }) }
   const egg = game.egg
@@ -93,7 +95,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
     <div className="home24" ref={stage}>
       {seeing && <Ceremony change={seeing} onDone={() => setSeeing(null)} />}
       {morning && <Morning game={game} facts={facts} deeds={view.deeds} onDone={() => markTold([nightKey(morning.day), ...game.moments.filter((m) => m.kind === 'door' && m.day === morning.day).map(newsKey)])} />}
-      <Place place={place} horizon={(w, h) => campLayout(w, h).horizon} paint={paintCamp(place)}>
+      <Place place={place} scenery={place === 'meadow' ? valley : undefined} horizon={(w, h) => campLayout(w, h).horizon} paint={paintCamp(place)}>
         {(v) => {
           const c = campLayout(v.w * v.k, v.h * v.k)
           return (
@@ -113,7 +115,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
                 </button>
               )}
               {leader && !game.league.waiting && (
-                <button type="button" className="spot post" style={{ left: c.post.x, top: c.post.y }} onClick={() => nav.open({ k: 'room', id: 'gym' })} aria-label={`The gym: ${leader.name}, ${Math.round((game.league.hp / game.league.max) * 100)} percent of the guard left`}>
+                <button type="button" className="spot post" style={{ left: c.post.x, top: c.post.y }} onClick={() => nav.open({ k: 'room', id: 'gym' })} aria-label={`The gym: ${leader.name}, level ${game.league.level}`}>
                   <b>{leader.name}</b>
                 </button>
               )}

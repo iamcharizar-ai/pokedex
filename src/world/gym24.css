@@ -15,3 +15,32 @@
 .squad-m .first.mega { background: linear-gradient(90deg, #d8468a, #6f55d9); }
 .gym-panel .edges { grid-auto-flow: column; grid-auto-columns: minmax(178px, 1fr); overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
 @media (max-height: 760px) { .gym-panel { gap: 6px; padding: 8px 14px 10px; } .gym-panel .edges { display: none; } .gym-panel p { font-size: 13px; line-height: 1.26; } .gym-lesson img { width: 24px; height: 24px; } .gym-panel .squad-m img { width: 48px; height: 48px; } .gym-panel .squad-m { background: none; padding-bottom: 2px; } .gym-badges li { width: 24px; height: 24px; } .gym-panel .big { min-height: 48px; } }
+
+.gym24 .gym-hall::after {height:14%;background:linear-gradient(transparent,#090f2b66)}
+.gym24 .gym-mon.dark {filter:brightness(0) drop-shadow(1px 0 0 #bce2ff) drop-shadow(-1px -1px 0 #c4d7ff);opacity:.88}
+.gym24 .gym-lead {filter:drop-shadow(0 5px #0b142c77) drop-shadow(0 0 6px #fff2c480)}
+.gym24 .gym-badges {width:fit-content;margin:auto;padding:3px 7px;background:#0a122ad9;border:1px solid #8692ab;border-radius:24px}
+.gym24 .gym-badges li {background:#414e72;box-shadow:inset 0 2px 3px #050e24}
+.gym24 .gym-badges .next {background:#ac7c37;box-shadow:0 0 0 2px #ffe294,0 0 9px #ffbd4c}
+.gym24 .gym-badges .next img {filter:none}
+.gym24 .gym-panel {background:linear-gradient(#fff5dc,#efd5a8);max-height:calc(100dvh - 210px - env(safe-area-inset-top));overflow-y:auto;grid-template-columns:minmax(0,1fr)}
+.gym24 .gym-guard>div {background:#1f2e4a;color:#fff;border-radius:8px;box-shadow:inset 0 2px #ffffff26;padding:6px 10px}
+.gym24 .gym-guard>div b {color:white}
+.gym24 .gym-guard>div span,.gym24 .gym-guard>div small {color:#ffda8e}
+.gym24 .gym-lesson {border-block:1px solid #c592604d;padding:6px 0}
+.gym24 .squad-m,.trail .squad-m {border:1px solid #c39960;box-shadow:inset 0 2px white,0 2px #ae7d48;background:radial-gradient(ellipse 50% 9px at 50% 61%,#94806d66,transparent),linear-gradient(#fffced,#ffe4b1)}
+.gym24 .squad-m.on,.trail .squad-m.on {outline:3px solid #2568ad;outline-offset:-3px}
+.gym24 .gym-panel .big {min-height:58px}
+.trail .trail-panel {background:linear-gradient(#fff5dc,#efd5a8);overflow:auto;max-height:calc(100dvh - 218px - env(safe-area-inset-top));grid-template-columns:minmax(0,1fr)}
+.trail .paces [aria-pressed=true] {background:#233553;color:#ffdf97;border-color:#111f38;box-shadow:0 3px #10182c}
+.trail .paces [aria-pressed=true] small {color:#eef6ff}
+.trail .paces [aria-pressed=true] b {color:#ffe1a0}
+.trail .lead.on .lead-n {background:#ffe089;border-color:#7f441c;box-shadow:0 2px #452d27}
+@media(max-height:720px){.gym24 .gym-panel,.trail .trail-panel{gap:6px;padding:8px 10px 12px}.gym24 .gym-lesson{padding:2px 0}.gym24 .gym-panel .big{min-height:48px}.gym24 .gym-guard>div{padding:3px 8px}.trail .squad-m>img{width:44px;height:44px}.trail .trail-panel p{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.gym24 .gym-lead {animation:enterGym .38s ease-out both}.gym24 .gym-mon {animation:enterGym .3s .1s ease-out both}}
+@keyframes enterGym {from{opacity:0;transform:translateY(12px)}to{transform:translateY(0)}}
+
+.trail .squad:has(.squad-m:only-child) {grid-template-columns: minmax(0,1fr)}
+.trail .squad .squad-m:only-child {display:flex;align-items:center;justify-content:center;gap:9px;padding:0 10px;min-height:52px}
+.trail .squad .squad-m:only-child>img {width:60px;height:60px;margin:0}
+.trail .squad .squad-m:only-child small {display:block}

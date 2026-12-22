@@ -8,6 +8,7 @@ import { addDays, buildFacts } from '../core/facts.ts'
 import { foldGame, leaderOf, nameOf } from '../core/fold.ts'
 import { MOVE_LIST } from '../core/moves.ts'
 import { levelOf } from '../core/rules.ts'
+import { readGymNumber } from '../core/gymfight.ts'
 import { favourId } from '../core/towns.ts'
 import { leadsOf, setupOf } from '../core/trips.ts'
 import { fixture } from '../src/lib/fixtures.ts'
@@ -34,18 +35,24 @@ export function lived(day, l) {
   return [...band, ...gym, ...l.p.map((k, n) => at(PILLARS[k - 1], n)), ...CHORES.slice(0, l.c).map((id, n) => at(id, 10 + n))]
 }
 /** A trip against a wild one: hits hardest, blocks what it sees coming, throws when the chance is fair. */
-/** `soon`: throws from the second turn on, as somebody small and alone has to. */
-export function hunt(setup, catching, soon = false) {
+/** `small`: at a low level the ball is thrown from half its health, for there is no time to do more. */
+export function hunt(setup, catching, small = false) {
   let b = begin(setup), balls = 3; const acts = []
   for (let i = 0; i < 60 && !b.over; i++) {
     const kit = b.team[b.ti].kit, best = kit.map((id, k) => [k, usesLeft(b, 0, id) > 0 ? expected(b, 0, id).dmg : -1]).sort((x, y) => y[1] - x[1])[0][0], guard = kit.indexOf('protect')
-    const a = b.mustSwitch ? 's' + b.team.findIndex((f) => f.hp > 0) : catching && balls > 0 && ((soon && b.turn >= 1) || b.worn || catchChance(b, 'poke-ball') > 0.42 || b.stays <= 2) ? (balls--, 'b:poke-ball') : b.worn ? 'run' : MOVE_LIST[b.plan].kind === 'heavy' && guard >= 0 && !b.guardedLast[0] ? 'm' + guard : 'm' + best
+    const a = b.mustSwitch ? 's' + b.team.findIndex((f) => f.hp > 0) : catching && balls > 0 && ((small && b.foes[0].hp * 2 <= b.foes[0].max) || b.worn || catchChance(b, 'poke-ball') > 0.42 || b.stays <= 2) ? (balls--, 'b:poke-ball') : b.worn ? 'run' : MOVE_LIST[b.plan].kind === 'heavy' && guard >= 0 && !b.guardedLast[0] ? 'm' + guard : 'm' + best
     const s = step(b, a); if (!s.ok) { acts.push('run'); b = step(b, 'run').next; continue }
     acts.push(a); b = s.next
   }
   return acts
 }
-/** One day played: everything waiting is collected, every trip spent, the leader tried once their guard is down. Returns the rows it wrote. */
+/** Whether to try the leader now, as somebody sensible would: once level with their best, and after a loss not before having trained past it (or a couple of days on). */
+export function readyFor(g) {
+  if (g.trips.doors?.gym.open === false || g.league.waiting || !leaderOf(g.league.index, g.league.slot) || g.trips.best < g.league.level) return false
+  const at = readGymNumber(g.league.n), last = g.trips.log.findLast((x) => { const k = x.gym && readGymNumber(x.n); return k && k.league === at.league && k.slot === at.slot && k.lap === at.lap })
+  return !last || g.trips.best > last.gym.best || addDays(last.day, 2) <= g.today.day
+}
+/** One day played: everything waiting is collected, every trip spent, the leader tried when ready. Returns the rows it wrote. */
 export function playDay(rows, config, day, id = FIRST, stop = Infinity) {
   const mine = []; let min = 600
   const game = () => foldGame(buildFacts(ingest([...rows, ...mine], config, day)))
@@ -58,13 +65,13 @@ export function playDay(rows, config, day, id = FIRST, stop = Infinity) {
     g = game(); if (g.trips.bank < 1) break
     const all = [g.partner, ...g.queue, ...g.graduates].sort((a, b) => b.xp - a.xp), squad = all.slice(0, 3).map((m) => m.uid), t = g.trips
     let trip
-    if (!tried && t.doors?.gym.open !== false && !g.league.waiting && g.league.hp <= 0 && leaderOf(g.league.index, g.league.slot)) { tried = true; trip = gymTrip(g, squad); trip.acts = fight(setupOf(trip, true), false, true) }
+    if (!tried && readyFor(g)) { tried = true; trip = gymTrip(g, squad); trip.acts = fight(setupOf(trip, true), false, true) }
     else {
       const f = Object.values(t.towns).map((x) => x.now).find((x) => x?.place && t.open.includes(x.place)), place = f?.place ?? t.open[(t.n * 7) % t.open.length]
       const leads = leadsOf(place, t.n, { regions: g.regions, badges: t.badges, own: (x) => Boolean(g.dex[x]?.own), best: t.best })
       const way = Math.max(0, [0, 1, 2].find((w) => leads[w].kind === 'wild' && !g.dex[leads[w].foes[0]?.form]?.own) ?? [0, 1, 2].find((w) => leads[w].kind === 'trainer') ?? 0), lead = leads[way]
       trip = tripTo(g, squad, place, way, lead)
-      if (lead.kind !== 'find') trip.acts = lead.kind === 'trainer' ? fight(setupOf(trip, true), false, true) : hunt(setupOf(trip, false), true)
+      if (lead.kind !== 'find') trip.acts = lead.kind === 'trainer' ? fight(setupOf(trip, true), false, true) : hunt(setupOf(trip, false), true, t.best < 10)
     }
     act({ what: 'trip', to: JSON.stringify(trip) })
   }
@@ -88,6 +95,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [life = 'steady', starter = 'charmander', n = '14'] = process.argv.slice(2), { days } = newcomer({ life, starter, n: Number(n) }); let seen = 0
   days.forEach(({ day, game: g }, i) => {
     const news = g.moments.slice(seen).filter((m) => !['level', 'appear', 'use'].includes(m.kind)); seen = g.moments.length
-    console.log(`day ${i + 1}`.padEnd(7), `Lv ${levelOf(g.partner.xp)} ${nameOf(g.partner.form)}`.padEnd(18), `${1 + g.queue.length + g.graduates.length} with you`.padEnd(12), `badges ${g.trips.badges}`, `guard ${Math.round((100 * g.league.hp) / Math.max(1, g.league.max))}%`.padEnd(11), `trips ${g.trips.log.filter((x) => x.day === day).length}, ${g.trips.bank} left`.padEnd(16), `coins ${g.wallet.coins}`.padEnd(11), `gems ${g.wallet.gems}`.padEnd(8), news.map((m) => (m.kind === 'door' ? `[${DOORS[m.id].name}]` : m.kind === 'catch' ? nameOf(m.form) : m.kind === 'feat' ? `"${m.name}"` : m.kind)).join(', '))
+    console.log(`day ${i + 1}`.padEnd(7), `Lv ${levelOf(g.partner.xp)} ${nameOf(g.partner.form)}`.padEnd(18), `${1 + g.queue.length + g.graduates.length} with you`.padEnd(12), `badges ${g.trips.badges}`, `next Lv ${g.league.level}`.padEnd(11), `trips ${g.trips.log.filter((x) => x.day === day).length}, ${g.trips.bank} left`.padEnd(16), `coins ${g.wallet.coins}`.padEnd(11), `gems ${g.wallet.gems}`.padEnd(8), news.map((m) => (m.kind === 'door' ? `[${DOORS[m.id].name}]` : m.kind === 'catch' ? nameOf(m.form) : m.kind === 'feat' ? `"${m.name}"` : m.kind)).join(', '))
   })
 }

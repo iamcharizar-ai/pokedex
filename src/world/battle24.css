@@ -53,8 +53,49 @@
 .mega-say li { display: grid; grid-template-columns: 56px 1fr 40px; align-items: center; gap: 6px; font: 600 12px/1 var(--body, inherit); } .mega-say li i { position: relative; height: 7px; border-radius: 4px; background: #ffffff26; } .mega-say li u { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: #9aa4c8; } .mega-say li s { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -2px; background: #fff; } .mega-say li em { font-style: normal; text-align: right; color: #c7cdea; } .mega-say .up u { background: #57e39a; } .mega-say .up em { color: #7df3b4; } .mega-say .down u { background: #ff8a6a; } .mega-say .down em { color: #ffb09a; }
 .mega-which { display: grid; gap: 4px; } .mega-which button { width: 44px; height: 44px; display: grid; place-items: center; background: #ffffff1a; border: 2px solid transparent; border-radius: 10px; cursor: pointer; } .mega-which button[aria-pressed='true'] { border-color: #ffe27a; background: #ffffff38; }
 .st-mega { color: #fff; background: linear-gradient(90deg, #2f9ab8, #b33f94); }
-.fight .wplace canvas { transition: filter 0.3s; } .fight[data-mega] .wplace canvas { filter: brightness(0.32) saturate(0.7); } .mega-bit { position: absolute; width: 9px; height: 9px; box-shadow: 0 0 10px currentColor; } .mega-shell { position: absolute; width: 170px; height: 170px; border-radius: 50%; } .mega-shard { position: absolute; width: 34px; height: 18px; clip-path: polygon(0 20%, 60% 0, 100% 70%, 20% 100%); }
-.mega-name { position: absolute; z-index: 8; left: 0; right: 0; top: 34%; text-align: center; font: 400 30px/1 var(--k-face); color: #fff; text-shadow: 0 0 18px #9a7bff, 0 3px 0 #1b1247; pointer-events: none; }
+.pose-strip { display: inline-block; overflow: hidden; vertical-align: bottom; line-height: 0; flex: none; }
+.pose-strip > img { display: block; width: 1600%; height: 100%; max-width: none; image-rendering: pixelated; }
+.stand-fig > .pose-strip { display: block; margin: 0 auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .pose-strip > .pose-loop { animation: wingbeat24 1.6s steps(16, end) infinite; }
+}
+@keyframes wingbeat24 { to { transform: translateX(-100%); } }
+.fight .wplace canvas { transition: filter 0.25s; }
+.fight[data-mega] .wplace canvas { filter: brightness(0.44) saturate(0.72); }
+.fight .stand-fig:has(.pose-strip) { animation: none; }
+.fight .wplace { container-type: inline-size; }
+.fight .f-me .pose-strip { max-width: 53cqw; max-height: 53cqw; }
+.fight .f-me img.sprite { max-width: 53cqw; object-fit: contain; object-position: center bottom; }
+.mega-ribbons { inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.fight[data-mega] .fx { z-index: 3; }
+.fight[data-mega] .cmd-say { color: #fff5c7; text-shadow: 0 2px #112344; }
+.fight .plate.p-me { width: min(50%, 216px); margin-bottom: 9px; }
+@media (max-width: 360px) {
+  .fight .plate.p-foe { width: 49%; left: 5px; padding: 5px 8px; gap: 3px; }
+  .fight .plate.p-me { right: 5px; padding: 6px 8px; gap: 3px; }
+  .fight .plate b { font-size: 16px; }
+  .fight .plate > div:first-child span { font-size: 13px; }
+  .fight .plate > div:first-child { gap: 3px; }
+}
 .gmax-say { display: block; color: #ffe3f0; } .squad-m .squad-stone { position: absolute; right: 2px; top: 2px; width: 24px; height: 24px; } .squad-m .squad-stone.lit { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 8px #c79bff); }
 @media (max-width: 350px) { .acts.has-mega .act { font-size: 12px; } }
 .squad-m .squad-stone img, .squad-m .squad-stone .megastone { width: 24px !important; height: 24px !important; margin: 0 !important; }
+
+/* Enamel scoreboards and a recessed move deck */
+.fight .plate {background:linear-gradient(160deg,#293d65,#101b36 80%);border:2px solid #080e22;box-shadow:inset 0 0 0 2px #5776a3,0 4px #0b12287a;color:#fff;gap:4px}
+.fight .p-foe {border-radius:10px 10px 24px 10px;box-shadow:inset 0 0 0 2px #92728b,0 4px #0b12287a}
+.fight .p-me {border-radius:24px 10px 10px 10px}
+.fight .plate>div:first-child span {color:#ffe08d}
+.fight .team-dots i {border-color:#090e23;box-shadow:0 0 0 1px #879aba}
+.fight .plate .hp24 {background:#071028;border-color:#070d1e;box-shadow:0 1px #697a99}
+.fight .cmd {background:linear-gradient(145deg,#263b62,#101932 68%);border-top:3px solid #80b3de;box-shadow:0 -3px #121b36,inset 0 2px #456794}
+.fight .cmd-say {font-size:clamp(14px,4vw,17px);color:#f2f6ff}
+.fight .mv,.mon24 .kit24 .mv:not(.empty) {background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 74%,white),var(--tc) 35%,color-mix(in srgb,var(--tc) 65%,#111432));box-shadow:inset 0 2px #ffffff70,inset 0 -5px #0914314a,0 2px #090e22;border-color:#0a132a}
+.fight .mv .mv-t,.mon24 .kit24 .mv-t {background:#10132854;border-radius:50%;padding:4px;box-shadow:inset 0 1px 2px #0006,0 1px #fff6}
+.fight .mv b,.mon24 .kit24 .mv b {text-shadow:0 2px 1px #151327ad,0 0 4px #0d102588}
+.fight .mv small {font-size:12px}
+.fight .mv:active {translate:0 2px}
+.fight .mv:focus-visible,.mon24 .kit24 .mv[aria-pressed=true] {outline:3px solid #ffcc5e;outline-offset:-4px}
+
+.fight .mv b,.mon24 .kit24 .mv b {white-space:normal;overflow-wrap:anywhere;font-size:clamp(13px,3.9vw,16px)}
+@media(max-width:360px){.fight .mv,.mon24 .kit24 .mv {padding-inline:5px;gap:5px}.fight .mv-t,.mon24 .kit24 .mv-t {width:22px;height:22px}}

@@ -7,6 +7,7 @@ import { addDays, type DayFacts, type HabitFact, type ItemUse } from './facts.ts
 import { begin, expected, step, type Entrant } from './battle.ts'
 import { baseOf } from './basestats.ts'
 import { ARENA_COINS, ARENA_IDS, ARENA_LV, ARENA_PRIZES, ARENAS, arenaFoes, arenaNumber, isLegend, readArenaNumber, rentals, ROUNDS, type ArenaId } from './arena.ts'
+import { HELD_V22 } from './economy.ts'
 import { isGymTrip } from './gymfight.ts'
 import { kitOf } from './moves.ts'
 import { setupOf, type TripRecord } from './trips.ts'
@@ -108,8 +109,10 @@ test('seven in a row: a prize at three, five and seven, each once ever', () => {
     if (list.length > best.length) best = list
   }
   assert.ok(best.length >= 5, `${best.length} floors`)
-  const g = fold(best), n = best.length, s = g.trips.arena.factory
-  assert.equal(g.wallet.gems, g0.wallet.gems + ARENA_PRIZES.filter((p) => n >= p.at).reduce((x, p) => x + p.gems, 0))
+  const g = fold(best), n = best.length, s = g.trips.arena.factory, cost = HELD_V22['amulet-coin']
+  // there is one of each thing to hold: whoever has the Amulet Coin already is paid what it costs, and never has two
+  const had = (x: Game) => (x.inv['amulet-coin'] ?? 0) + all(x).filter((m) => m.held === 'amulet-coin').length, spare = n === ROUNDS && had(g0) ? cost : 0
+  assert.equal(g.wallet.gems, g0.wallet.gems + spare + ARENA_PRIZES.filter((p) => n >= p.at).reduce((x, p) => x + p.gems, 0)); assert.ok(had(g) <= 1 && had(g) >= had(g0))
   assert.deepEqual([s.best, s.clears, s.run], [n, n === ROUNDS ? 1 : 0, n === ROUNDS ? 1 : 0])
   // sent again, all of it: the prizes are not
   assert.equal(fold([...best, ...best]).wallet.gems, g.wallet.gems)

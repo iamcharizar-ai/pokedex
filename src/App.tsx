@@ -58,6 +58,7 @@ import { Stage } from './screens/Stage.tsx'
 import { biomeOfForm, layoutFor, lightAt, litFilter, lookOf } from './screens/stage.ts'
 import { Meter } from './Meter.tsx'
 import { useAim } from './lib/aim.ts'
+import { opensWhen } from './lib/unlock.ts'
 import { IcStar } from './lib/icons.tsx'
 import { CropSprite, GridSprite, PixelSprite } from './lib/pixel.tsx'
 import { ChestOpener, HatchOpener } from './Reveal.tsx'
@@ -456,7 +457,7 @@ function LeaderBody({ game, t, l }: { game: Game; t: NonNullable<ReturnType<type
         <span className={`foe ${{ '': '', mid: 'hurt', low: 'crit' }[hpTone(league.hp / league.max)]}`}><img src={leaderArt(t)} alt="" width={72} height={72} className="sprite" /><Pop value={league.waiting ? 0 : today.strike} /></span>
         <div className="leadinfo">
           <HpBar variant="game" value={league.hp} max={league.max} name={t.name} />
-          <div className="hp-sub"><span>{league.waiting ? 'Waiting' : today.strike > 0 ? <>Today <b className="dmg">−{today.strike}</b></> : ''}{league.slipped > 0 && <b className="leaving"> Won back {league.slipped} HP</b>}</span><b>{league.hp.toLocaleString('en-IN')} / {league.max.toLocaleString('en-IN')}</b></div>
+          <div className="hp-sub"><span>{league.waiting ? 'Waiting' : today.strike > 0 ? <>Today <b className="dmg">−{today.strike}</b></> : ''}{league.slipped > 0 && <b className="leaving"> Won back {league.slipped} HP</b>}</span><b>{league.fight ? `Team at Lv ${league.level}, beaten in battle` : <>{league.hp.toLocaleString('en-IN')} / {league.max.toLocaleString('en-IN')}</>}</b></div>
           <div className="weak">
             <img src={`/sprites/types/${t.type}.png`} alt="" width={16} height={16} /><span>{t.type}</span>
             {league.weak.filter((w) => !isShelved(game, w)).map((w) => <span key={w} className="chip weakchip" data-tag={w}>{TAG_NAME[w] ?? w} ×{WEAK_MULT}</span>)}
@@ -464,7 +465,7 @@ function LeaderBody({ game, t, l }: { game: Game; t: NonNullable<ReturnType<type
           </div>
         </div>
       </div>
-      {league.waiting && <p className="muted">{l.name} opens with {((l.region ?? 1) - 1) * GRADUATES_PER_REGION} fully trained Pokemon (you have {game.graduates.length}).</p>}
+      {league.waiting && <p className="muted">{opensWhen(game, l.region ?? 1, l.name)}</p>}
       {game.team.length > 0 && (
         <div className="backing" title="Your team. Each adds to every strike, and more to the work its nature raised.">
           {game.team.map((m) => <img key={m.uid} src={still(m.form, m.shiny)} alt={nameOf(m.form)} width={40} height={40} className="sprite" />)}
@@ -520,13 +521,13 @@ function LeaderTile({ game }: { game: Game }) {
   const role = isGym(league.index, league.slot) ? `Gym ${league.slot + 1}` : league.slot === lineup(l).length - 1 ? 'Champion' : 'Elite Four'
   return (
     <>
-      <button type="button" className="duel" style={{ ['--tc' as string]: typeColor(t.type) }} onClick={() => setOpen(true)} aria-label={`${t.name}, ${Math.round(league.hp)} HP left. Open the leader card`}>
+      <button type="button" className="duel" style={{ ['--tc' as string]: typeColor(t.type) }} onClick={() => setOpen(true)} aria-label={`${t.name}, ${league.fight ? `level ${league.level}` : `${Math.round(league.hp)} HP left`}. Open the leader card`}>
         <span className="duel-art"><img src={leaderArt(t)} alt="" width={72} height={72} className="sprite" /></span>
         <span className="duel-txt">
           <span className="k-label">{l.name} · {role}</span>
           <b>{t.name}</b>
           <HpBar value={league.hp} max={league.max} />
-          <small>{league.waiting ? 'Waiting for the region' : today.strike > 0 ? <>Today <em>−{today.strike}</em></> : 'Weak to ' + (league.weak.filter((w) => !isShelved(game, w)).map((w) => TAG_NAME[w] ?? w).join(' and ') || 'nothing you do now')}</small>
+          <small>{league.waiting ? 'Waiting for the region' : league.fight ? `Team at Lv ${league.level}, beaten in battle` : today.strike > 0 ? <>Today <em>−{today.strike}</em></> : 'Weak to ' + (league.weak.filter((w) => !isShelved(game, w)).map((w) => TAG_NAME[w] ?? w).join(' and ') || 'nothing you do now')}</small>
         </span>
       </button>
       {open && <Sheet title={`${l.name}: ${t.name}`} onClose={() => setOpen(false)}><LeaderCard game={game} /></Sheet>}
@@ -805,7 +806,7 @@ export function DexTab({ game }: { game: Game }) {
           <span className="k-label" title={`${seenTotal} of ${all.length} seen in all`}>Region {region}</span>
           <h2>{REGIONS[region - 1]}</h2>
           {locked
-            ? <p>Opens when the {REGIONS[region - 2]} league is beaten and {(region - 1) * GRADUATES_PER_REGION} Pokemon are fully trained (you have {game.graduates.length}).</p>
+            ? <p>{opensWhen(game, region)}</p>
             : (
               <ul className="dexkey" aria-hidden>
                 <li className="k-own"><i />{here.own}</li>
@@ -933,7 +934,7 @@ export function Road({ game }: { game: Game }) {
                 <div>
                   <span className="name">{t.name}</span>
                   <small>{gym ? badgeName(t) : i === all.length - 1 ? 'Champion' : 'Elite Four'} · {t.type}</small>
-                  {state === 'now' && <div style={{ marginTop: 6 }}><HpBar value={league.hp} max={league.max} label={`${league.hp.toLocaleString('en-IN')} HP left`} /></div>}
+                  {state === 'now' && <div style={{ marginTop: 6 }}><HpBar value={league.hp} max={league.max} label={league.fight ? `Team at Lv ${league.level}` : `${league.hp.toLocaleString('en-IN')} HP left`} /></div>}
                 </div>
                 {gym && <GymBadge art={art} on={state === 'done'} n={i + 1} size={40} title={`${badgeName(t)}: ${state === 'done' ? 'won' : 'not yet'}`} />}
               </div>
@@ -1129,7 +1130,7 @@ export function RulesTab({ onTour, game }: { onTour: () => void; game: Game }) {
             Everyone not in the party lives with the Professor; nobody is sold. He studies up to {RESEARCH_SLOTS} of them on his desk, on every day with a pillar: ten plus its level, times its rarity, a shiny half again. Each research rank takes {Math.round(RESEARCH_WILD * 100)}% more HP off every wild Pokemon to come (up to {Math.round(RESEARCH_WILD_MAX * 100)}%) and sends a gift: Rare Candy, stones, Honey, balls, and every fifth rank a Mystery Egg. So a strong Pokemon either fights in the party or helps you catch on the desk.
           </Rule>
           <Rule title="Level 100" tone="gold" pic={<span className="rule-bars"><Meter look="game" kind="xp" value={50} max={MAX_LEVEL} name="Level" label={`Lv 50 → ${MAX_LEVEL}`} size="lg" /></span>}>
-            Fully trained (level 50, or 30 for a Pokemon that never evolves) is still the milestone: its nature is set, it counts toward new regions and the boss, and the next partner steps up. After that it can lead again to go on to level {MAX_LEVEL}; there it steps aside by itself, as it has nothing left to learn.
+            Fully trained (level 50, or 30 for a Pokemon that never evolves) is still the milestone: its nature is set, it counts toward {game.league.fight ? 'the boss' : 'new regions and the boss'}, and the next partner steps up. After that it can lead again to go on to level {MAX_LEVEL}; there it steps aside by itself, as it has nothing left to learn.
           </Rule>
           <Rule title="Gems" tone="green" pic={<><Gem size={24} /><span className="rule-chip sm">{GEMS.catch}</span><span className="rule-chip sm">{GEMS.evolve}</span><span className="rule-chip sm">{GEMS.gym}</span></>}>
             A catch, an evolution, a badge, a feat. They buy eggs, incense, chests and scenes, never a ball.
@@ -1162,7 +1163,7 @@ export function RulesTab({ onTour, game }: { onTour: () => void; game: Game }) {
             An egg is warmed by the steps the band counts, every one of them, and one is kept warm at a time (with two kinds waiting you choose). A Mystery Egg ({EGG_KINDS['rare-egg'].steps.toLocaleString()} steps, a rare Pokemon) comes from a boss, every fifth research rank or {RARE_EGG_GEMS} gems. Walking finds a Trail Egg for every {TRAIL_EGG_STEPS.toLocaleString()} steps ({EGG_KINDS['trail-egg'].steps.toLocaleString()} steps, an uncommon Pokemon that starts with {EGG_KINDS['trail-egg'].hearts} hearts), and each kind of work's shop sells its own egg for marks ({EGG_KINDS['egg-code'].steps.toLocaleString()} steps, a Pokemon of that work). An Old Charm takes a fifth off every egg. A day with no band reading adds nothing. A chest opens on the spot.
           </Rule>
           <Rule title="Regions, legendaries, shiny" tone="purple" pic={<><ItemIcon id="star-piece" size={24} /><span className="rule-chip sm">1/{SHINY_ODDS}</span></>}>
-            Every {GRADUATES_PER_REGION} fully trained Pokemon open the next region once the league before it is beaten. Every {LEGENDARY_EVERY_WILD}th wild Pokemon is a legendary. A catch on a perfect day is shiny one time in {SHINY_ODDS}; one worn down, one in {SHINY_ODDS_WORN}.
+            {game.league.fight ? 'Beating a Champion opens the next region.' : `Every ${GRADUATES_PER_REGION} fully trained Pokemon open the next region once the league before it is beaten.`} Every {LEGENDARY_EVERY_WILD}th wild Pokemon is a legendary. A catch on a perfect day is shiny one time in {SHINY_ODDS}; one worn down, one in {SHINY_ODDS_WORN}.
           </Rule>
           <Rule title="Natures" tone="purple" pic={<><span className="rule-chip sm">▲</span><span className="rule-chip sm">▼</span></>}>
             When a partner is fully trained, the work it did most raises its nature and the work it did least lowers it. In your party it adds {Math.round(TEAM_NATURE * 100)}% on the work its nature raised.

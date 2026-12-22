@@ -20,6 +20,10 @@ const row = (t: object): LedgerEvent => ({ device: 'x', at: `${F.today}T${String
 const fold = (rows: LedgerEvent[]): Game => foldGame(buildFacts(read([...F.events, ...rows], F.config, F.today).input))
 const g0 = fold([]), trip = (g: Game, id: TrialId, uids: string[], more: Partial<TripRecord> = {}): TripRecord => { const t: TripRecord = { v: 1, n: trialNumber(id, g.trips.trials.tries), place: TRIALS[id].place, way: 0, squad: uids.map((u) => levelled(all(g).find((m) => m.uid === u)!)), foes: trialFoes(id), edges: [], acts: [], ...more }; return more.acts ? t : { ...t, acts: play(setupOf(t, true), false, true) } }
 const none = { winners: new Set<string>() }
+test('Odd company can reach past the first sixty partners', () => {
+  const team = [...Array(60).fill('pikachu'), 'squirtle', 'charmander'].map((form, i) => ({ ...mon(g0.partner), uid: String(i), form }))
+  assert.deepEqual(threeFor('motley', team, none), ['0', '60', '61'])
+})
 
 test('the numbers are their own, and every leader and foe is there', () => {
   for (const id of TRIAL_IDS) { assert.deepEqual(readTrialNumber(trialNumber(id, 7)), { id, tries: 7 }); assert.ok(TRIALS[id].foes.every((f) => SPECIES[f])); assert.ok(TRIALS[id].up > 0) }
@@ -47,7 +51,7 @@ test('one is won: a trip spent, thanks in Collect once, who won it kept, and nob
 })
 test('a record cannot bend the rule: a team that does not fit, somebody else’s Pokemon, another level, another foe or too few badges are nothing', () => {
   const xs = all(g0).map(mon), id = TRIAL_IDS.find((x) => threeFor(x, xs, none) && xs.some((_, i) => i + 2 < xs.length && !TRIALS[x].ok(xs.slice(i, i + 3), none)))!, good = threeFor(id, xs, none)!, i = xs.findIndex((_, k) => k + 2 < xs.length && !TRIALS[id].ok(xs.slice(k, k + 3), none))
-  const t = trip(g0, id, good, { acts: ['run'] }), bad: TripRecord[] = [trip(g0, id, xs.slice(i, i + 3).map((m) => m.uid), { acts: ['run'] }), { ...t, squad: t.squad.map((e, k) => (k ? e : { ...e, uid: 'nobody' })) }, { ...t, squad: t.squad.map((e) => ({ ...e, lv: 99 })) }, { ...t, foes: [t.foes[0], t.foes[1], { ...t.foes[2], lv: 5 }] }, { ...t, squad: t.squad.slice(0, 2) }, { ...t, n: t.n + 1 }]
+  const t = trip(g0, id, good, { acts: ['run'] }), bad: TripRecord[] = [trip(g0, id, xs.slice(i, i + 3).map((m) => m.uid), { acts: ['run'] }), { ...t, squad: t.squad.map((e, k) => (k ? e : { ...e, uid: 'nobody' })) }, { ...t, squad: t.squad.map((e) => ({ ...e, lv: 99 })) }, { ...t, foes: [t.foes[0], t.foes[1], { ...t.foes[2], lv: 5 }] }, { ...t, squad: t.squad.slice(0, 2) }, { ...t, n: t.n + 1 }, { ...t, place: t.place === 'plain' ? 'shore' : 'plain' }]
   for (const b of bad) assert.deepEqual(fold([row(b)]).trips.trials, g0.trips.trials)
   assert.equal(fold([row(t)]).trips.trials.tries, 1, 'the same one, as it should be, is a try')
   const W = fixture('week')!; assert.ok(foldGame(buildFacts(read([...W.events, { ...row(t), day: W.today }], W.config, W.today).input)).trips.trials.tries === 0)

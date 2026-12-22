@@ -1,15 +1,15 @@
 # Version 24 progress, for Astra's review
 
-Local only, 22 Dec 2026, on `v24-journey` in all five repos. Nothing was pushed, merged or deployed, no real ledger was read or written, nothing was reset or deleted, and every test uses made-up data. `VITE_JOURNEY` is not set anywhere. The rules are in [RULES-V24.md](RULES-V24.md).
+Local only, 23 Dec 2026, on `v24-journey` in all five repos. Nothing was pushed, merged or deployed, no real ledger was read or written, and every test uses made-up data. `VITE_JOURNEY` is not set anywhere. The rules are in [RULES-V24.md](RULES-V24.md).
 
-Your uncommitted work is untouched and unstaged, in both repos: `core/fold.ts`, `core/facts.ts`, `core/trials.ts` and its test, the art, maps, CSS and `public/sw.js`, and the Life OS copies. Every file was fingerprinted before I began and compared after. Two faults I found are in files you have open, so they are here as patches and **not applied**.
+**The gym change is in the working copy, not committed.** It runs through `core/fold.ts`, which holds your uncommitted work, and the files around it do not build without it. So the whole set is left unstaged, to go in together, this record and the rules with it:
 
-## Two patches for you
+- New this round, on top of the same set: `core/{fold,trips,quests}.ts` with their Life OS copies, `src/lib/unlock.ts` (new), `src/world/outing.ts`, `src/world/{Battle,Gym,Dex}.tsx`, `src/App.tsx`, `tools/{fair-loss.test,loss-room}.mjs` (new), `tools/quest-room.mjs`, `package.json`. `Gym`, `Dex`, `Battle` and `App` hold your changes too.
+- The round before: `core/{fold,gymfight,trips}.ts` with their Life OS copies, `core/gym.test.ts`, `tools/{long-road,health-game.test}.mjs`, and changes to `tools/{long-player,long-audit,long-errands}.mjs` and its test, and that new test in `package.json`. **The health fixes are not part of it** and are committed: lifeos `0d44fe5`, `34a9d67`.
+- Mixed, yours and mine: `core/fold.ts`, `src/world/Battle.tsx`, `src/world/Trainer.tsx` (one sentence each in the last two), and `fold.ts` in Life OS.
+- Mine alone: `core/{gymfight,battle,trips,techniques}.ts`, `src/world/{Gym,Home,Today}.tsx`, `src/world/outing.ts`, `src/screens/Commands.tsx`, `src/App.tsx`, `core/{gym,v24,journey,adventure,arena,scenarios}.test.ts`, `tools/{gym-odds,gym-room,newcomer,long-player,long-audit,long-errands,first-catch}.mjs`; in Life OS `src/game-core/{gymfight,battle,trips,techniques}.ts` and `server/ai-snapshot.ts`.
 
-Both apply cleanly to the working copy as it is now (`git apply --ignore-whitespace patches/<name>`), and both were proven on a copy.
-
-1. **`patches/trip-debt.patch`** (two lines in `core/fold.ts`; Life OS needs the same). Trips can go below zero: two offline phones spend the last one on different things, or the watch later takes steps back. It shows as 0 and eats the trips of the next one to three mornings. With the patch every morning starts from zero or more. `tools/long-audit.test.mjs` holds the test, marked as a known open item; take the `todo` off when it goes in.
-2. **`patches/keep-page.patch`** (`public/sw.js`). A new version's page arrives and the line drops before its scripts: the new page has already replaced the kept one, and the next offline start is a blank screen. The other four apps had it too and are fixed. The Pokedex still has it.
+Every line you had added before I began is still there. Your workers were left alone. Both old patches are in, so their files are gone.
 
 ## See day one
 
@@ -26,7 +26,200 @@ It prints the links. Nothing real can be reached from it: the cloud is switched 
 
 `node tools/newcomer.mjs light squirtle 14` prints a fortnight as a plain player lives it.
 
-## This round: ninety days, and the edges
+## This round: the same fair losses for trainers and legends
+
+### What it does
+
+A trainer or a legend that beats you now teaches by the damage you did, by the rule the leaders already had; leaving teaches nothing. XP to the best of the three, 40 teams each (80 for legends):
+
+| Sent against | A fight not won paid | Pays now, average (range) | A win |
+|---|---|---|---|
+| Lv 1, a trainer at 45 | 152 | 5 (0 to 26) | 303 |
+| Lv 8, a trainer at 13 | 56 | 18 (2 to 48) | 111 |
+| Lv 24, a trainer at 24 | 92 | 60 (31 to 86) | 177 |
+| Lv 50, a trainer at 51 | 170 | 134 (110 to 165) | 339 |
+| Lv 1, a legend at 53 | 89 | 1 (0 to 15) | 177 |
+| Lv 50, a legend at 53 | 89 | 50 (14 to 88) | 177 |
+
+- **A trainer's record** carries `fair: true`, set in `tripTo` (`src/world/outing.ts`). One without it pays half, as before.
+- **A legend's** is told by its number, as a leader's is (`LAIR_FAIR_N`, `core/quests.ts`), so `Quests.tsx` did not have to change. The wound from an earlier try is not paid for again. If the legend is the one to leave, when its turns run out, that is a fight seen through and pays for its damage; only you leaving pays nothing.
+- **Fights already under way** are finished and paid as they were begun. That now holds for a leader's challenge kept from before the last round too, which used to be dropped.
+
+### Words
+
+`src/lib/unlock.ts` says what a closed region waits for, in one place, and `Gym`, `Dex` and `App` read it. In a journey: "Opens when you beat the Kanto Champion." Somebody whose Champion fell before that rule sees what is true for them: "Johto opens with 2 fully trained Pokémon. You have 0.", or, still in the Orange Islands, "or when you beat Drake". Before the journey the old rule is still told. A trained partner leading again is now counted, as the game always did. `Battle` says why nothing was learned, in two lines at most. Only text changed: no style, art or layout.
+
+### Pace, as asked: unchanged
+
+The same made-up player before and after. Badges by day 30, 60 and 90: light 5, 7, 8 both times; cardio 4, 8, 11 both times. Steady has 10 on day 30 both times; without a watch 8 on day 30 both times, then 10 instead of 11 on day 60. The first badge comes on the same day for every starter in three lives of a fortnight each (the light Charmander has none by day 14, before or after).
+
+### Checked
+
+- **748 tests pass**: Pokedex 566, Life OS 135, Arbor 30, Strong 12, Woodshed 5. Both apps typecheck.
+- **Old and new replays agree.** Four histories written by the game as it was (34 to 60 days, 103 fights not won) were folded by the old rules, the new ones and Life OS's copy: the same game to the last field. `tools/fair-loss.test.mjs` keeps old and new records, pending fights, leaving, and Life OS's copy under test.
+- **Isolated browsers**, on a copy of the project with its own cache and made-up data: `tools/loss-room.mjs` (new) walks out on a trainer and a legend, loses to a trainer, finishes three fights begun before the rule, reads the words for four kinds of save at 320 wide, and shows Life OS and the Pokedex at the same level after old losses and after new ones. Also passing: gym, raid, quest, town and arena rooms, and the switch between adventures with Life OS.
+- `tools/quest-room.mjs` now hits the legend twice: its first hit misses by the new dice.
+- The running preview's server was not touched, but it serves these files, so it shows the change on its own.
+- **You were drawing `Gym.tsx` while I worked.** Only my two lines were changed in it; your new hall is there and was in the browser runs.
+- Not tested: a real phone, sound, or real data.
+
+### Open
+
+1. **Other wild Pokemon and raids still pay half for a fight not won**, also when you leave after a move. You asked for trainers and legends only, so I left them.
+2. On a 320 by 568 screen the two lines at the end of a fight touch the feet of the picture above. They did before; it is a layout matter, so yours.
+3. A Champion beaten in a challenge begun before last round's rule, and finished now, still opens nothing by itself: it is paid as it was begun.
+
+## The round before: honest losses, the road past Kanto, and Google Health
+
+*(Points 1, 2 and 7 under its open questions are settled above; the pace, point 3, stays as it is.)*
+
+Core, tests, docs and the health sync only. Nothing under `src/world`, no screen, style, art or worker was touched, and the running preview was left alone: the work was done in a copy and put in once, at the end.
+
+### What a lost gym teaches
+
+A loss now pays for what was worn off the leader's team: half of what a win pays for that much at the very most, and never as if a foe stood more than ten levels above whoever earns it (`lossXp`). Running away pays nothing; it used to pay half a win after two turns. XP to each who fought, 40 tries each:
+
+| Sent against | A loss paid | A loss pays now | A win | A wild / a trainer at your own level |
+|---|---|---|---|---|
+| Lv 1s, Luana (50) | 248: Lv 1 to 6 | 1 | 495 | 21 / 42 |
+| Lv 1s, Geeta (100) | 473 | 0 | 945 | 21 / 42 |
+| Lv 8, Brock (10) | 47 | 11 | 93 | 42 / 84 |
+| Lv 21, Agatha (41) | 207 | 27 | 414 | 81 / 162 |
+| Lv 24, Sabrina (24) | 131 | 82 | 261 | 90 / 180 |
+| Lv 50, Luana (50) | 248 | 179 | 495 | 168 / 336 |
+
+So a close loss is worth about a wild fight, a trainer beaten is worth about twice that, and a win is the best of all. **Replay:** new challenges carry a new range of numbers (`GYM_FAIR_N`); a loss already in the ledger pays what it paid, to the point (tested).
+
+The first badge, 24 lives: Bulbasaur and Squirtle still day 2 or 3 at the first try. Charmander day 4 to 9 in two to six tries (it was day 4 to 8).
+
+### Half a year (`node tools/long-road.mjs <life>`)
+
+180 days, one made-up player who trains when it is stuck. The same lives were also played with the old two-trained rule, and with lost gyms paying **nothing at all**.
+
+| Life | Badges by day 30 / 90 / 180 | Regions reached | Longest at one leader | XP from lost gyms | Badges at 180 if losses paid nothing |
+|---|---|---|---|---|---|
+| Steady, with some cardio * | 8 / 36 / 79 | all ten leagues, then a Rematch | 7 days | 3% | 76 (all ten) |
+| Steady, no watch | 8 / 20 / 52 | into Kalos, the seventh league | 17 days | 8% | 46 |
+| Cardio and little else | 4 / 11 / 28 | into Hoenn, the fourth | 34 days | 12% | 17 |
+| Light weeks | 5 / 8 / 20 | into Hoenn | 34 days | 13% | 10 |
+| No watch, one pillar every third day | 0 / 5 / 8 | nearly through Kanto | 71 days | 24% | 7 |
+
+\* Both steady figures are from the player as it was just before it learned to train when stuck. It never was stuck.
+
+- **Late leaders are reachable, and not through losses.** The steady life beats every leader of all ten leagues with losses paying nothing. The two slower lives lean on losses more: without them they are still moving at day 180, but a good way behind.
+- **A balanced team matters more than one strong one.** Against Morty (53), Venusaur 60, Snorlax 54 and a Wigglytuff at 50 win 0 of 60, because nobody can hurt a Ghost properly; with a Houndoom at 40 they win 80%. The cardio life stood there for 73 days until its player stopped spending its one trip a day on raids and halls and trained somebody suitable; then it went through.
+- First and last leader of all ten leagues against three balanced teams, one built round each starter: every champion can be beaten. The hardest are Drake, Lance and Geeta. At Geeta (100, where nobody can be stronger) two of the three teams win 8 to 10%, and Charizard with Lapras and Gengar 93%.
+- **Next to nothing from life is slow.** A life with no watch and one pillar every third day has about one trip in three days, and is still finishing Kanto at day 180.
+- No life broke a rule: nothing below zero, paid twice, lost or rewritten.
+
+### The two-graduates rule: yes, it stranded people
+
+Only the partner can be fully trained, one at a time, so the third region needed four in turn, whatever the team could do. The same lives with it stood before a closed door for 74 days (steady), 80 (no watch), 29 (cardio) and 17 (light), and all four were still waiting on day 180. The steady one had a Pokemon at 100 and could not challenge a leader at 69.
+
+**Now a champion beaten opens the next region.** The leaders behind the door are the gate: they stand at levels only a trained team can beat. It holds only for a champion beaten in a fight made from now on. Every earlier history keeps the old rule, `core/legacy` is untouched, being fully trained still counts as before, and nothing that is open closes (tested both ways). Somebody already waiting at a door from before still needs the two.
+
+### Google Health, all the way to the game
+
+`lifeos/server/healthpath.test.ts` runs the real sync against a made-up Google and a made-up ledger, and compares what Life OS and the Pokedex each make of it. `tools/health-game.test.mjs` checks what a reading then does in the game. **Six faults found, all fixed:**
+
+| Fault | What it did |
+|---|---|
+| Life OS told two rows apart by everything but their day | when yesterday and today said the same thing in one sync, it dropped one; the Pokedex kept both |
+| Life OS ignored rows that held only a walk or a corrected session | the training strip kept the old session |
+| Water or a meal deleted in Google Health stayed for ever | now gone after two looks six hours apart, as cardio already was |
+| Two syncs at once: a slow, older answer could be written last | steps or water went backwards |
+| A corrected night kept stages from the old one, and could go out without its score | without a score both apps take a bedtime for one typed by hand, and tick that evening |
+| An error page sent as a success counted as an empty day | true of everything but cardio; now nothing is changed by it |
+
+These already held and are now tested: late readings count on their own day, once; corrections move only what they correct; no reading is never a zero; one run seen by three devices is one run; Strong's own workouts do not come back as cardio; steps never become cardio; a night or run abroad belongs to the date where it happened; what was eaten never leaves Google.
+
+### Open questions
+
+1. **Ordinary trainers and legend lairs still pay half for any loss**, or for leaving after two turns: a Lv 1 sent to a Lv 50 trainer loses for about 168 XP. Their records are made in `src/world/outing.ts`, which is yours, so I could not mark new ones apart from old. It needs one field on the record; the rule itself is ready.
+2. **Words on screens that are no longer quite true**, for you: `Gym.tsx:64`, `Dex.tsx:61` and three places in `App.tsx` say a region needs fully trained Pokemon. In a begun journey that now holds only for somebody already waiting. "They learned from it" after a loss can now mean nothing at all.
+3. **Is the end too near for a good week?** The steady life beats all ten leagues in about 175 days, and its best is at Lv 100 from about day 145.
+4. **Charmander's first badge** can take six tries.
+5. **No watch means fewer trips**, since steps are worth up to two a day: 52 badges in half a year against 79. That still seems a fair game to me; say if it should be closer.
+6. **A berry already picked goes back** if that day's water log is later deleted. That was the rule before, but deletions never used to arrive.
+7. A gym fight left half-way on a phone when this update arrives starts again. No trip is lost.
+
+### Checked
+
+- 741 tests pass: Pokedex 559, Life OS 135, Arbor 30, Strong 12, Woodshed 5. Both apps typecheck. No browser was run: no screen changed, and the preview shares its cache.
+- Every line that was changed before I began is still there, apart from my own gym lines that this round rewrites. Nothing is staged and `VITE_JOURNEY` is set nowhere.
+- Not tested: real Google data (what a real deletion looks like has still never been seen), a real phone, or whether the pace feels right.
+
+## The round before: leaders who never change
+
+*(Point 3 under "What to know" is settled above, and so is point 5.)*
+
+You train, come back, and beat the same three. The guard is gone from the journey: no weakening by losses, work or idle days, and no scaling with your best. Before the journey everything is as it was, to the letter.
+
+**Tested** (`core/gym.test.ts`): the same team and levels after two losses, a fortnight of full days, nine idle days, and for a strong or weak player; a record cannot make them weaker or stronger; a fight from the older rule is replayed and paid at its own levels, and the same leader is not won twice by one rule and the other; only a win advances.
+
+### Does training help?
+
+Chance of winning for a plain player, five different teams, all leaders of the league, by how far your best stands from theirs. The full table is `node tools/gym-odds.mjs <league>`. With a well-matched team most leaders can be beaten at equal level; with an ill-matched one, six to ten levels more.
+
+| Leader | 6 under | level | 3 over | 6 over | 10 over |
+|---|---|---|---|---|---|
+| Brock, Lv 10 | 3% | 61% | 80% | 95% | 100% |
+| Misty, 13 | 0% | 29% | 98% | 100% | 100% |
+| Sabrina, 24 | 0% | 3% | 17% | 53% | 86% |
+| Blaine, 28 | 0% | 1% | 24% | 44% | 79% |
+| Giovanni, 33 | 13% | 69% | 80% | 81% | 91% |
+
+Late teams built round each starter, average over a whole league at 4 under, level and 6 over: Paldea 40/46/55% with Bulbasaur, 40/49/63% with Charmander, 24/41/53% with Squirtle. It rises with level for every starter in every league.
+
+### When badges come
+
+24 made-up lives, 16 days: **Bulbasaur and Squirtle win the first on day 2 or 3, at the first try. Charmander, who is weak to Rock, loses one to four times and wins on day 4 to 8.** The second badge comes on day 3 to 9.
+
+### The first catch
+
+Over 80 meadow trips at level 1, wearing it down before throwing:
+
+| | Was | Now | Throwing at once, now |
+|---|---|---|---|
+| Bulbasaur | 11% | 65% | 46% |
+| Charmander | 36% | 82% | 53% |
+| Squirtle | 1% | 51% | 45% |
+
+Never sure, and weakening is now the better way for all three. The first three trips are the same for everybody: the second and third are catches for a patient player with any starter. A record from before is fought as it was.
+
+### Ninety days again, with everything in it
+
+The made-up player now also shops, gives things to hold, feeds, sets shards, forges, and visits all seven halls. Each purchase, shard and forging is checked before and after. **No rule was broken in any life.** Sixty days for the full one.
+
+| Life | Badges (before) | First badge | Most tries at one leader (before) | Shopping, forging, halls |
+|---|---|---|---|---|
+| Light weeks | 8 (6) | day 6 | 15 (25) | 4 bought, 3 halls |
+| Walks, no pillar | 8 (7) | day 12 | 9 (14) | 5 bought, 3 halls |
+| Cardio | 12 (6) | day 5 | 10 (11) | 4 bought, 4 halls |
+| Steady, ill twice | 20 (8) | day 3 | 6 (9) | 8 bought, 1 stone forged, 6 halls |
+| Two spells in the old game | 20 (8) | day 6 | 7 (22) | 8 bought, 2 stones, 4 halls |
+| Every pillar, 60 days | 36 | day 2 | 3 | 9 bought, 1 stone, all 7 halls |
+| No watch | 5 (5) | day 28 | 13 (7) | 1 bought |
+
+**Found and fixed by it:** winning a hall handed over an item there is only one of even to somebody who had it. It is now paid as its price in gems (`core/fold.ts`).
+
+### What to know
+
+1. **A strong old game walks through its next leaders.** Levels no longer follow you, so a trainer at 50 standing before a leader at 24 wins easily until the road catches up, about level 47. What the old game had worn off a leader's HP is not carried over either.
+2. **Two small choices of mine.** Rush had nothing left to hit, so it trains your team. Fully trained Pokemon stopped learning at 50 (30 for those who never evolve), which would have been a wall, so they go on, at half pace from fights.
+3. **Losing on purpose teaches.** A level 1 Pokemon sent against leaders at 50 comes home at 6. It was so before; leaders far above you make it plainer.
+4. **The mark of the leader's type on a Life OS pillar tile** is gone once the journey has begun: no kind of work hits a leader harder now.
+5. **Kanto lasts** still holds for light lives: the second region needs two fully trained.
+
+### Checked
+
+- 723 tests pass: Pokedex 551, Life OS 125, Arbor 30, Strong 12, Woodshed 5. Both apps typecheck.
+- Browser runs on made-up data, all passing: gym-room (now with a loss: the same levels waiting, the words, 375 and 320 wide), adventure-room, threshold-room, battle-resume, forge-room, arena-room, halls-room, town-room, and switch-room with Life OS. Run them one at a time: several at once fight over one Vite cache and time out.
+- Not tested: a real phone, sound, real data, real Google cardio, or whether the pace feels right to a person.
+
+# The round before: ninety days, and the edges
+
+*(Its gym figures are from the guard rule and no longer hold. Points 1 and 2 under "For you to decide" are settled above, and both patches are in.)*
 
 | What | Commits |
 |---|---|
@@ -74,7 +267,7 @@ The real build and its own worker. After one visit it starts cold with the serve
 - Browser runs, all passing: switch-room, offline-room (all five apps, the Pokedex with the patched worker), lesson-room, life-room, town-room.
 - Not simulated over 90 days: forging, the Frontier beyond the Tower, buying, and held items. Each has its own tests.
 
-# The round before: a new adventure
+# The round before that: a new adventure
 
 ## Built this round
 
@@ -133,7 +326,7 @@ One adventure a day, switches the next morning, three starters and the present f
 
 ## Remaining
 
-- Yours: the two patches, the four points to decide, §42 the illustrated Level Road, §86 the trainer's room.
+- Yours: committing the mixed set above, §42 the illustrated Level Road, §86 the trainer's room.
 - §89 Obsidian: not authorized.
 
 # The round before, for reference

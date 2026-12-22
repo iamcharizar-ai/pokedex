@@ -34,31 +34,110 @@ export function MegaSay({ b, armed, onArm }: { b: Fight; armed: number; onArm: (
   )
 }
 
-/** The change: the scene falls dark, light runs in along two strands, a shell closes round it, and what breaks out is something else. */
-export async function megaRise(root: RefObject<HTMLElement | null>, host: HTMLElement | null, at: { x: number; y: number }, fig: Element | null, form: string, types: string[], swap: () => void): Promise<void> {
-  const name = document.createElement('b')
-  name.className = 'mega-name'; name.textContent = nameOf(form)
-  if (!host || matchMedia('(prefers-reduced-motion: reduce)').matches) { swap(); host?.append(name); await wait(900); name.remove(); return }
-  const [a, z] = [typeColor(types[0]), typeColor(types[1] ?? types[0])], made: HTMLElement[] = []
-  const put = (cls: string, style: Partial<CSSStyleDeclaration> = {}) => { const e = document.createElement('i'); e.className = cls; Object.assign(e.style, { left: `${at.x}px`, top: `${at.y}px`, ...style }); host.append(e); made.push(e); return e }
-  try {
-    root.current?.setAttribute('data-mega', ''); play('level')
-    for (let i = 0; i < 22; i++) {
-      const side = i % 2 ? 1 : -1, bit = put('mega-bit', { background: i % 4 < 2 ? a : z })
-      void bit.animate(Array.from({ length: 9 }, (_, k) => { const p = k / 8, r = (1 - p) * 170; return { transform: `translate(-50%,-50%) translate(${Math.sin(p * 7 + i * 0.35) * r * side}px, ${(1 - p) * (i % 2 ? -190 : 190) * (0.5 + (i % 5) / 8)}px) scale(${1.3 - p * 0.8})`, opacity: k === 0 ? 0 : 1 } }), { duration: 780, delay: i * 26, easing: 'ease-in', fill: 'both' })
+/** The double spiral crosses in front, then opens to reveal the new pose.
+ * Draw at battle resolution, one square at a time. No opaque shell. */
+function rays(g: CanvasRenderingContext2D, x: number, y: number, radius: number, ms: number, colours: string[]) {
+  const square = (x: number, y: number, c: string, w = 1, h = w) => {
+    g.fillStyle = c
+    g.fillRect(Math.round(x), Math.round(y), w, h)
+  }
+  const star = (x: number, y: number, n: number, c: string) => {
+    square(x - n, y, c, n * 2 + 1, 1)
+    square(x, y - n - 1, c, 1, n * 2 + 3)
+    square(x - 1, y - 1, '#fff', 3)
+  }
+  g.clearRect(0, 0, g.canvas.width, g.canvas.height)
+  const p = Math.min(1, ms / 1000)
+  for (let strand = 0; strand < 2; strand++) {
+    const c = colours[strand]
+    const head = ms / 940
+    for (let i = 0; i < 160; i++) {
+      const u = head - (160 - i) / 235
+      if (u < 0 || u > 1.12) continue
+      const phase = u * 7.5 + strand * Math.PI
+      const rx = radius * (1.1 - 0.55 * u)
+      const dx = x + Math.cos(phase) * rx
+      const dy = y + radius * (0.86 - u * 2.06 + 0.15 * Math.sin(phase))
+      const thick = Math.round(1 + i / 45)
+      g.globalAlpha = Math.min(1, i / 60) * (Math.sin(phase) < 0 ? 0.32 : 1)
+      square(dx, dy, c, 2, thick)
+      if (i > 40) square(dx, dy, '#faffff', 2, i > 100 ? 2 : 1)
+      if (i === 159) star(dx, dy, 3, c)
     }
-    void fig?.animate([{ filter: 'none' }, { filter: 'brightness(5) saturate(0)' }], { duration: 760, delay: 240, fill: 'forwards' })
-    await wait(860)
-    const shell = put('mega-shell', { background: `radial-gradient(circle at 36% 30%, #fff 0 12%, ${a} 40%, ${z} 72%, #1a1030 100%)` })
-    await shell.animate([{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: 'translate(-50%,-50%) scale(1.08)', offset: 0.7 }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' }).finished
+  }
+  g.globalAlpha = 1
+  // Sparks rise from the battler's footprint and fan out on the reveal.
+  for (let i = 0; i < 24; i++) {
+    const angle = i * 2.39996
+    const f = (p + (i * 0.37) % 1) % 1
+    const c = colours[i % 2]
+    if (ms < 1000) {
+      const dx = x + Math.sin(angle + p * 3) * radius * (0.98 - f * 0.38)
+      const dy = y + radius * (0.94 - f * 2.18)
+      if (i % 5 === 0) star(dx, dy, 2, c)
+      else square(dx, dy, c, 2, 3)
+    } else {
+      const q = (ms - 1000) / (620 + (i % 5) * 102)
+      if (q > 1) continue
+      const len = radius * (0.45 + Math.sqrt(q) * 1.08)
+      const dx = x + Math.cos(angle) * len, dy = y + Math.sin(angle) * len
+      g.globalAlpha = Math.min(1, (1 - q) * 2)
+      for (let j = 0; j < (1 - q) * 15; j++) {
+        square(dx - Math.cos(angle) * j, dy - Math.sin(angle) * j, j < 3 ? '#ffffff' : c, 2)
+      }
+      if (i % 3 === 0) star(dx, dy, 3, c)
+    }
+  }
+  g.globalAlpha = 1
+}
+
+export async function megaRise(root: RefObject<HTMLElement | null>, host: HTMLElement | null, at: { x: number; y: number }, fig: Element | null, form: string, types: string[], swap: () => void): Promise<void> {
+  if (!host || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    swap(); await wait(900); return
+  }
+  const colours = form === 'charizard-megax' ? ['#42edff', '#8271ff'] :
+    form === 'charizard-megay' ? ['#ff713e', '#ffd240'] : [typeColor(types[0]), types[1] ? typeColor(types[1]) : '#ffdc69']
+  const el = root.current
+  const canvas = document.createElement('canvas')
+  canvas.className = 'mega-ribbons'
+  canvas.width = Math.ceil(host.clientWidth / 2)
+  canvas.height = Math.ceil(host.clientHeight / 2)
+  const g = canvas.getContext('2d')
+  const radius = Math.max(36, Math.min(58, (fig?.clientWidth || 176) * 0.29))
+  const start = performance.now()
+  let id = 0, last = -1
+  const tick = (time: number) => {
+    const ms = Math.max(0, time - start)
+    if (g && Math.floor(ms / 42) !== last) {
+      last = Math.floor(ms / 42)
+      rays(g, at.x / 2, at.y / 2, radius, ms, colours)
+    }
+    if (ms < 2100) id = requestAnimationFrame(tick)
+  }
+  const edge = ' drop-shadow(2px 0 ' + colours[0] + ') drop-shadow(-2px -2px ' + colours[1] + ')'
+  let light: Animation | undefined
+  try {
+    host.append(canvas)
+    el?.setAttribute('data-mega', '')
+    play('level')
+    id = requestAnimationFrame(tick)
+    light = fig?.animate([
+      { filter: 'brightness(1)' },
+      { filter: 'brightness(1.25)' + edge, offset: 0.35 },
+      { filter: 'brightness(2.5)' + edge, offset: 0.47 },
+      { filter: 'brightness(1.25)' + edge, offset: 0.68 },
+      { filter: 'brightness(1.08)' + edge, offset: 0.88 },
+      { filter: 'brightness(1)' },
+    ], { duration: 2100, easing: 'linear' })
+    await wait(980)
     swap()
-    await wait(260)
+    if (!host.isConnected) return
     play('hit'); navigator.vibrate?.(30)
-    for (let i = 0; i < 14; i++) { const an = (i / 14) * Math.PI * 2, s = put('mega-shard', { background: i % 2 ? a : z }); void s.animate([{ transform: `translate(-50%,-50%) rotate(${an}rad) scale(1)`, opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(an) * 190}px), calc(-50% + ${Math.sin(an) * 170}px)) rotate(${an + 3}rad) scale(0.3)`, opacity: 0 }], { duration: 620, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)', fill: 'both' }) }
-    fig?.getAnimations().forEach((x) => x.cancel())
-    void shell.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.7)', opacity: 0 }], { duration: 300, fill: 'forwards' })
-    host.append(name)
-    void name.animate([{ opacity: 0, letterSpacing: '0.5em' }, { opacity: 1, letterSpacing: '0.04em', offset: 0.3 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 1150, fill: 'both' })
-    await wait(1100)
-  } finally { made.forEach((e) => e.remove()); name.remove(); root.current?.removeAttribute('data-mega') }
+    await wait(1140)
+  } finally {
+    cancelAnimationFrame(id)
+    light?.cancel()
+    canvas.remove()
+    el?.removeAttribute('data-mega')
+  }
 }

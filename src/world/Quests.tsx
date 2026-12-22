@@ -8,6 +8,7 @@ import { ItemIcon } from '../Item.tsx'
 import { fmtDay, still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
 import { useItem } from '../lib/store.ts'
+import { Moonrise } from './Moonrise.tsx'
 import { TopLine, TypeSign, typesOf } from './bits.tsx'
 import { entrant, hitsHard, keepTrip, monOf, squadOf } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
@@ -56,7 +57,7 @@ export function Quests({ game, nav }: { game: Game; nav: Nav }) {
       ) : (
         <>
           <TopLine title="Rumours" sub={keys.length ? 'Each of these belongs to somebody' : 'Legends, and where they were seen'} onBack={nav.back} dark />
-          <div className="w-scroll quest-list">
+          <div className="w-scroll quest-list"><Moonrise />
             {keys.map((k) => (
               <section key={k} className={`rumour ${open === k ? 'on' : ''}`}>
                 <button type="button" aria-expanded={open === k} onClick={() => { setOpen(open === k ? null : k); play('tap') }}><ItemIcon id={k} size={48} /><span><b>{itemName(k)}</b><small>{RUMOUR[k]}</small></span></button>

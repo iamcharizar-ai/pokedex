@@ -1,6 +1,7 @@
 /* The Max Den: a storm the colour of raspberries, and something very large in it. */
 .den24 { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #2a0b2c; } .den24 > .topline { position: absolute; z-index: 4; inset: 0 0 auto; }
-.den24 > .den-place { position: relative; min-height: 0; overflow: hidden; } .den-place::before { content: ''; position: absolute; z-index: 1; inset: 0; background: radial-gradient(ellipse 60% 40% at 50% 70%, rgba(255, 90, 150, 0.42), transparent), linear-gradient(rgba(74, 8, 62, 0.86), rgba(190, 30, 96, 0.4) 55%, rgba(50, 6, 44, 0.5)); pointer-events: none; }
+.den24 > .den-place { position: relative; min-height: 0; overflow: hidden; }
+
 .den-place::after { content: ''; position: absolute; z-index: 1; inset: -30% -60% 40%; background: radial-gradient(closest-side, rgba(255, 130, 180, 0.35), transparent) 0 0 / 260px 90px, radial-gradient(closest-side, rgba(120, 14, 84, 0.65), transparent) 130px 40px / 300px 110px; animation: storm24 16s linear infinite; pointer-events: none; } @keyframes storm24 { to { background-position: 260px 0, 430px 40px; } }
 .den-mon, .raid24 .stand { z-index: 2; } .den-mon .stand-fig, .raid24 .f-foe .stand-fig { filter: drop-shadow(0 0 12px rgba(255, 90, 150, 0.85)); } .raid24.mine-giant .f-me .stand-fig { filter: drop-shadow(0 0 12px rgba(255, 90, 150, 0.95)); }
 .stars24 { display: inline-flex; gap: 2px; line-height: 1; } .stars24 i { font-style: normal; color: rgba(255, 255, 255, 0.24); -webkit-text-stroke: 1px rgba(20, 2, 18, 0.65); } .stars24 .on { color: #ffd23f; }
@@ -17,3 +18,26 @@
 .st-max { background: #d8346f; color: #fff; } .raid-acts { grid-template-columns: 1.5fr 1fr 1fr !important; } .a-max:not(:disabled) { color: #fff; background: linear-gradient(#ff6a9f, #b3195a); border-color: #4a0d3a; } .a-max.on { outline: 3px solid #ffd23f; } .mv.maxed { box-shadow: inset 0 0 0 2px #ffb3d0, 0 0 12px rgba(255, 90, 150, 0.8); }
 @media (max-height: 700px) { .den-panel { gap: 7px; } .den-panel p { font-size: 13.5px; } .raid-top b { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { .den-place::after, .wall24 i { animation: none; } }
+
+
+.den24 > .topline { background:linear-gradient(#110b26eb,#1c0d3285 70%,transparent) }
+.den24 .stars24 { background:#180d2ba8; border:1px solid #f49ad946; border-radius:12px; padding:5px 7px; font-size:clamp(16px,5vw,23px)!important }
+.den24 .stars24 i:not(.on) { color:#7e537e; -webkit-text-stroke:1px #eaafcf }
+.den-panel { background:linear-gradient(#5d1b50,#251633); border-top:3px solid #ff779f; box-shadow:0 -4px #55153a }
+.den-panel .den-tabs button { background:#240e2b }
+.den-panel .den-tabs [aria-selected='true'] { background:transparent; box-shadow:inset 0 -3px #fc92b6 }
+.den-panel .squad-m { border:1px solid #eea5d940; border-radius:14px; background:radial-gradient(ellipse at 50% 100%,#a5467188,#3a143d77 76%); box-shadow:0 3px #200e25 }
+.den-panel .squad-m.strong { border-color:#75deb4 }
+.den-panel .den-what,.den-what > span { flex-wrap:wrap }
+@media(max-height:630px){
+  .den-panel { max-height:66dvh; gap:6px }
+  .den-tabs button { min-height:39px }
+  .den24 .den-panel .squad-m { min-height:72px }
+}
+
+.raid24 .raid-top { background:linear-gradient(#591044,#310d31) }
+@media(max-height:700px) {
+  .raid24 .raid-top { top:calc(5px + env(safe-area-inset-top)); gap:3px; padding:4px 9px 6px; border-width:2px }
+  .raid24 .raid-top .raid-b { min-height:14px }
+  .raid24 .raid-top .raid-b small { line-height:1 }
+}

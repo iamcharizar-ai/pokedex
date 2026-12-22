@@ -64,4 +64,5 @@
 @import '../world/homes24.css' layer(screens);
 @import '../world/me24.css' layer(screens);
 @import '../world/mart24.css' layer(screens);
+@import '../world/arrival.css' layer(screens);
 @import '../screens/presets.css' layer(motion);

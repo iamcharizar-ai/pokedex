@@ -1,5 +1,6 @@
 // The region, painted once on its own pixel grid: a shape in the sea, a ground for every place, what grows there, the roads between them, and
 // mist over what you cannot reach yet. Everything here is drawn by these few lines; no tiles are borrowed.
+import { brook, landmarks } from './landmarks.ts'
 import { rng } from '../../core/economy.ts'
 import { PLACE_IDS, ROUTES, type Biome } from '../../core/trips.ts'
 import { TOWN_IDS, type TownId } from '../../core/towns.ts'
@@ -100,20 +101,34 @@ export function paintRegion(g: Ctx, open: readonly Biome[], near: readonly Biome
     px(g, x, y, 1, 1, v > 0.8 ? '#efdca6' : v > 0.77 ? mx('#efdca6', a, 0.6) : n(x / 5, y / 5) > 0.56 ? b2 : a)
   }
   const on = (x: number, y: number): Biome | null => PLACE_IDS[owner[Math.round(y) * MAP_W + Math.round(x)]] ?? null
+  const river = brook(g)
+  // Footpaths branch off the roads toward the village squares.
+  for (const t of TOWN_IDS) {
+    const [x,y] = TOWN_AT[t]
+    const [a,b] = AT[t === 'dewfall' ? 'meadow' : t === 'halt' ? 'canyon' : 'pass']
+    for (let i=0; i<=64; i++) {
+      const u=i/64, v=u*u*(3-2*u)
+      px(g,x+(a-x)*v-1,y+(b-y)*u,3,2,'#e4c581')
+    }
+    px(g,x-13,y-4,28,5,'#e4c581')
+  }
   // the roads
   for (const a of PLACE_IDS) for (const b of ROUTES[a].to) {
     if (a > b) continue
     const [x0, y0] = AT[a], [x1, y1] = AT[b], bow = (rng(`${a}${b}`)() - 0.5) * 22, len = Math.hypot(x1 - x0, y1 - y0)
     for (let i = 0; i <= len; i++) {
       const t = i / len, k = Math.sin(t * Math.PI) * bow, x = x0 + (x1 - x0) * t - ((y1 - y0) / len) * k, y = y0 + (y1 - y0) * t + ((x1 - x0) / len) * k
-      const wet = !on(x, y)
-      if (wet) { if (i % 4 < 2) { px(g, x - 2, y - 1, 4, 3, '#9a6b41'); px(g, x - 2, y - 1, 4, 1, '#c08d5a') } } else { px(g, x - 2, y - 1, 4, 3, 'rgba(92,60,34,0.35)'); px(g, x - 1, y - 1, 3, 2, '#e8cd92') }
+      const wet = !on(x, y) || river(x, y)
+      if (wet) {
+        px(g, x - 2, y - 2, 5, 5, '#81513c')
+        px(g, x - 1, y - 1, 3, 3, i % 3 ? '#edb674' : '#bf8149')
+      } else { px(g, x - 2, y - 1, 4, 3, 'rgba(92,60,34,0.35)'); px(g, x - 1, y - 1, 3, 2, '#e8cd92') }
     }
   }
   // what grows, top to bottom so nearer things stand in front
   const clear = (x: number, y: number) => PLACE_IDS.every((b) => Math.hypot(x - AT[b][0], (y - AT[b][1]) * 1.3) > 15) && TOWN_IDS.every((t) => ROOFS[t].every(([dx, dy]) => Math.hypot(x - TOWN_AT[t][0] - dx, y - TOWN_AT[t][1] - dy + 5) > 13))
   const things: [number, number, Biome][] = []
-  for (let i = 0; i < 1500; i++) { const x = 6 + r() * (MAP_W - 12), y = 14 + r() * (MAP_H - 24), b = on(x, y); if (b && seaAt(x, y) < 0.72 && clear(x, y)) things.push([Math.round(x), Math.round(y), b]) }
+  for (let i = 0; i < 1500; i++) { const x = 6 + r() * (MAP_W - 12), y = 14 + r() * (MAP_H - 24), b = on(x, y); if (b && seaAt(x, y) < 0.72 && !river(x,y) && clear(x, y)) things.push([Math.round(x), Math.round(y), b]) }
   const taken = new Set<string>()
   for (const [x, y, b] of things.sort((p, q) => p[1] - q[1])) {
     const big = ['snow', 'pass', 'volcano', 'cave', 'canyon'].includes(b), cell = `${Math.floor(x / (big ? 13 : 7))}:${Math.floor(y / (big ? 9 : 6))}`
@@ -136,15 +151,17 @@ export function paintRegion(g: Ctx, open: readonly Biome[], near: readonly Biome
       case 'pass': mountain(g, x, y, 11 + (z % 6), '#7f8799', '#f4f8ff'); break
     }
   }
+  landmarks(g)
   // the mountain the volcano is
   mountain(g, 100, 190, 22, '#5a4442', null); px(g, 96, 168, 9, 3, '#ff7a2a'); px(g, 98, 171, 2, 9, '#ffb04a'); px(g, 102, 171, 1, 6, '#ff8a2a')
-  for (const t of TOWN_IDS) for (const [dx, dy, roof] of ROOFS[t]) house(g, TOWN_AT[t][0] + dx, TOWN_AT[t][1] + dy, roof)
   // mist: thick over what no road from an open place leads to, thin over what one does
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const b = on(x, y)
     if (!b || open.includes(b)) continue
     const close = near.includes(b), v = n(x / 14 + 7, y / 9)
-    if (close) { if ((x + y) % 2 === 0) { g.globalAlpha = 0.42; px(g, x, y, 1, 1, '#c9d6ee') } } else { g.globalAlpha = v > 0.5 ? 0.93 : 0.84; px(g, x, y, 1, 1, v > 0.62 ? '#dfe8f8' : v > 0.42 ? '#c3d0ea' : '#a9b9da') }
+    if (close) { g.globalAlpha = 0.12 + v * 0.18; px(g, x, y, 1, 1, '#daeaff') } else { g.globalAlpha = v > 0.5 ? 0.82 : 0.68; px(g, x, y, 1, 1, v > 0.62 ? '#dfe8f8' : v > 0.42 ? '#c3d0ea' : '#a9b9da') }
   }
   g.globalAlpha = 1
+  // A district border must never cut a roof in half.
+  for (const t of TOWN_IDS) for (const [dx, dy, roof] of ROOFS[t]) house(g, TOWN_AT[t][0] + dx, TOWN_AT[t][1] + dy, roof)
 }

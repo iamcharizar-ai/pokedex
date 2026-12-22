@@ -11,7 +11,7 @@ import { kitOf, MOVE_LIST } from '../../core/moves.ts'
 import { effect } from '../../core/types.ts'
 import { isGear } from '../../core/gear.ts'
 import { SPECIES } from '../../core/species.ts'
-import { lairNumber } from '../../core/quests.ts'
+import { readLairNumber } from '../../core/quests.ts'
 import { isRaidTrip, raidNumber } from '../../core/raid.ts'
 import { isTrialTrip, readTrialNumber, trialFoes, trialNumber, TRIALS, type TrialId, type TrialMon } from '../../core/trials.ts'
 
@@ -47,13 +47,13 @@ export function tripTo(g: Game, squad: string[], place: Biome, way: 0 | 1 | 2 | 
   const foes = way === 'here' ? [{ uid: 'wild', form: w!.form, lv: campLevel(g), ...(w!.shiny ? { shiny: true } : {}) }] : lead!.foes
   return {
     v: 1, n: g.trips.n, place, way, squad: squad.map((id) => entrant(g, monOf(g, id)!)), foes, edges: g.trips.edges, acts: [],
-    ...(way === 'here' ? { hp: w!.hp / w!.max, since: w!.from } : pace ? { pace } : {}), ...(foes[0] && g.dex[foes[0].form]?.own ? { owned: true } : {}),
+    ...(way === 'here' ? { hp: w!.hp / w!.max, since: w!.from } : pace ? { pace } : {}), ...(foes[0] && g.dex[foes[0].form]?.own ? { owned: true } : {}), ...(everyone(g).length === 1 ? { alone: true as const } : {}), ...(lead?.kind === 'trainer' ? { fair: true as const } : {}),
   }
 }
-/** A gym leader's challenge, as it stands now. */
+/** A gym leader's challenge: the same team at every try. */
 export function gymTrip(g: Game, squad: string[]): TripRecord {
   const key = readGymNumber(g.league.n)!
-  return { v: 1, n: g.league.n, place: gymPlace(gymLeader(key)!), way: 0, squad: squad.map((id) => entrant(g, monOf(g, id)!)), foes: gymFoes(key, g.trips.best, g.league.hp / g.league.max), edges: g.trips.edges, acts: [] }
+  return { v: 1, n: g.league.n, place: gymPlace(gymLeader(key)!), way: 0, squad: squad.map((id) => entrant(g, monOf(g, id)!)), foes: gymFoes(key), edges: g.trips.edges, acts: [] }
 }
 /** Yours, as it stands in the Tower: at the level everyone has there. */
 export const levelled = (m: Mon): Entrant => ({ uid: m.uid, form: m.form, lv: ARENA_LV, ...(m.shiny ? { shiny: true } : {}), kit: kitOf(m.form, ARENA_LV, m.kit), ...gearIn(m), ...stonesIn(m, false) })
@@ -79,6 +79,11 @@ export function stillHeld(g: Game, acts: readonly string[]): string[] {
   const cut = acts.findIndex((a) => { const id = itemOf(a); return id !== null && (used[id] = (used[id] ?? 0) + 1) > (id === 'poke-ball' ? TRIP_BALLS : g.inv[id] ?? 0) })
   return cut < 0 ? [...acts] : acts.slice(0, cut)
 }
+/** The leader's or the legend's next try, by whichever rule it was begun under: a fight left half way is finished, and paid, as it began. */
+function nextTry(g: Game, n: number): boolean {
+  const a = readGymNumber(n), b = readGymNumber(g.league.n), l = readLairNumber(n), q = g.trips.quests.now
+  return Boolean((a && b && a.league === b.league && a.slot === b.slot && a.lap === b.lap && a.tries === b.tries) || (l && q && l.quest === q.id && l.tries === q.tries))
+}
 export function keptTrip(g: Game): TripRecord | null {
   try {
     const t = readTrip(localStorage.getItem(mine(TRIP_KEY)) ?? undefined)
@@ -86,7 +91,7 @@ export function keptTrip(g: Game): TripRecord | null {
     // a Frontier fight: its squad may be rented, and it is only the next one of its run
     if (t && ARENA_IDS.some((id) => t.n === arenaNumber(arenaKey(g, id)))) return t
     if (t && isRaidTrip(t.n)) { if (t.n === raidNumber(g.today.day, g.trips.raid.stars, g.trips.raid.tries) && t.squad.every((e) => monOf(g, e.uid))) return t; localStorage.removeItem(mine(TRIP_KEY)); return null }
-    if (t && (t.n === g.trips.n || t.n === g.league.n || (g.trips.quests.now && t.n === lairNumber(g.trips.quests.now.id, g.trips.quests.now.tries))) && t.foes.length && t.squad.every((e) => monOf(g, e.uid)) && campStands(g, t)) return { ...t, acts: stillHeld(g, t.acts) }
+    if (t && (t.n === g.trips.n || nextTry(g, t.n)) && t.foes.length && t.squad.every((e) => monOf(g, e.uid)) && campStands(g, t)) return { ...t, acts: stillHeld(g, t.acts) }
     localStorage.removeItem(mine(TRIP_KEY))
   } catch { /* nothing kept */ }
   return null

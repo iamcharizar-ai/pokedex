@@ -19,6 +19,7 @@ import { Hp, TopLine, TypeSign, typesOf } from './bits.tsx'
 import { nameFor } from './care.ts'
 import { burst, come, faint, flinch, glow, number, shake, strike, wait } from './fight.ts'
 import { entrant, hitsHard, keepTrip, monOf, squadOf } from './outing.ts'
+import { stormBattle, stormDen } from './Rift.ts'
 import { Place, Stand } from './Place.tsx'
 import { Squad } from './Squad.tsx'
 import type { Nav } from './Shell.tsx'
@@ -37,7 +38,7 @@ export function Den({ game, nav }: { game: Game; nav: Nav }) {
   const left = 7 - Math.round((Date.parse(game.today.day) - Date.parse(mondayOf(game.today.day))) / 86400000)
   return (
     <div className="den24">
-      <Place place={denPlace(kind)} horizon={0.5} seed={`den${r.week}`} className="den-place">{(v) => <Stand className="den-mon" x={v.w * v.k * 0.5} y={v.h * v.k * 0.98} form={giant} size={Math.min(300, v.h * v.k * 0.76)} label={nameOf(giant)} />}</Place>
+      <Place scenery={stormDen} place={denPlace(kind)} horizon={0.5} seed={`den${r.week}`} className="den-place">{(v) => <Stand className="den-mon" x={v.w * v.k * 0.5} y={v.h * v.k * 0.96} form={giant} size={Math.min(300, v.h * v.k * 0.7, v.w * v.k * 0.8)} label={nameOf(giant)} />}</Place>
       <TopLine title={`Giant ${nameOf(kind)}`} sub={left === 1 ? 'Gone tomorrow' : `Here for ${left} more days`} onBack={nav.back} dark><Stars n={r.stars} /></TopLine>
       <section className="den-panel">
         <div className="den-tabs" role="tablist"><button type="button" role="tab" aria-selected={side === 'raid'} onClick={() => { setSide('raid'); play('tap') }}>Raid</button><button type="button" role="tab" aria-selected={side === 'week'} onClick={() => { setSide('week'); play('tap') }}>Week’s quest</button></div>
@@ -132,7 +133,7 @@ export function Raid({ view, trip, nav }: { view: Store; trip: TripRecord; nav: 
   const log = end ? game.trips.log.find((l) => l.n === trip.n) : undefined, won = log?.how === 'won', star = log?.raid ? log.raid.star + 1 : 0, prize = log?.raid ? raidPrize(log.raid) : null
   return (
     <div className={`fight raid24 ${busy ? 'busy' : ''} ${me.giant ? 'mine-giant' : ''}`} ref={root}>
-      <Place place={trip.place} horizon={0.4} foe={[0.64, 0.55]} me={[0.24, 0.88]} meType={me.types[0]} seed={`den${foe.form}`} className="den-place">{(v) => <>
+      <Place scenery={stormBattle} place={trip.place} horizon={0.4} foe={[0.64, 0.58]} me={[0.24, 0.88]} meType={me.types[0]} seed={`den${foe.form}`} className="den-place">{(v) => <>
         <Stand className="f-foe" x={v.lay.foe.x * v.k} y={v.lay.foe.y * v.k + 8} form={foe.form} size={Math.min(250, v.h * v.k * 0.37)} label={nameOf(foe.form)} />
         <Stand key={`${b.ti}${me.giant ? 'g' : ''}`} className="f-me" x={v.lay.me.x * v.k} y={v.lay.me.y * v.k + 5} form={me.form} shiny={me.shiny} size={me.giant ? 250 : me.base ? 178 : 156} back label={nameOf(me.form)} />
       </>}</Place>

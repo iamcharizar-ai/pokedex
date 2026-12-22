@@ -18,8 +18,9 @@ export function useBack(form:string,shiny=false) {
   if (!table[key]) return null
   const [l,t,r,b,ani]=table[key]
   const base='/battle-art/'+key
-  const gif=!!ani && !reduced && !failed.includes(base+'.gif')
-  const path=base+(gif?'.gif':'.png')
+  const pixel='/sprites/back-ani/'+key+'.gif'
+  const gif=ani===2 && !reduced && !failed.includes(pixel)
+  const path=gif?pixel:base+'.png'
   if (failed.includes(path)) return null
   const crop:[number,number,number,number]=[l,t,r,b]
   return {path,gif,hold:false,crop:gif?undefined:crop,fail:()=>setFailed(old=>[...old,path])}

@@ -1,7 +1,9 @@
 // The histories the live game (before the journey) is frozen on: made-up ledgers, one of them every shape of day the old rules know.
 import { fixture, FIXTURES } from '../src/lib/fixtures.ts'
 export const HISTORIES = [
-  ...FIXTURES.map((name) => ({ id: name, f: fixture(name, null, null, null, 'off') })),
+  // 'fresh' is built around the v24 choice itself and has no legacy ledger.
+  // Its mature-history and switch-back checks live in core/adventure.test.ts.
+  ...FIXTURES.filter((name) => name !== 'fresh').map((name) => ({ id: name, f: fixture(name, null, null, null, 'off') })),
   { id: 'late with a band and cardio', f: fixture('late', '88', null, 'run', 'off') },
   { id: 'boss with guitar put away', f: fixture('boss', null, 'guitar', null, 'off') },
   { id: 'forge waiting for the night', f: fixture('forge', 'wait', null, 'none', 'off') },
