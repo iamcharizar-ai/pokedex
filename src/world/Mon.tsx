@@ -4,26 +4,25 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { nameOf, type Game, type Mon } from '../../core/fold.ts'
 import type { DayFacts } from '../../core/facts.ts'
 import { SPECIES } from '../../core/species.ts'
-import { bondLevel, evolveAt, graduateAt, HEART_LEVELS, levelOf, xpForLevel } from '../../core/rules.ts'
+import { evolveAt, graduateAt, levelOf, xpForLevel } from '../../core/rules.ts'
 import { biomeOfForm } from '../../core/places.ts'
 import { baseOf } from '../../core/basestats.ts'
 import { kitOf, learnset, MOVE_LIST } from '../../core/moves.ts'
 import { ALL_TYPES, effect } from '../../core/types.ts'
 import { itemName } from '../../core/economy.ts'
 import { FACETS, facetsSet } from '../../core/facets.ts'
-import { Choices } from '../App.tsx'
 import { MegaStone, megaStoneName } from '../Ball.tsx'
 import { ItemIcon } from '../Item.tsx'
-import { FeedBlock, RoleControl } from '../Team.tsx'
-import { MonExtras } from '../Champion.tsx'
 import { fmtDay, still } from '../lib/art.ts'
 import { party, react } from '../lib/fx.ts'
 import { play } from '../lib/sfx.ts'
 import { tellNew, useItem } from '../lib/store.ts'
 import { typeColor } from '../screens/types.ts'
 import { TypeSign, typesOf } from './bits.tsx'
-import { wait } from './fight.ts'
-import { everyone, monOf } from './outing.ts'
+import { Holds, Stands, Treats } from './Care.tsx'
+import { bondOf, candyFor, stonesFor } from './care.ts'
+import { Ceremony, type Change } from './Evolve.tsx'
+import { called, everyone, monOf } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
 import { paintCamp } from './Home.tsx'
@@ -41,11 +40,11 @@ const roleOf = (form: string): [string, string] => { const [hp, atk, def, spe] =
 export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFacts[]; uid: string; nav: Nav }) {
   const m = monOf(game, uid)
   const [page, setPage] = useState<Page>('about'), [rear, setRear] = useState(false), [naming, setNaming] = useState<string | null>(null)
-  const [change, setChange] = useState<{ from: string; to: string; on: boolean } | null>(null)
+  const [change, setChange] = useState<Change | null>(null)
   const root = useRef<HTMLDivElement>(null), taps = useRef(0), drag = useRef<{ x: number; y: number } | null>(null)
   useEffect(() => { if (!m) nav.back() }, [!m])
   if (!m) return null
-  const r = SPECIES[m.form], lv = levelOf(m.xp), hearts = (m.together ?? 0) + (m.fed ?? 0), types = typesOf(m.form)
+  const r = SPECIES[m.form], lv = levelOf(m.xp), types = typesOf(m.form)
   const partner = m.uid === game.partner.uid, inTeam = game.team.some((x) => x.uid === m.uid)
   const evoAt = evolveAt(SPECIES[m.base]?.x ?? 1, r.s), into = r.e ?? [], ready = !partner && evoAt !== null && into.length > 0 && lv >= evoAt
   // the neighbours: the party in its order, then the box
@@ -53,24 +52,16 @@ export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFa
   const at = all.findIndex((x) => x.uid === uid), turn = (d: number) => { play('tap'); setRear(false); nav.swap({ k: 'mon', uid: all[(at + d + all.length) % all.length].uid }) }
   const down = (e: PointerEvent) => { drag.current = { x: e.clientX, y: e.clientY } }
   const up = (e: PointerEvent) => { const d = drag.current; drag.current = null; if (d && Math.abs(e.clientX - d.x) > 60 && Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y) * 1.6) turn(e.clientX < d.x ? 1 : -1) }
-  const evolve = async (to: string) => {
-    setPage('growth'); setRear(false)
-    const from = m.form
-    setChange({ from, to, on: false })
-    play('level')
-    await wait(2600)
-    // the change is written once, here; the light is only how it looks
-    const ok = useItem('', m.uid, 'grow', to)
-    if (ok) { tellNew(game, ['evolve']); play('catch'); party(root.current?.querySelector('.mon-stage'), 40) }
-    setChange({ from, to, on: true })
-    await wait(2200)
-    setChange(null)
+  /** Written first, shown after (Evolve.tsx). `item`: a stone used for it, else it has grown into it. */
+  const evolve = (to: string, item = '') => {
+    const next: Change = { from: m.form, to, shiny: m.shiny, lv, name: called(m, nameOf(m.form)), first: !game.dex[to]?.own }
+    if (item ? useItem(item, m.uid, 'evolve', to) : useItem('', m.uid, 'grow', to)) { tellNew(game, ['evolve', 'itemevo']); setRear(false); setChange(next) }
   }
-  const shown = partner && !change ? game.display : change?.on ? change.to : m.form
+  const shown = partner ? game.display : m.form
   const lo = xpForLevel(lv), hi = xpForLevel(lv + 1), full = Boolean(m.graduated), role = roleOf(m.form)
   return (
     <div className={`mon24 ${partner ? 'is-partner' : ''}`} ref={root}>
-      <div className={`mon-stage ${change ? 'changing' : ''} ${change?.on ? 'changed' : ''}`} onPointerDown={down} onPointerUp={up}>
+      <div className="mon-stage" onPointerDown={down} onPointerUp={up}>
         {/* anyone else stands where its kind lives; the partner is at home, by the fire, on the camp's own rug */}
         <Place place={partner ? 'meadow' : biomeOfForm(m.form)} horizon={partner ? 0.42 : 0.5} seed={partner ? 'home' : m.uid} className="mon-place"
           paint={partner ? paintCamp('meadow', (w, h) => ({ tent: { x: w - 52, y: h * 0.62 }, post: { x: -90, y: 0 }, fire: { x: 44, y: h * 0.7 } })) : undefined}>
@@ -92,22 +83,22 @@ export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFa
         </div>
         <button type="button" className="rotate" onClick={() => { setRear(!rear); play('click') }} aria-label={rear ? 'See its front' : 'See its back'}>⟲</button>
         {all.length > 1 && <><button type="button" className="mon-turn l" onClick={() => turn(-1)} aria-label="The one before">‹</button><button type="button" className="mon-turn r" onClick={() => turn(1)} aria-label="The next one">›</button></>}
-        {change && <p className="change-say" role="status">{change.on ? `${nameOf(change.from)} became ${nameOf(change.to)}!` : `${m.nick ?? nameOf(change.from)} is changing...`}</p>}
       </div>
       <div className="mon-tabs" role="tablist" aria-label="About it" style={{ ['--tc' as string]: typeColor(r.t) }}>{PAGES.map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={page === id} onClick={() => { setPage(id); play('tap') }}>{name}{id === 'growth' && ready && <i className="dot" />}</button>)}</div>
       <div className="mon-page" key={page} role="tabpanel">
-        {page === 'about' && <About game={game} facts={facts} m={m} hearts={hearts} say={role[1]} onStory={() => { setPage('story'); play('tap') }} />}
+        {page === 'about' && <About game={game} facts={facts} m={m} nav={nav} stage={() => root.current?.querySelector('.mon-stage')} say={role[1]} onStory={() => { setPage('story'); play('tap') }} />}
         {page === 'moves' && <Moves m={m} lv={lv} />}
-        {page === 'growth' && <Growth game={game} m={m} lv={lv} evoAt={evoAt} into={into} ready={ready} partner={partner} busy={change !== null} onEvolve={(to) => void evolve(to)} nav={nav} />}
+        {page === 'growth' && <Growth game={game} m={m} lv={lv} evoAt={evoAt} into={into} ready={ready} partner={partner} busy={change !== null} onEvolve={evolve} onReplay={(from, to) => setChange({ from, to, shiny: m.shiny, lv, name: called(m, nameOf(from)) })} nav={nav} />}
         {page === 'story' && <Story game={game} facts={facts} m={m} />}
       </div>
+      {change && <Ceremony key={change.from + change.to} change={change} onDone={() => { setChange(null); party(root.current?.querySelector('.mon-stage'), 24) }} />}
     </div>
   )
 }
 
-function About({ game, facts, m, hearts, say, onStory }: { game: Game; facts: DayFacts[]; m: Mon; hearts: number; say: string; onStory: () => void }) {
+function About({ game, facts, m, nav, stage, say, onStory }: { game: Game; facts: DayFacts[]; m: Mon; nav: Nav; stage: () => Element | null | undefined; say: string; onStory: () => void }) {
   const past = useMemo(() => memories(storyOf(game, facts, m)), [game, m])
-  const base = baseOf(m.form), bond = bondLevel(hearts), next = HEART_LEVELS[bond]
+  const base = baseOf(m.form)
   const types = typesOf(m.form), weak = ALL_TYPES.filter((t) => effect(t, types) > 1), tough = ALL_TYPES.filter((t) => effect(t, types) < 1)
   return (
     <>
@@ -115,15 +106,15 @@ function About({ game, facts, m, hearts, say, onStory }: { game: Game; facts: Da
       <button type="button" className="keeps" onClick={onStory} aria-label="Its story">
         {past.map((p, i) => <span key={i}><i><img src={still(p.form, m.shiny)} alt="" width={96} height={96} className="pix" /><ItemIcon id={p.icon} size={24} /></i><time>{fmtDay(p.day)}</time><b>{p.text}</b></span>)}
       </button>
+      <Treats game={game} m={m} stage={stage} />
+      <Holds game={game} m={m} nav={nav} />
       <dl className="stats24">{(['HP', 'Attack', 'Defence', 'Speed'] as const).map((n, i) => <div key={n}><dt>{n}</dt><dd><i style={{ width: `${Math.min(100, (base[i] / 150) * 100)}%` }} className={base[i] >= 95 ? 'hi' : base[i] < 55 ? 'lo' : ''} /></dd></div>)}</dl>
       <ul className="facts24">
-        <li><small>Bond</small><b>{'♥'.repeat(bond)}<s>{'♥'.repeat(5 - bond)}</s></b><em>{next ? `${next - hearts} to go` : 'Best friends'}</em></li>
         <li><small>Trips</small><b>{m.trips ?? 0}</b></li>
         {m.nature && <li><small>Nature</small><b>{m.nature.name}</b></li>}
       </ul>
       <div className="against"><div><small>Weak to</small><span>{weak.map((t) => <TypeSign key={t} t={t} small />)}</span></div><div><small>Shrugs off</small><span>{tough.length ? tough.map((t) => <TypeSign key={t} t={t} small />) : <em>Nothing</em>}</span></div></div>
-      <div className="legacy mon-legacy"><FeedBlock game={game} m={m} /><RoleControl game={game} m={m} onDone={() => undefined} /><MonExtras game={game} m={m} onDone={() => undefined} />{m.uid === game.partner.uid && <Choices game={game} />}</div>
-      {m.held && <p className="note24"><ItemIcon id={m.held} size={24} />Holds {itemName(m.held)}</p>}
+      <Stands game={game} m={m} />
     </>
   )
 }
@@ -161,29 +152,33 @@ function Moves({ m, lv }: { m: Mon; lv: number }) {
   )
 }
 
-function Growth({ game, m, lv, evoAt, into, ready, partner, busy, onEvolve, nav }: { game: Game; m: Mon; lv: number; evoAt: number | null; into: string[]; ready: boolean; partner: boolean; busy: boolean; onEvolve: (to: string) => void; nav: Nav }) {
+function Growth({ game, m, lv, evoAt, into, ready, partner, busy, onEvolve, onReplay, nav }: { game: Game; m: Mon; lv: number; evoAt: number | null; into: string[]; ready: boolean; partner: boolean; busy: boolean; onEvolve: (to: string, item?: string) => void; onReplay: (from: string, to: string) => void; nav: Nav }) {
   const r = SPECIES[m.form], stages = SPECIES[m.base]?.x ?? 1, end = graduateAt(stages)
   const megas = r.m ?? []
-  const [pick, setPick] = useState<string | null>(into.length === 1 ? into[0] : null)
+  const [pick, setPick] = useState<string | null>(into.length === 1 ? into[0] : m.pick ?? null)
+  const [sure, setSure] = useState<string | null>(null)
+  const stones = stonesFor(game, m).filter((x, i, l) => l.findIndex((y) => y.form === x.form) === i)
   return (
     <>
       <ol className="line24">
-        {m.path.map((f) => <li key={f} className={f === m.form ? 'now' : 'was'}><img src={still(f, m.shiny)} alt="" width={96} height={96} className="pix" /><b>{nameOf(f)}</b></li>)}
-        {into.length > 0 && <li className={`next ${into.length > 1 ? 'many' : ''}`}><span>{into.map((f) => <button key={f} type="button" className={pick === f ? 'on' : ''} disabled={into.length < 2} onClick={() => { setPick(f); play('tap') }} aria-label={game.dex[f] ? nameOf(f) : 'Not met yet'}><img src={still(f, m.shiny)} alt="" width={96} height={96} className={`pix ${game.dex[f] ? '' : 'dim'}`} /></button>)}</span><b>{pick && game.dex[pick] ? nameOf(pick) : into.length > 1 ? `${into.length} ways to go` : '?'}</b></li>}
+        {m.path.map((f, i) => <li key={f} className={f === m.form ? 'now' : 'was'}><button type="button" className="line-m" disabled={i === 0 || busy} onClick={() => onReplay(m.path[i - 1], f)} aria-label={i ? `${nameOf(f)}. See it evolve again` : nameOf(f)}><img src={still(f, m.shiny)} alt="" width={96} height={96} className="pix" /></button><b>{nameOf(f)}{i > 0 && <i aria-hidden> ↻</i>}</b></li>)}
+        {into.length > 0 && <li className={`next ${into.length > 1 ? 'many' : ''}`}><span>{into.map((f) => <button key={f} type="button" className={pick === f ? 'on' : ''} aria-pressed={pick === f} onClick={() => { setPick(f); play('tap'); if (partner && into.length > 1) useItem('', m.uid, 'branch', f) }} aria-label={game.dex[f] ? nameOf(f) : 'Not met yet'}><img src={still(f, m.shiny)} alt="" width={96} height={96} className={`pix ${game.dex[f] ? '' : 'dim'}`} /></button>)}</span><b>{pick && game.dex[pick] ? nameOf(pick) : into.length > 1 ? `${into.length} ways to go` : '?'}</b></li>}
       </ol>
       {into.length > 0 && evoAt !== null ? (
         ready ? (
           <><p className="lead24">{into.length > 1 && !pick ? 'It is ready. Choose what it becomes: this cannot be undone.' : `It is ready to become ${pick && game.dex[pick] ? nameOf(pick) : 'something new'}.`}</p><button type="button" className="big b-crystal" disabled={!pick || busy} onClick={() => pick && onEvolve(pick)}><b>Evolve</b></button></>
-        ) : <Goal name={`Evolves at Lv ${evoAt}`} have={lv} need={evoAt} how={partner ? 'Your partner grows with everything you do, and evolves by itself.' : 'Take it on trips: everyone who goes learns, and whoever fights learns most.'} />
+        ) : <Goal name={`Evolves at Lv ${evoAt}`} have={lv} need={evoAt} how={partner ? (into.length > 1 ? `Your partner evolves by itself. ${pick ? 'You have chosen how; you can still change it.' : 'Tap a form to choose how, or your work decides.'}` : 'Your partner grows with everything you do, and evolves by itself.') : 'Take it on trips: everyone who goes learns, and whoever fights learns most.'} />
       ) : <p className="lead24">This is its final form.</p>}
+      {!ready && stones.map(({ item, form }) => <button key={item} type="button" className={`use24 ${sure === item ? 'sure' : ''}`} disabled={busy} onClick={() => { if (sure === item) onEvolve(form, item); else { setSure(item); play('tap') } }}><ItemIcon id={item} size={48} /><span><b>{sure === item ? 'Tap again to evolve it' : `Use the ${itemName(item)}`}</b><small>{sure === item ? 'The stone is used up, and this cannot be undone.' : `It becomes ${game.dex[form] ? nameOf(form) : 'something new'} at once, whatever its level.`}</small></span></button>)}
       {!m.graduated && <Goal name={`Fully trained at Lv ${end}`} have={lv} need={end} how={partner ? undefined : `Trips take it to Lv ${end - 1}. The last level it reaches as your partner.`} />}
+      {candyFor(game, m) && <button type="button" className="use24" onClick={(e) => { const el = e.currentTarget; if (useItem('rare-candy', m.uid, 'candy')) { play('level'); react(el.querySelector('img'), el, 3) } }}><ItemIcon id="rare-candy" size={48} /><span><b>Rare Candy</b><small>One level up. You have {game.inv['rare-candy']}.</small></span></button>}
       {megas.map((f) => {
         const forged = m.megas?.includes(f)
         return (
           <section key={f} className={`mega24 ${forged ? 'has' : ''}`}>
             <span className="mega-art"><img src={still(f, m.shiny)} alt="" width={96} height={96} className={`pix ${forged || game.dex[f] ? '' : 'dim'}`} /><MegaStone mega={f} size={48} /></span>
-            <div><h3>{megaStoneName(f)}</h3>{forged ? <p>Forged, and yours for good.</p> : <ul>
-              <li className={game.keyStone ? 'ok' : ''}>Key Stone</li><li className={facetsSet(m.facets?.[f]) === FACETS ? 'ok' : ''}>Facets <em>{facetsSet(m.facets?.[f])}/{FACETS}</em></li><li className={m.graduated ? 'ok' : ''}>Fully trained</li><li className={bondLevel((m.together ?? 0) + (m.fed ?? 0)) >= 5 ? 'ok' : ''}>Best friends</li></ul>}
+            <div><h3>{megaStoneName(f)}</h3>{forged ? <><p>Forged, and yours for good.</p>{partner && <button type="button" className="mini" onClick={() => { useItem('', m.uid, 'show', m.show === 'base' ? f : 'base'); play('click') }}>{m.show === 'base' ? 'Show it as a Mega' : 'Show its ordinary self'}</button>}</> : <ul>
+              <li className={game.keyStone ? 'ok' : ''}>Key Stone</li><li className={facetsSet(m.facets?.[f]) === FACETS ? 'ok' : ''}>Facets <em>{facetsSet(m.facets?.[f])}/{FACETS}</em></li><li className={m.graduated ? 'ok' : ''}>Fully trained</li><li className={bondOf(m).level >= 5 ? 'ok' : ''}>Best friends</li></ul>}
               {!forged && <button type="button" className="mini" onClick={() => nav.open({ k: 'room', id: 'forge' })}>To the Forge</button>}</div>
           </section>
         )

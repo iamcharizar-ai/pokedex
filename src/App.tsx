@@ -670,7 +670,7 @@ export function Choices({ game }: { game: Game }) {
 
 // ── Pokedex ─────────────────────────────────────────────────────────────────
 type Show = 'all' | 'own' | 'seen' | 'unseen'
-const regionOf = (id: string): number => SPECIES[SPECIES[id].b ?? '']?.g ?? SPECIES[id].g ?? 0
+export const regionOf = (id: string): number => SPECIES[SPECIES[id].b ?? '']?.g ?? SPECIES[id].g ?? 0
 
 /** What it was raised on, as its nature says it. */
 const natureLine = (m: Mon): string =>

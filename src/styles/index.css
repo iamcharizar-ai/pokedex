@@ -57,4 +57,5 @@
 @import '../world/forge24.css' layer(screens);
 @import '../world/gym24.css' layer(screens);
 @import '../world/arena24.css' layer(screens);
+@import '../world/kit24.css' layer(screens);
 @import '../screens/presets.css' layer(motion);

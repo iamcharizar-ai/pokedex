@@ -15,17 +15,22 @@ import { TypeSign, typesOf } from './bits.tsx'
 import { paintFireflies, paintPath } from './camp.ts'
 import { readyToGrow, soilOf } from './Home.tsx'
 import { partyLayout } from './layout.ts'
-import { called, kitNow } from './outing.ts'
+import { bondOf, stonesFor } from './care.ts'
+import { called, everyone, kitNow } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
+import { Teams } from './Teams.tsx'
 import type { Nav } from './Shell.tsx'
 
+/** Who to look at in storage: those who can evolve now, those still learning, shinies, best friends, and kinds you have more than one of. */
+type Only = 'grow' | 'learn' | 'shiny' | 'friend' | 'twin'
+const ONLY: [Only, string][] = [['grow', 'Can evolve'], ['learn', 'In training'], ['shiny', 'Shiny'], ['friend', 'Best friends'], ['twin', 'Doubles']]
 type Sort = 'level' | 'new' | 'type' | 'dex'
 const SORTS: [Sort, string][] = [['level', 'Strongest'], ['new', 'Newest'], ['type', 'Type'], ['dex', 'Number']]
 
 export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: Nav }) {
   const six: (Mon | null)[] = [game.partner, ...game.teamSlots]
   const [arrange, setArrange] = useState(false), [held, setHeld] = useState<string | null>(null)
-  const [sort, setSort] = useState<Sort>('level'), [find, setFind] = useState('')
+  const [sort, setSort] = useState<Sort>('level'), [find, setFind] = useState(''), [only, setOnly] = useState<Only | null>(null)
   const boxes = useBoxes()
   const scene = useRef<HTMLDivElement>(null), [cw, setCw] = useState(0)
   useLayoutEffect(() => { const el = scene.current; if (!el) return; const read = () => setCw(el.clientWidth); read(); const ro = new ResizeObserver(read); ro.observe(el); return () => ro.disconnect() }, [])
@@ -33,11 +38,14 @@ export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: 
   const mid = Math.max(0, (cw - 520) / 2)
   const grow = new Set(readyToGrow(game).map((m) => m.uid))
   const party = new Set(six.flatMap((m) => (m ? [m.uid] : [])))
+  const whole = useMemo(() => [...game.queue, ...game.graduates].filter((m) => !party.has(m.uid)), [game])
+  const fits: Record<Only, (m: Mon) => boolean> = { grow: (m) => grow.has(m.uid) || stonesFor(game, m).length > 0, learn: (m) => !m.graduated, shiny: (m) => m.shiny, friend: (m) => bondOf(m).level >= 5, twin: (m) => everyone(game).filter((x) => x.form === m.form).length > 1 }
+  const some = ONLY.filter(([id]) => whole.some(fits[id]))
   const box = useMemo(() => {
     const q = find.trim().toLowerCase()
     const by: Record<Sort, (a: Mon, b: Mon) => number> = { level: (a, b) => b.xp - a.xp, new: (a, b) => (a.from < b.from ? 1 : -1), type: (a, b) => (SPECIES[a.form].t < SPECIES[b.form].t ? -1 : 1), dex: (a, b) => SPECIES[a.form].d - SPECIES[b.form].d }
-    return [...game.queue, ...game.graduates].filter((m) => !party.has(m.uid) && (!q || `${nameOf(m.form)} ${m.nick ?? ''} ${typesOf(m.form).join(' ')}`.toLowerCase().includes(q))).sort(by[sort])
-  }, [game, sort, find])
+    return whole.filter((m) => (!only || fits[only](m)) && (!q || `${nameOf(m.form)} ${m.nick ?? ''} ${typesOf(m.form).join(' ')}`.toLowerCase().includes(q))).sort(by[sort])
+  }, [whole, sort, find, only])
   /** Arrange: the first tap picks one up, the second puts it down (swapping with whoever is there). */
   const tap = (uid: string | null, slot: number | null) => {
     if (!arrange) { if (uid) nav.open({ k: 'mon', uid }); return }
@@ -75,9 +83,11 @@ export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: 
         <div><small>Watch for</small><span>{weak.length ? weak.map(([t]) => <TypeSign key={t} t={t} small />) : <em>Nothing shared</em>}</span></div>
         <div><small>No strong hit on</small><span>{gaps.length ? gaps.map((t) => <TypeSign key={t} t={t} small />) : <em>Every type covered</em>}</span></div>
       </div>
+      <Teams game={game} />
       <section className="box24">
         <header><h2>Storage <small>{game.queue.length + game.graduates.length + 1 - party.size}</small></h2><input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name or type" aria-label="Find a Pokemon" /></header>
         <div className="box-sort" role="group" aria-label="Order">{SORTS.map(([id, name]) => <button key={id} type="button" aria-pressed={sort === id} onClick={() => { setSort(id); play('tap') }}>{name}</button>)}</div>
+        {some.length > 0 && <div className="box-only" role="group" aria-label="Only" data-noswipe>{some.map(([id, name]) => <button key={id} type="button" aria-pressed={only === id} onClick={() => { setOnly(only === id ? null : id); play('tap') }}>{name}</button>)}</div>}
         <div className="box-grid">
           {box.map((m) => (
             <button key={m.uid} type="button" className={`bxcell ${held === m.uid ? 'held' : ''} ${m.shiny ? 'shiny' : ''}`} onClick={() => tap(m.uid, null)} aria-label={`${called(m, nameOf(m.form))}, level ${levelOf(m.xp)}`}>
@@ -85,7 +95,7 @@ export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: 
               <small>{levelOf(m.xp)}</small>{grow.has(m.uid) && <i className="grow">▲</i>}{bondLevel((m.together ?? 0) + (m.fed ?? 0)) >= 3 && <i className="heart">♥</i>}
             </button>
           ))}
-          {box.length === 0 && <p className="cmd-none">{find ? 'Nobody by that name or type.' : 'Everyone you have is in the party.'}</p>}
+          {box.length === 0 && <p className="cmd-none">{find || only ? 'Nobody like that in storage.' : 'Everyone you have is in the party.'}</p>}
         </div>
       </section>
     </div>

@@ -85,6 +85,20 @@
    "held": 9,
    "moments": 1316
   },
+  "kit": {
+   "sha": "e72d7e54f45bd669cf11dc5b417e573630e7e099f4ab8f607e7647438873d6a2",
+   "days": 211,
+   "league": 5,
+   "slot": 2,
+   "hp": 2783,
+   "coins": 54428,
+   "gems": 5064,
+   "partner": "slowking",
+   "xp": 11859,
+   "caught": 105,
+   "held": 8,
+   "moments": 876
+  },
   "late with a band and cardio": {
    "sha": "041765b0422a72911f1a79a11052f4a81755df02c51e23b6c70124e4e9d7b650",
    "days": 151,

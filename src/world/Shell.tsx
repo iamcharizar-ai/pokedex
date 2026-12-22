@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Biome } from '../../core/places.ts'
 import type { TripRecord } from '../../core/trips.ts'
-import { DexTab } from '../App.tsx'
 import { ChestOpener, HatchOpener } from '../Reveal.tsx'
 import { Recap } from '../Recap.tsx'
 import { Toasts } from '../Toasts.tsx'
@@ -16,10 +15,12 @@ import { start, useView } from '../lib/store.ts'
 import { useBusy } from '../screens/overlay.ts'
 import { Battle } from './Battle.tsx'
 import { Home } from './Home.tsx'
+import { DexTab } from './Dex.tsx'
 import { MapTab } from './Map.tsx'
 import { MonProfile } from './Mon.tsx'
 import { PartyTab } from './Party.tsx'
-import { BagTab, Room, type RoomId } from './Rooms.tsx'
+import { BagTab } from './Bag.tsx'
+import { Room, type RoomId } from './Rooms.tsx'
 import { Trail } from './Trail.tsx'
 import { onNote, type Note } from '../lib/toast.ts'
 import type { ArenaId } from '../../core/arena.ts'
@@ -96,7 +97,7 @@ export function Shell() {
         {tab === 'party' && <PartyTab game={game} place={here} nav={nav} />}
         {tab === 'map' && <MapTab game={game} here={here} nav={nav} />}
         {tab === 'bag' && <BagTab game={game} nav={nav} />}
-        {tab === 'dex' && <main className="w-scroll legacy dex-room"><DexTab game={game} /></main>}
+        {tab === 'dex' && <DexTab game={game} nav={nav} />}
       </div>
       <nav className="w-nav" role="tablist" aria-label="Places" inert={over.length > 0 || undefined}>
         {TABS.map(([id, name, icon]) => (

@@ -49,7 +49,14 @@ export function storyOf(g: Game, facts: readonly DayFacts[], m: Mon): Page[] {
   if (best) out.push({ day: best.day, icon: 'float-stone', text: `Your longest walk together: ${best.body!.steps!.toLocaleString('en-IN')} steps.`, weight: 7 })
   const far = facts.filter((f) => led(f.day) && (f.body?.cardioMin ?? 0) >= 30).sort((a, b) => (b.body?.cardioMin ?? 0) - (a.body?.cardioMin ?? 0))[0]
   if (far) out.push({ day: far.day, icon: 'swift-wing', text: `Your longest cardio together: ${far.body!.cardioMin} minutes.`, weight: 6 })
-  for (const d of g.days) if (d.perfect && led(d.day)) out.push({ day: d.day, icon: 'star-piece', text: 'A perfect day, start to finish.', weight: 4 })
+  // perfect days on end are one thing to remember, told on the last of them
+  let run = 0
+  g.days.forEach((d, i) => {
+    if (!d.perfect || !led(d.day)) { run = 0; return }
+    run++
+    const next = g.days[i + 1]
+    if (!next?.perfect || !led(next.day) || next.day !== addDays(d.day, 1)) { out.push({ day: d.day, icon: 'star-piece', text: run === 1 ? 'A perfect day, start to finish.' : `${run} perfect days in a row.`, weight: Math.min(8, 3 + run) }); run = 0 }
+  })
   const fought = g.trips.log.filter((l) => l.fought.includes(m.uid) && (l.how === 'caught' || l.how === 'won'))
   fought.forEach((l, i) => { if (i === 0 || (i + 1) % 10 === 0 || l.shiny) out.push({ day: l.day, icon: l.shiny ? 'star-piece' : 'choice-band', text: l.how === 'won' ? `Won ${i ? `its ${nth(i + 1)} battle` : 'its first battle'}, at ${ROUTES[l.place].name}.` : `Helped catch ${l.shiny ? 'a shiny ' : ''}${nameOf(l.form!)}${i ? `, its ${nth(i + 1)}` : ''}.`, weight: l.shiny ? 9 : i === 0 ? 5 : 3 }) })
   // what it was on a day: it began as the first of its line and changed on the days it evolved

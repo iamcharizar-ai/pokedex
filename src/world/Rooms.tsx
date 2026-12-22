@@ -1,7 +1,6 @@
 // The rooms you go into from the map or the camp. Each has its own look and a way back. What is inside most of them is still the panel it was
 // before version 24 (they are rebuilt one at a time, in the plan's later phases); nothing you could do before is gone.
-import { useMemo, useState } from 'react'
-import type { Game } from '../../core/fold.ts'
+import { useState } from 'react'
 import { ITEMS, itemName } from '../../core/economy.ts'
 import { SLEEP_HABIT } from '../../core/rules.ts'
 import { EDGES } from '../../core/battle.ts'
@@ -11,10 +10,8 @@ import { LeaderCard, Pace, RulesTab, SlipNote, Talk, TrainerTab } from '../App.t
 import { BossLog, BossTile } from '../Boss.tsx'
 import { FrontierWin, LegendWin } from '../Champion.tsx'
 import { ItemIcon } from '../Item.tsx'
-import { Bag, IncenseWin, ShopTab } from '../Play.tsx'
+import { ShopTab } from '../Play.tsx'
 import { SleepWin } from '../Sleep.tsx'
-import { useItemNews } from '../lib/newitems.ts'
-import { bagCounts } from '../Play.tsx'
 import { Commands, WeeklyQuest } from '../screens/Commands.tsx'
 import { Garden } from '../screens/Garden.tsx'
 import { LabV22 } from '../screens/LabV22.tsx'
@@ -85,14 +82,4 @@ function Day({ view }: { view: Store }) {
   )
 }
 
-export function BagTab({ game, nav }: { game: Game; nav: Nav }) {
-  const counts = useMemo(() => bagCounts(game), [game])
-  const news = useItemNews(counts, game.days.length > 0)
-  return (
-    <div className="w-scroll bagtab">
-      <header className="bag-h"><h1>Bag</h1><button type="button" className="mini" onClick={() => nav.open({ k: 'room', id: 'mart' })}><ItemIcon id="coin" size={24} />To the Mart</button></header>
-      <main className="legacy"><Bag game={game} news={news} /><IncenseWin game={game} /></main>
-    </div>
-  )
-}
 export { ITEMS, itemName }

@@ -12,7 +12,8 @@ export function asBefore(game) {
   if (g.trips?.on || g.league?.fight || g.league?.tries) throw new Error('the journey has begun in a history from before it')
   // the berry garden (not live yet either) shows a day's water and food; it gives nothing until something is picked, and nothing here has been
   for (const d of [...g.days, g.today]) { if (d.garden?.berry || d.garden?.picnic) throw new Error('something was picked'); delete d.garden }
-  delete g.trips; delete g.league.fight; delete g.league.n; delete g.league.tries
+  if (g.presets.length) throw new Error('a team was saved before the journey')
+  delete g.presets; delete g.trips; delete g.league.fight; delete g.league.n; delete g.league.tries
   return g
 }
 /** Enough to read when the digest differs. */

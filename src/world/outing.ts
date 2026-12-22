@@ -7,6 +7,7 @@ import { ARENA_IDS, ARENA_LV, arenaFoes, arenaNumber, ARENAS, type ArenaId, type
 import { gymFoes, gymLeader, gymPlace, readGymNumber } from '../../core/gymfight.ts'
 import { kitOf, MOVE_LIST } from '../../core/moves.ts'
 import { effect } from '../../core/types.ts'
+import { isGear } from '../../core/gear.ts'
 
 export const everyone = (g: Game): Mon[] => [g.partner, ...g.queue, ...g.graduates]
 export const monOf = (g: Game, uid: string): Mon | undefined => everyone(g).find((m) => m.uid === uid)
@@ -26,7 +27,9 @@ export const kitNow = (m: Mon): string[] => kitOf(m.form, levelOf(m.xp), m.kit)
 export const hitsHard = (m: Mon, types: string[]): boolean => types.length > 0 && kitNow(m).some((id) => MOVE_LIST[id].p && effect(MOVE_LIST[id].t, types) > 1)
 /** As it stands today: a Mega on the days its stone is on the Momentum row (fold.ts megasToday), in battle too. */
 export const formNow = (g: Game, m: Mon): string => g.megas.find((x) => x.uid === m.uid)?.form ?? m.form
-export const entrant = (m: Mon, form = m.form): Entrant => ({ uid: m.uid, form, lv: Math.min(100, levelOf(m.xp)), ...(m.shiny ? { shiny: true } : {}), kit: kitNow(m) })
+/** What it holds goes into the fight with it, when it does anything there. */
+const gearIn = (m: Mon): { gear?: string } => (m.held && isGear(m.held) ? { gear: m.held } : {})
+export const entrant = (m: Mon, form = m.form): Entrant => ({ uid: m.uid, form, lv: Math.min(100, levelOf(m.xp)), ...(m.shiny ? { shiny: true } : {}), kit: kitNow(m), ...gearIn(m) })
 
 export function tripTo(g: Game, squad: string[], place: Biome, way: 0 | 1 | 2 | 'here', lead: Lead | null, pace?: Pace): TripRecord {
   const w = g.wild
@@ -42,7 +45,7 @@ export function gymTrip(g: Game, squad: string[]): TripRecord {
   return { v: 1, n: g.league.n, place: gymPlace(gymLeader(key)!), way: 0, squad: squad.map((id) => { const m = monOf(g, id)!; return entrant(m, formNow(g, m)) }), foes: gymFoes(key, g.trips.best, g.league.hp / g.league.max), edges: g.trips.edges, acts: [] }
 }
 /** Yours, as it stands in the Tower: at the level everyone has there. */
-export const levelled = (g: Game, m: Mon): Entrant => { const form = formNow(g, m); return { uid: m.uid, form, lv: ARENA_LV, ...(m.shiny ? { shiny: true } : {}), kit: kitOf(form, ARENA_LV, m.kit) } }
+export const levelled = (g: Game, m: Mon): Entrant => { const form = formNow(g, m); return { uid: m.uid, form, lv: ARENA_LV, ...(m.shiny ? { shiny: true } : {}), kit: kitOf(form, ARENA_LV, m.kit), ...gearIn(m) } }
 export const arenaKey = (g: Game, id: ArenaId): ArenaKey => ({ id, run: g.trips.arena[id].run, round: g.trips.arena[id].round })
 /** The next fight of a run. Today's work gives no edge here: everyone starts even. */
 export const arenaTrip = (g: Game, id: ArenaId, squad: Entrant[]): TripRecord => { const k = arenaKey(g, id); return { v: 1, n: arenaNumber(k), place: ARENAS[id].place, way: 0, squad, foes: arenaFoes(k), edges: [], acts: [] } }

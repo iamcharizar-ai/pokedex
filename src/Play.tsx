@@ -622,11 +622,11 @@ const GROUPS: [string, (id: string) => boolean][] = [
 const short = (n: number): string => (n < 1000 ? String(n) : n < 10000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : `${Math.floor(n / 1000)}k`)
 
 /** A forged Mega Stone lies in the Bag as a thing of its own: `megastone:<Mega form>`, like a badge (it is not in `game.inv`). */
-const STONE = 'megastone:'
+export const STONE = 'megastone:'
 /** The rotating scene (no scene locked) lies in the Bag too, as the first of the Scenes: it is what "Let it rotate" goes back to. */
-const SCENE_DEFAULT = 'scene:default'
+export const SCENE_DEFAULT = 'scene:default'
 /** The Meadow's scene is always yours: it is not in `inv`, but it lies in the Scenes (once scenes are on) and can be locked like any other. */
-const SCENE_MEADOW = sceneItem(FREE_PLACE)
+export const SCENE_MEADOW = sceneItem(FREE_PLACE)
 /** Its picture: the sky split between day and night over the meadow, because it follows the clock. */
 const DEFAULT_SCENE_ART = 'linear-gradient(#5aa84a 0 0) bottom / 100% 40% no-repeat, linear-gradient(115deg, #7fcdf0 0 50%, #1b2650 50%)'
 const DefaultSceneIcon = ({ size = 32 }: { size?: number }) => <span className="swatch" aria-hidden style={{ width: size, height: size, background: DEFAULT_SCENE_ART }} />
@@ -646,13 +646,13 @@ export function forgedStones(game: Game): Record<string, Mon[]> {
   return out
 }
 /** The stones in the order the Pokedex numbers them (X before Y). */
-const stoneOrder = (stones: Record<string, Mon[]>): string[] =>
+export const stoneOrder = (stones: Record<string, Mon[]>): string[] =>
   Object.keys(stones).sort((a, b) => (SPECIES[a.replace(/-mega[xy]?$/, '')]?.d ?? 9999) - (SPECIES[b.replace(/-mega[xy]?$/, '')]?.d ?? 9999) || a.localeCompare(b))
 
 /** A Trainer perk once earned lies in the Bag as a keepsake: `perk:<hearts>`, like a badge (it is not in `game.inv`: it cannot be used or spent). */
 const PERK = 'perk:'
 export const keepsakePerks = (game: Game): string[] => (game.v22 ? PERKS22.filter((p) => game.trainer.hearts >= p.at).map((p) => PERK + p.at) : [])
-const perkOf = (id: string | null) => PERKS22.find((p) => PERK + p.at === id)
+export const perkOf = (id: string | null) => PERKS22.find((p) => PERK + p.at === id)
 
 /** What the Bag holds, thing by thing (badges, Mega Stones and perks too), for what is new in it. A thing on the partner counts: taking it off is not finding it. */
 export function bagCounts(game: Game): Record<string, number> {

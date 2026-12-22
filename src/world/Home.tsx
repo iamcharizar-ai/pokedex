@@ -12,7 +12,10 @@ import { ItemIcon } from '../Item.tsx'
 import { Count } from '../Play.tsx'
 import { dropIn, react } from '../lib/fx.ts'
 import { play } from '../lib/sfx.ts'
-import type { View as Store } from '../lib/store.ts'
+import { markTold, type View as Store } from '../lib/store.ts'
+import { newsKey } from '../../core/events.ts'
+import { addDays } from '../../core/facts.ts'
+import { Ceremony, type Change } from './Evolve.tsx'
 import { mix } from '../screens/stage.ts'
 import { paintFire, paintFireflies, paintPath, paintPost, paintTent } from './camp.ts'
 import { campLayout, type CampLayout } from './layout.ts'
@@ -66,6 +69,11 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   const [said, setSaid] = useState(true)
   useEffect(() => { dropIn(stage.current?.querySelector('.st-partner img.sprite')) }, [])
   useEffect(() => { if (covered) return; const id = window.setTimeout(() => setSaid(false), 7000); return () => clearTimeout(id) }, [covered, said])
+  // your partner evolves by itself, with the day's work: the first time you are back at the camp, you see it
+  const since = facts.find((f) => f.journey)?.day
+  const grew = since ? game.moments.filter((m) => (m.kind === 'evolve' || m.kind === 'itemevo') && m.uid === partner.uid && m.day >= since && m.day >= addDays(game.today.day, -3) && !view.told.has(newsKey(m))).pop() : undefined
+  const [seeing, setSeeing] = useState<Change | null>(null)
+  useEffect(() => { if (!covered && !seeing && grew && (grew.kind === 'evolve' || grew.kind === 'itemevo')) { setSeeing({ from: grew.from, to: grew.form, shiny: partner.shiny, lv: levelOf(partner.xp), name: called(partner, nameOf(grew.from)) }); markTold([newsKey(grew)]) } }, [covered, grew && newsKey(grew)])
   const grow = readyToGrow(game)
   const standing = wild && !wild.caught ? wild : null
   const leader = leaderOf(game.league.index, game.league.slot)
@@ -78,6 +86,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   const egg = game.egg
   return (
     <div className="home24" ref={stage}>
+      {seeing && <Ceremony change={seeing} onDone={() => setSeeing(null)} />}
       <Place place={place} horizon={(w, h) => campLayout(w, h).horizon} paint={paintCamp(place)}>
         {(v) => {
           const c = campLayout(v.w * v.k, v.h * v.k)

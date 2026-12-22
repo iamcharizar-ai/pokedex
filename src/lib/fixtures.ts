@@ -29,7 +29,7 @@ import { addDays, mondayOf } from '../../core/facts.ts'
 import { GAME_START, START_SPECIES, tagOf } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
 
-export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge'] as const
+export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge', 'kit'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 export interface Fixture {
   name: FixtureName
@@ -137,7 +137,15 @@ function forge(): Fixture {
   recipeOf(stone).slice(0, 2).forEach((item, i) => events.push({ ...use(addDays(today, -9 + i * 5), 'facet', item), payload: { item, uid, what: 'facet', to: `${stone}#${i}`, n: `facet${i}` } }))
   return { name: 'forge', today, events, config: config(), note: 'A trained Best Friend with a Mega Stone two facets full, and the shard for the third.' }
 }
-const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge }
+/** The five months of `late`, gone on for longer and shopped for: things to hold, evolution stones and Rare Candies, and two teams with a name. */
+function kit(): Fixture {
+  const n = 210, today = addDays(GAME_START, n), eve = addDays(today, -1), events = days(n, 'fixture:late', (r, i) => (i % 23 === 11 ? [1, false, 0.5] : r < 0.4 ? [3, true, 0.9] : [4, true, 1]))
+  for (const [i, id] of ['expert-belt', 'rocky-helmet', 'lucky-punch', 'soothe-bell', 'everstone', 'rare-candy', 'rare-candy'].entries()) events.push({ ...use(eve, 'buy', id, 'rare', 8), payload: { item: id, uid: '', what: 'buy', to: 'rare', n: `kit${i}` } })
+  for (const id of ['fire-stone', 'water-stone', 'leaf-stone', 'thunderstone', 'moon-stone', 'sun-stone']) events.push(use(eve, 'buy', id, 'mart', 9))
+  events.push(...day(today, 3, true, 0.8))
+  return { name: 'kit', today, note: 'Seven months in, with things to hold, stones and candies in the Bag.', config: config(), events }
+}
+const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge, kit }
 export const isFixture = (x: string | null | undefined): x is FixtureName => typeof x === 'string' && (FIXTURES as readonly string[]).includes(x)
 /** Fourteen nights a band measured, the last (this morning's) scoring `last`: Sleep becomes a pillar paid by the score, and the Last night section has something to show. */
 function withBand(f: Fixture, last: number | null): Fixture {

@@ -2,12 +2,12 @@
 // Needs the fixture server running (npm run dev with ?fixture=). Nothing real is read. Contrast and reading order still want eyes.
 import { chromium } from 'playwright'
 const base = process.argv[2] ?? 'http://localhost:5192', b = await chromium.launch(), found = new Map()
-const SCREENS = [['late', 'home'], ['late', 'party'], ['late', 'map'], ['late', 'bag'], ['late', 'dex'], ['late', 'gym'], ['late', 'frontier'], ['late', 'frontier', '.d-tower'], ['late', 'frontier', '.d-factory'], ['forge', 'forge'], ['late', 'day'], ['late', 'garden'], ['late', 'nursery'], ['late', 'boss'], ['late', 'lab'], ['late', 'mart'], ['late', 'trainer']]
+const SCREENS = [['late', 'home'], ['late', 'party'], ['late', 'map'], ['kit', 'bag'], ['kit', 'bag', '.pocket:nth-of-type(3) .thing'], ['late', 'dex'], ['late', 'dex', '.dex-grid .own'], ['kit', 'party', '.pm-1'], ['kit', 'party', '.team-new'], ['late', 'gym'], ['late', 'frontier'], ['late', 'frontier', '.d-tower'], ['late', 'frontier', '.d-factory'], ['forge', 'forge'], ['late', 'day'], ['late', 'garden'], ['late', 'nursery'], ['late', 'boss'], ['late', 'lab'], ['late', 'mart'], ['late', 'trainer']]
 const look = async (p, [fx, go, click], size) => {
   await p.goto(`${base}/?fixture=${fx}&go=${go}&screen=${click ?? go}`)
   await p.waitForFunction(() => document.querySelector('.w-shell') && !document.querySelector('.w-load'), null, { timeout: 20000 })
   await p.waitForTimeout(500)
-  if (click) { await p.locator(click).click(); await p.waitForTimeout(500) }
+  if (click) { await p.locator(click).first().click(); await p.waitForTimeout(500) }
   const bad = await p.evaluate(() => {
     const out = [], root = [...document.querySelectorAll('.w-over')].at(-1) ?? document.querySelector('.w-shell'), W = innerWidth
     for (const el of root.querySelectorAll('button, a, input, select, [role=tab], [role=radio]')) {

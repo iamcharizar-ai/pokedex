@@ -6,6 +6,7 @@ import { levelOf } from '../../core/rules.ts'
 import { ItemIcon } from '../Item.tsx'
 import { still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
+import { fill } from './Teams.tsx'
 import { called, everyone, formNow, keepSquad, monOf } from './outing.ts'
 
 export function Squad({ game, squad, strong, onChange }: { game: Game; squad: string[]; strong: (uid: string) => boolean; onChange: (squad: string[]) => void }) {
@@ -29,6 +30,7 @@ export function Squad({ game, squad, strong, onChange }: { game: Game; squad: st
           )
         })}
       </div>
+      {picking === null && game.presets.length > 0 && <div className="team-chips" role="group" aria-label="Your teams" data-noswipe>{game.presets.map((p) => { const three = fill(game, p.uids); return <button key={p.i} type="button" aria-pressed={three.join() === squad.join()} onClick={() => { onChange(three); keepSquad(three); play('click') }}>{p.name}</button> })}</div>}
       {picking !== null && (
         <div className="squad-pick" data-noswipe>
           {everyone(game).sort((a, b) => Number(strong(b.uid)) - Number(strong(a.uid)) || b.xp - a.xp).map((m) => (
