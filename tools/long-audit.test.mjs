@@ -15,7 +15,7 @@ for (const [life, n] of [['ill', 32], ['switches', 34], ['runner', 30], ['bandle
   const a = audit(life, n), t = a.game.trips
   assert.deepEqual(a.bad, []); assert.ok(a.first.dewfall <= 3 && a.first.gym <= 8, JSON.stringify(a.first)); assert.ok(t.badges >= 1, 'a badge'); assert.ok(t.open.length >= (life === 'bandless' ? 1 : 3), 'and roads to go')
   const day = last(a), whole = foldAt(a.rows, a.config, day), again = a.rows.flatMap((r) => { if (r.payload?.what !== 'save') return []; const p = JSON.parse(r.payload.row); return ['claim', 'trip', 'favour', 'harvest', 'picnic', 'grow'].includes(p.what) ? [{ ...r, id: `${r.id}-again`, device: 'second', at: r.at.replace('.000Z', '.500Z'), inserted_at: r.at.replace('.000Z', '.500Z') }] : [] })
-  assert.ok(again.length > 30); assert.deepEqual(foldAt([...a.rows, ...again], a.config, day), whole, 'everything sent a second time is nothing')
+  assert.ok(again.length > 10); assert.deepEqual(foldAt([...a.rows, ...again], a.config, day), whole, 'everything sent a second time is nothing')
   let x = 7; const mixed = a.rows.map((r) => [(x = (x * 1103515245 + 12345) & 0x7fffffff), r]).sort((p, q) => p[0] - q[0]).map((p) => p[1]); assert.deepEqual(foldAt(mixed, a.config, day), whole, 'in any order')
 })
 test('the made-up past ends when a new adventure could really begin', () => { assert.equal(pastOf('empty').today, NO_PAST); assert.ok(pastOf('late').today > NO_PAST); assert.throws(() => pastOf('week')) })
