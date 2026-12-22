@@ -1,6 +1,7 @@
 // The fight. The engine (core/battle.ts) decides; this plays what it says and offers the choices it allows. When it is over the trip is written
 // to the ledger once, and what it paid is read back from the game, never worked out here.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { nameOf, type Game } from '../../core/fold.ts'
 import { itemName, BALLS, BERRY_OF } from '../../core/economy.ts'
 import { levelOf, xpForLevel } from '../../core/rules.ts'
@@ -9,14 +10,21 @@ import { asMega, begin, catchChance, EDGES, expected, statusName, step, TRIP_BAL
 import { leadsOf, setupOf, type TripRecord } from '../../core/trips.ts'
 import { ItemIcon } from '../Item.tsx'
 import { still } from '../lib/art.ts'
-import { play } from '../lib/sfx.ts'
+import { ambience, play } from '../lib/sfx.ts'
 import { tellNew, useItem, type View as Store } from '../lib/store.ts'
 import { typeColor } from '../screens/types.ts'
 import { Hp, TypeSign, typesOf } from './bits.tsx'
-import { burst, come, faint, flinch, glow, number, shake, strike, throwBall, wait } from './fight.ts'
+import { Bar } from './fx/Bar.tsx'
+import { aimed, ails, blocks, cast, falls, guards, lands, mends, missed, shifts, shivers, tally, wakes, wearsOut } from './fx/beats.ts'
+import { ballOf, comesIn, fedTo, goesBack, throwIt } from './fx/ball.ts'
+import type { Shot } from './fx/moves.ts'
+import { rampOf } from './fx/pen.ts'
+import { mega, settles } from './fx/rise.ts'
+import { calm, Show } from './fx/show.ts'
 import { ARENAS, readArenaNumber, ROUNDS } from '../../core/arena.ts'
 import { lakeside } from './Lakeside.ts'
 import { sceneryOf } from './scenes/index.ts'
+import { hallScenery } from './scenes/halls.ts'
 import { stadium } from './Stadium.ts'
 import { isTrialTrip } from '../../core/trials.ts'
 import { gymLeader, readGymNumber, LESSONS } from '../../core/gymfight.ts'
@@ -24,7 +32,7 @@ import { called, campStands, everyone, keepTrip, monOf, stillHeld } from './outi
 import { Place, Stand } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
 import { posePath } from './poses.ts'
-import { MegaButton, megaRise, MegaSay, someMega } from './MegaChoice.tsx'
+import { MegaButton, MegaSay, megaName, someMega } from './MegaChoice.tsx'
 import { Asks, JudgeStrip, Verdict } from './HallBits.tsx'
 import { ASK_NAME, FINDS, type Find } from '../../core/halls.ts'
 
@@ -43,6 +51,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const setup = useMemo(() => setupOf(trip, Boolean(trainer)), [trip, trainer])
   const arena = readArenaNumber(trip.n)
   const court = useMemo(() => {
+    if (arena) return hallScenery(arena.id, arena.round)
     const gym = readGymNumber(trip.n)
     return gym || isTrialTrip(trip.n) || readArenaNumber(trip.n)
       ? stadium((gym && gymLeader(gym)?.type) || typesOf(trip.foes[0].form)[0])
@@ -64,8 +73,13 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   // what is drawn: it lags the engine while a turn is played
   const [seen, setSeen] = useState(() => ({ me: b.ti, form: b.team[b.ti].form, foe: b.fi, mine: b.team.map((f) => f.hp), theirs: b.foes.map((f) => f.hp), st: [b.team[b.ti].status, b.foes[b.fi].status] }))
   const root = useRef<HTMLDivElement>(null), fx = useRef<HTMLDivElement>(null)
+  const [show] = useState(() => new Show(() => ({ root: root.current, place: root.current?.querySelector<HTMLElement>('.wplace') ?? null, front: root.current?.querySelector<HTMLCanvasElement>('.fx-front') ?? null, back: root.current?.querySelector<HTMLCanvasElement>('.fx-back') ?? null })))
+  const wait = (ms: number) => show.wait(ms)
+  /** not out of its ball yet: yours, and a trainer's */
+  const [off, setOff] = useState<[boolean, boolean]>(() => (trip.acts.length || b.over || calm() ? [false, false] : [true, Boolean(trainer)]))
   const fig = (who: 0 | 1) => root.current?.querySelector<HTMLElement>(who === 0 ? '.f-me .stand-fig' : '.f-foe .stand-fig') ?? null
-  const mid = (who: 0 | 1) => { const e = fig(who)?.getBoundingClientRect(), h = root.current!.getBoundingClientRect(); return e ? { x: e.left - h.left + e.width / 2, y: e.top - h.top + e.height / 2 } : { x: h.width / 2, y: h.height / 3 } }
+  /** the ball one of yours lives in */
+  const homeOf = (uid: string): string => { const m = monOf(before, uid); return m?.thrown ?? (m?.ball ? `${m.ball}-ball` : 'poke-ball') }
   const nm = (who: 0 | 1, x: Fight = now.current) => { const f = who === 0 ? x.team[x.ti] : x.foes[x.fi]; const m = who === 0 ? monOf(before, f.uid) : null; return m ? called(m, nameOf(f.base ?? f.form)) : `${trainer ? '' : 'The wild '}${nameOf(f.form)}` }
 
   // Record the last turn before playing it. Older clients can leave a completed
@@ -97,88 +111,91 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
     let live = true
     void (async () => {
       setText(trip.acts.length ? 'Where were we?' : trainer ? `${trainer.name} wants to battle!` : `A wild ${nameOf(b.foes[0].form)} looks up.`)
-      play('throw')
-      await wait(1000)
-      if (live) { setBusy(false); setText('') }
+      if (trip.acts.length || calm()) { play('throw'); await wait(1000) }
+      else { // the trainer's first comes out of its ball; a wild one was already there. Yours follows
+        await wait(200)
+        const theirs = trainer ? comesIn(show, () => fig(1), 1) : wait(120)
+        setOff([true, false])
+        await Promise.all([theirs, wait(380).then(() => { const mine = comesIn(show, () => fig(0), 0, homeOf(b.team[b.ti].uid)); setOff([false, false]); return mine })])
+        await wait(120)
+      }
+      if (live) { show.rest(); setBusy(false); setText('') }
     })()
     return () => { live = false }
   }, [])
+  useEffect(() => { show.open(); void ballOf('poke-ball'); return () => show.close() }, [])
+  // what the place sounds like, as long as the fight lasts
+  useEffect(() => { ambience(readGymNumber(trip.n) || isTrialTrip(trip.n) || arena ? 'stadium' : trip.place, Boolean(root.current?.querySelector('.wplace')?.hasAttribute('data-dark'))); return () => ambience(null) }, [trip.n, trip.place])
 
   // Only suppress the separate catch announcement once the result is visible.
   useEffect(() => {
     if (done && b.over === 'caught') tellNew(before, ['catch'])
   }, [done, b.over, before])
 
-  const beat = async (x: Beat, next: Fight, prev: Fight) => {
+  /** what is in the air: the move, whose it is, and where it was aimed */
+  const air = useRef<{ move: string; who: 0 | 1; shot: Shot | null } | null>(null)
+  const hpNow = (who: 0 | 1, hp: number) => setSeen((s) => ({ ...s, ...(who === 0 ? { mine: s.mine.map((h, i) => (i === s.me ? hp : h)) } : { theirs: s.theirs.map((h, i) => (i === s.foe ? hp : h)) }) }))
+  /** One thing that happened, played. `after`: what comes of it next, so that a blow which will miss is thrown wide. */
+  const beat = async (x: Beat, next: Fight, prev: Fight, after?: Beat) => {
     const who = 'who' in x ? x.who : 1
     switch (x.b) {
       case 'move': {
-        const m = MOVE_LIST[x.move]
+        const m = MOVE_LIST[x.move], not = (1 - who) as 0 | 1, damage = Boolean(m.p), shot = damage || (m.kind === 'status' && after?.b !== 'skip') ? aimed(show, fig(who), fig(not), who, m.t, false, after?.b === 'miss') : null
+        air.current = { move: x.move, who, shot }
         setText(`${nm(who, prev)} used ${m.n}!`)
-        await wait(380)
-        if (m.p) { play('throw'); await strike(fig(who), who, m.kind === 'heavy') }
+        await wait(damage ? 230 : 300)
+        if (damage || shot) await cast(shot, m.t, m.kind === 'heavy', damage ? undefined : x.move, after?.b === 'miss')
         return
       }
       case 'hit': {
-        const by = (1 - x.who) as 0 | 1, mv = lastMove.current, at = mid(x.who), heavy = MOVE_LIST[mv]?.kind === 'heavy'
-        play('hit')
-        burst(fx.current, MOVE_LIST[mv]?.t ?? 'Normal', at, heavy)
-        if (heavy || x.crit) void shake(root.current?.querySelector('.wplace'))
-        setSeen((s) => ({ ...s, ...(x.who === 0 ? { mine: s.mine.map((h, i) => (i === s.me ? x.hp : h)) } : { theirs: s.theirs.map((h, i) => (i === s.foe ? x.hp : h)) }) }))
-        number(fx.current, String(x.dmg), at, x.eff > 1 ? 'super' : x.eff < 1 ? 'weak' : '')
-        await flinch(fig(x.who), heavy)
+        const a = air.current, own = a && a.who !== x.who, m = own ? MOVE_LIST[a.move] : null, type = m?.t ?? 'Steel', heavy = m?.kind === 'heavy', f = x.who === 0 ? prev.team[prev.ti] : prev.foes[prev.fi]
+        hpNow(x.who, x.hp)
+        if (x.eff > 0) tally(show, fx.current, fig(x.who), String(x.dmg), x.eff > 1 || x.crit ? 'super' : x.eff < 1 ? 'weak' : '')
+        // a hit with no move of the other's behind it is the helmet's answer
+        const shot = own ? a.shot ?? aimed(show, fig(a.who), fig(x.who), a.who, type) : aimed(show, fig((1 - x.who) as 0 | 1), fig(x.who), (1 - x.who) as 0 | 1, type)
         const say = [x.crit && 'A critical hit!', x.open && 'It was wide open!', x.eff === 0 ? 'It has no effect.' : x.eff > 1 ? 'It’s super effective!' : x.eff < 1 ? 'Not very effective.' : ''].filter(Boolean).join(' ')
-        if (say) { setText(say); await wait(620) } else await wait(160)
-        void by
+        const over = lands(shot, type, { heavy, eff: x.eff, crit: x.crit, share: x.dmg / f.max })
+        if (say) { await wait(160); setText(say); await Promise.all([over, wait(620)]) } else { await over; await wait(140) }
         return
       }
-      case 'miss': setText('It missed!'); return wait(620)
-      case 'guard': setText(`${nm(who, prev)} braces.`); void glow(fig(who), '#7fd4ff'); return wait(420)
-      case 'block': play('click'); setText(x.heavy ? `Blocked! ${nm((1 - who) as 0 | 1, prev)} is left open.` : 'Blocked!'); await glow(fig(who), '#bfe9ff'); return wait(500)
-      case 'status': setSeen((s) => ({ ...s, st: who === 0 ? [x.st, s.st[1]] : [s.st[0], x.st] })); setText(`${nm(who, prev)} is ${statusName(x.st)}!`); await glow(fig(who), '#d78bff', false); return wait(420)
-      case 'steps': {
-        const up = x.by.some((n) => n > 0)
-        setText(x.by.flatMap((n, i) => (n ? [`${STEP_WORD[i]} ${n > 1 ? 'rose sharply' : n > 0 ? 'rose' : n < -1 ? 'fell sharply' : 'fell'}`] : [])).join(', ') + '.')
-        await glow(fig(who), up ? '#ffb84a' : '#5a7bff', up); return wait(380)
-      }
-      case 'heal': play('feed'); setSeen((s) => ({ ...s, ...(who === 0 ? { mine: s.mine.map((h, i) => (i === s.me ? x.hp : h)) } : { theirs: s.theirs.map((h, i) => (i === s.foe ? x.hp : h)) }) })); number(fx.current, `+${x.n}`, mid(who), 'heal'); await glow(fig(who), '#6dff9a'); return
-      case 'chip': setText(`${nm(who, prev)} is hurt by ${x.st === 'burn' ? 'its burn' : 'poison'}.`); setSeen((s) => ({ ...s, ...(who === 0 ? { mine: s.mine.map((h, i) => (i === s.me ? x.hp : h)) } : { theirs: s.theirs.map((h, i) => (i === s.foe ? x.hp : h)) }) })); number(fx.current, String(x.dmg), mid(who), 'weak'); await flinch(fig(who), false); return wait(260)
-      case 'skip': setText(x.why === 'slp' ? `${nm(who, prev)} is fast asleep.` : x.why === 'par' ? `${nm(who, prev)} cannot move!` : `${nm(who, prev)} flinched!`); return wait(700)
-      case 'wake': setSeen((s) => ({ ...s, st: who === 0 ? [null, s.st[1]] : [s.st[0], null] })); setText(`${nm(who, prev)} woke up!`); return wait(560)
-      case 'faint': play('thud'); setText(`${nm(who, prev)} is out of the fight.`); await faint(fig(who)); return wait(420)
+      case 'miss': setText('It missed!'); missed(show, fig((1 - who) as 0 | 1), who); return wait(560)
+      case 'guard': setText(`${nm(who, prev)} braces.`); return guards(show, fig(who), who)
+      case 'block': setText(x.heavy ? `Blocked! ${nm((1 - who) as 0 | 1, prev)} is left open.` : 'Blocked!'); await blocks(air.current?.shot ?? null, fig(who), fig((1 - who) as 0 | 1), show, who, x.heavy); return wait(x.heavy ? 240 : 300)
+      case 'status': setSeen((s) => ({ ...s, st: who === 0 ? [x.st, s.st[1]] : [s.st[0], x.st] })); setText(`${nm(who, prev)} is ${statusName(x.st)}!`); await ails(show, fig(who), x.st); return wait(320)
+      case 'steps': setText(x.by.flatMap((n, i) => (n ? [`${STEP_WORD[i]} ${n > 1 ? 'rose sharply' : n > 0 ? 'rose' : n < -1 ? 'fell sharply' : 'fell'}`] : [])).join(', ') + '.'); await shifts(show, fig(who), x.by); return wait(380)
+      case 'heal': hpNow(who, x.hp); tally(show, fx.current, fig(who), `+${x.n}`, 'heal'); return mends(show, fig(who))
+      case 'chip': setText(`${nm(who, prev)} is hurt by ${x.st === 'burn' ? 'its burn' : 'poison'}.`); hpNow(who, x.hp); tally(show, fx.current, fig(who), String(x.dmg), 'weak'); await ails(show, fig(who), x.st, true); return wait(200)
+      case 'skip': setText(x.why === 'slp' ? `${nm(who, prev)} is fast asleep.` : x.why === 'par' ? `${nm(who, prev)} cannot move!` : `${nm(who, prev)} flinched!`); await (x.why === 'flinch' ? shivers(show, fig(who)) : ails(show, fig(who), x.why, true)); return wait(340)
+      case 'wake': setSeen((s) => ({ ...s, st: who === 0 ? [null, s.st[1]] : [s.st[0], null] })); setText(`${nm(who, prev)} woke up!`); await wakes(show, fig(who)); return wait(300)
+      case 'faint': setText(`${nm(who, prev)} is out of the fight.`); await falls(show, fig(who)); return wait(320)
       case 'send': {
-        const f = who === 0 ? next.team[x.i] : next.foes[x.i]
-        setSeen((s) => ({ ...s, ...(who === 0 ? { me: x.i, form: next.team[x.i].form, st: [f.status, s.st[1]] } : { foe: x.i, st: [s.st[0], f.status] }) }))
+        const f = who === 0 ? next.team[x.i] : next.foes[x.i], out = who === 0 ? prev.team[prev.ti] : null
         setText(who === 0 ? `Go, ${nm(0, { ...next, ti: x.i })}!` : `${trainer?.name ?? ''} sends out ${nameOf(f.form)}.`)
-        await wait(40)
-        play('click'); await come(fig(who)); return wait(300)
+        if (out && out.hp > 0 && fig(0)?.closest<HTMLElement>('.stand')?.style.opacity !== '0') await goesBack(show, fig(0), 0, homeOf(out.uid))
+        setSeen((s) => ({ ...s, ...(who === 0 ? { me: x.i, form: next.team[x.i].form, st: [f.status, s.st[1]] } : { foe: x.i, st: [s.st[0], f.status] }) }))
+        await new Promise((r) => { window.setTimeout(r, 30) })
+        await comesIn(show, () => fig(who), who, who === 0 ? homeOf(f.uid) : 'poke-ball'); return wait(180)
       }
       case 'own': setText(`You ask it to ${ASK_NAME[x.ask].toLowerCase()}. ${nm(0, prev)} would rather ${ASK_NAME[x.did].toLowerCase()}!`); return wait(900)
       case 'judge': setText(x.out === 1 ? 'The judges raise your flag!' : 'The judges raise the other flag.'); setVerdict(x); play(x.out === 1 ? 'level' : 'thud'); await wait(2100); setVerdict(null); return
-      case 'mega':
-        if (!x.on) { setText(`${nm(0, prev)} is itself again.`); setSeen((s) => ({ ...s, form: x.form })); await glow(fig(0), '#bfe9ff', false); return wait(420) }
+      case 'mega': {
+        if (!x.on) { setText(`${nm(0, prev)} is itself again.`); await settles(show, () => fig(0), rampOf(typesOf(x.form)[0]), () => setSeen((s) => ({ ...s, form: x.form }))); return wait(320) }
         setText(`${nm(0, prev)} answers the Key Stone!`)
-        const sheet = posePath(x.form, true, !!prev.team[prev.ti].shiny)
-        if (sheet) { const sprite = new Image(); sprite.src = sheet; void sprite.decode().catch(() => undefined) }
-        await megaRise(root, fx.current, mid(0), fig(0), x.form, typesOf(x.form), () => {
-          setText(nameOf(x.form).replace(/^(.+)-Mega(?:-([XY]))?$/, (_, mon, variant) => 'Mega ' + mon + (variant ? ' ' + variant : '')) + '!')
-          setSeen((s) => ({ ...s, form: x.form, st: [null, s.st[1]] }))
-        })
-        return
-      case 'worn': setText(`${nm(1, prev)} is worn out. Any ball will hold it now!`); play('level'); await glow(fig(1), '#ffd75a', false); return wait(700)
-      case 'berry': setText(`It sniffs at the ${itemName(x.item)}... and settles.`); play('feed'); await glow(fig(1), '#ff9ec4'); return wait(500)
-      case 'ball': {
-        setText(`You throw a ${itemName(x.ball)}!`); play('throw')
-        const to = mid(1), h = root.current!.getBoundingClientRect()
-        await throwBall(fx.current, fig(1), x.ball, { x: h.width * 0.2, y: h.height * 0.62 }, to, x.shakes, x.caught)
-        if (x.caught) { play('catch'); setText('Gotcha!') } else { play('thud'); setText(x.shakes >= 2 ? 'So close!' : x.shakes === 1 ? 'It almost held.' : 'It burst straight out!') }
-        return wait(x.caught ? 700 : 620)
+        const shiny = !!prev.team[prev.ti].shiny
+        for (const src of [posePath(x.form, true, shiny), still(x.form, shiny)]) if (src) { const sprite = new Image(); sprite.src = src; void sprite.decode().catch(() => undefined) }
+        return mega({ s: show, host: fx.current, fig: () => fig(0), types: typesOf(x.form), name: megaName(x.form), swap: () => { setText(megaName(x.form) + '!'); flushSync(() => setSeen((s) => ({ ...s, form: x.form, st: [null, s.st[1]] }))) } })
       }
-      case 'over': if (x.how === 'fled') { setText(trip.way === 'here' ? 'It backs away to the edge of the camp.' : 'It slips away into the grass.'); void fig(1)?.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(120px)', opacity: 0 }], { duration: 500, fill: 'forwards' }); return wait(900) } else return wait(x.how === 'left' ? 100 : 400)
+      case 'worn': setText(`${nm(1, prev)} is worn out. Any ball will hold it now!`); await wearsOut(show, fig(1)); return wait(620)
+      case 'berry': setText(`It sniffs at the ${itemName(x.item)}... and settles.`); await fedTo(show, fig(1), x.item); return wait(260)
+      case 'ball':
+        setText(`You throw a ${itemName(x.ball)}!`)
+        await throwIt(show, fig(1), x.ball, x.shakes, x.caught)
+        setText(x.caught ? 'Gotcha!' : x.shakes >= 2 ? 'So close!' : x.shakes === 1 ? 'It almost held.' : 'It burst straight out!')
+        return wait(x.caught ? 600 : 560)
+      case 'over': if (x.how === 'fled') { const f = fig(1); setText(trip.way === 'here' ? 'It backs away to the edge of the camp.' : 'It slips away into the grass.'); play('miss'); await show.move(420, (p) => show.pose(f, { x: 60 * p * p, y: -8 * Math.abs(Math.sin(p * 9)), hide: p > 0.96 })); return wait(480) } else return wait(x.how === 'left' ? 100 : 400)
       default: return
     }
   }
-  const lastMove = useRef('')
   const act = useCallback(async (a: string) => {
     if (busyRef.current) return
     const prev = now.current, s = step(prev, a)
@@ -190,16 +207,18 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
     now.current = s.next
     if (s.next.over && !commitTrip()) return
     try {
-      for (const x of s.beats) {
+      show.speed = 1; air.current = null
+      for (const [i, x] of s.beats.entries()) {
         if (!root.current) return
-        if (x.b === 'move') lastMove.current = x.move
-        await beat(x, s.next, prev)
+        await beat(x, s.next, prev, s.beats[i + 1])
       }
     } catch (error) {
       // A cancelled animation must never leave the controls locked.
       if (!root.current) return
       console.warn('Battle animation interrupted', error)
     }
+    if (!root.current) return
+    show.rest()
     setB(s.next)
     setSeen({ me: s.next.ti, form: s.next.team[s.next.ti].form, foe: s.next.fi, mine: s.next.team.map((f) => f.hp), theirs: s.next.foes.map((f) => f.hp), st: [s.next.team[s.next.ti].status, s.next.foes[s.next.fi].status] })
     if (s.next.over) {
@@ -224,19 +243,20 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const ghost = aim ? expected(view24, 0, aim).dmg : 0
   const maxStay = b.setup.kind === 'wild' ? begin(b.setup).stays : 0
   return (
-    <div className={`fight ${busy ? 'busy' : ''}`} ref={root}>
+    <div className={`fight ${busy ? 'busy' : ''}`} ref={root} onPointerDown={() => { if (busy && !done) show.hurry() }}>
       <Place place={trip.place} scenery={court} horizon={0.36} foe={[0.72, 0.455]} me={[0.27, 0.86]} meType={me.types[0]} seed={foe.form}>
         {(v) => (
           <>
-            <Stand key={`f${seen.foe}`} className="f-foe" x={v.lay.foe.x * v.k} y={v.lay.foe.y * v.k + 3} form={foe.form} shiny={foe.shiny} size={148} label={nameOf(foe.form)} />
-            <Stand key={`m${seen.me}`} className="f-me" x={v.lay.me.x * v.k} y={v.lay.me.y * v.k + 5} form={seen.form} shiny={me.shiny} size={seen.form === me.form && !me.base ? 186 : 204} back label={nameOf(seen.form)} />
+            <canvas className="fx-back" aria-hidden />
+            <Stand key={`f${seen.foe}`} className={`f-foe ${off[1] ? 'inside' : ''}`} x={v.lay.foe.x * v.k} y={v.lay.foe.y * v.k + 3} form={foe.form} shiny={foe.shiny} size={148} label={nameOf(foe.form)} />
+            <Stand key={`m${seen.me}`} className={`f-me ${off[0] ? 'inside' : ''}`} x={v.lay.me.x * v.k} y={v.lay.me.y * v.k + 5} form={seen.form} shiny={me.shiny} size={seen.form === me.form && !me.base ? 186 : 204} back label={nameOf(seen.form)} />
           </>
         )}
       </Place>
-      <div className="fx" ref={fx} aria-hidden />
+      <div className="fx" ref={fx} aria-hidden><canvas className="fx-front" /></div>
       <div className="plate p-foe">
         <div><b>{nameOf(foe.form)}{foe.shiny && ' ★'}</b><span>{wild ? 'Wild' : `Lv ${foe.lv}`}</span></div>
-        <Hp hp={seen.theirs[seen.foe]} max={foe.max} ghost={ghost} />
+        <Bar key={seen.foe} hp={seen.theirs[seen.foe]} max={foe.max} ghost={ghost} />
         <div className="plate-b">{foe.types.map((t) => <TypeSign key={t} t={t} small />)}{seen.st[1] && <i className={`st st-${seen.st[1]}`}>{statusName(seen.st[1])}</i>}
           {b.foes.length > 1 && <span className="team-dots">{b.foes.map((_, i) => <i key={i} className={seen.theirs[i] > 0 ? '' : 'out'} />)}</span>}
           {wild && !b.worn && <span className="stays" role="img" aria-label={`Leaves in ${b.stays} turns`}>{Array.from({ length: maxStay }, (_, i) => <i key={i} className={i < b.stays ? 'on' : ''} />)}</span>}
@@ -244,7 +264,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
       </div>
       <div className="plate p-me">
         <div><b>{nm(0, { ...b, ti: seen.me })}</b><span>Lv {me.lv}</span></div>
-        <Hp hp={seen.mine[seen.me]} max={me.max} num />
+        <Bar key={seen.me} hp={seen.mine[seen.me]} max={me.max} num />
         <div className="plate-b">{me.base && !busy && <i className="st st-mega">{me.mega! < 99 ? `Mega ${me.mega}` : 'Mega'}</i>}{seen.st[0] && <i className={`st st-${seen.st[0]}`}>{statusName(seen.st[0])}</i>}{b.open[0] && <i className="st st-open">open</i>}{me.steps.map((n, i) => n !== 0 && <i key={i} className={`stp ${n > 0 ? 'up' : 'down'}`}>{STEP_WORD[i].slice(0, 3)} {n > 0 ? '+' : ''}{n}</i>)}
           <span className="team-dots">{b.team.map((_, i) => <i key={i} className={seen.mine[i] > 0 ? '' : 'out'} />)}</span></div>
       </div>
@@ -325,8 +345,10 @@ function Result({ view, before, trip, fight, trainer, nav }: { view: Store; befo
   const twin = got && everyone(before).some((m) => m.uid === got.uid)
   const isNew = caught && !before.dex[form]?.own
   const [naming, setNaming] = useState(false), [name, setName] = useState('')
-  useEffect(() => { if (won) play('level') }, [])
+  useEffect(() => { if (won && !caught) play(log?.gym && game.trips.badges > before.trips.badges ? 'badge' : 'victory') }, [])
   const pot = arena?.out ?? 0
+  // a sprite can come out a fifth larger than asked for (layout.ts GROW), and the words below begin where its place ends (.result-hero)
+  const hero = innerHeight > 700 ? 172 : 110
   const head = arena?.id === 'pyramid' && !won && log?.how !== 'left' ? 'The sand takes you' : arena ? (won ? arena.round + 1 === ROUNDS ? 'Run complete!' : 'Floor cleared!' : 'Run ended') : caught ? 'Gotcha!' : how === 'won' ? 'You won!' : how === 'lost' ? 'Back to camp' : how === 'fled' ? 'It got away' : 'You left it be'
   const line = arena?.id === 'pyramid'
     ? won ? (arena.round + 1 === ROUNDS ? `You stand at the very bottom, and carry ${pot} coins back up.` : arena.finds?.length ? `You find ${arena.finds.map((f) => `a ${FINDS[f as Find].name}`).join(' and ')}. The stairs go on down.` : 'The stairs go on down.') : `They carry you out. Half of what you had found is still in your hands: ${pot} coins.`
@@ -342,7 +364,7 @@ function Result({ view, before, trip, fight, trainer, nav }: { view: Store; befo
       {won && <i className="wrays" aria-hidden />}
       <h2 className="result-h">{head}</h2>
       {isNew && <b className="result-new">New to your Dex</b>}
-      <div className="result-hero">{caught ? <Stand x={0} y={0} form={form} shiny={fight.foes[0].shiny} size={190} label={nameOf(form)} /> : <Stand x={0} y={0} form={fight.team[0].form} shiny={fight.team[0].shiny} size={170} label="" />}</div>
+      <div className="result-hero">{caught ? <Stand x={0} y={0} form={form} shiny={fight.foes[0].shiny} size={hero} label={nameOf(form)} /> : <Stand x={0} y={0} form={fight.team[0].form} shiny={fight.team[0].shiny} size={hero} label="" />}</div>
       {caught && <div className="result-t">{typesOf(form).map((t) => <TypeSign key={t} t={t} />)}</div>}
       <p className="result-l">{line}</p>
       {log?.coins ? <p className="result-c"><ItemIcon id="coin" size={24} />+{log.coins}</p> : null}
