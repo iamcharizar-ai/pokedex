@@ -36,7 +36,18 @@ const named = (): Plugin => ({
   transformIndexHtml: { order: 'post', handler: (html, ctx) => html.replace('</head>', `  <meta name="build-files" content="${Object.keys(ctx.bundle ?? {}).filter((f) => /\.(js|css)$/.test(f)).map((f) => '/' + f).join(' ')}" />\n  </head>`) },
 })
 
+// The animations made or gathered here travel with the app, at the address every sprite has: the host looks among a site's own files before it follows
+// the /sprites rewrite in vercel.json, so what is copied here wins over the sprite library, and nothing has to be deployed by itself.
+const OWN = ['back-ani']
+const ownSprites = (): Plugin => {
+  let out = ''
+  return { name: 'own-sprites', apply: 'build', configResolved: (c) => { out = path.resolve(c.root, c.build.outDir) }, closeBundle: () => { for (const d of OWN) fs.cpSync(path.join(SPRITES, d), path.join(out, 'sprites', d), { recursive: true }) } }
+}
+
+// The journey (version 24) is offered in every build since its release on 23 Dec 2026. VITE_JOURNEY=0 builds one without it.
+process.env.VITE_JOURNEY ??= '1'
+
 export default defineConfig({
-  plugins: [react(), sprites(), named()],
+  plugins: [react(), sprites(), named(), ownSprites()],
   server: { port: 5190 },
 })
