@@ -43,6 +43,9 @@ const ballsOf = (g: Game, b: Fight): [string, number][] => {
   return [['poke-ball', TRIP_BALLS - spent('poke-ball')] as [string, number], ...Object.keys(BALLS).filter((id) => id !== 'poke-ball').map((id) => [id, (g.inv[id] ?? 0) - spent(id)] as [string, number])].filter(([, n]) => n > 0)
 }
 
+/** Below this height the wild one stands lower and what it is about to do is said under its feet (battle24.css has the same number): nothing over anybody. */
+const SHORT = 641
+
 export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav: Nav }) {
   const { game } = view
   const before = useRef(game).current
@@ -244,11 +247,11 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const maxStay = b.setup.kind === 'wild' ? begin(b.setup).stays : 0
   return (
     <div className={`fight ${busy ? 'busy' : ''}`} ref={root} onPointerDown={() => { if (busy && !done) show.hurry() }}>
-      <Place place={trip.place} scenery={court} horizon={0.36} foe={[0.72, 0.455]} me={[0.27, 0.86]} meType={me.types[0]} seed={foe.form}>
+      <Place place={trip.place} scenery={court} horizon={0.36} foe={innerHeight < SHORT ? [0.76, 0.5] : [0.72, 0.455]} me={[0.27, 0.86]} meType={me.types[0]} seed={foe.form}>
         {(v) => (
           <>
             <canvas className="fx-back" aria-hidden />
-            <Stand key={`f${seen.foe}`} className={`f-foe ${off[1] ? 'inside' : ''}`} x={v.lay.foe.x * v.k} y={v.lay.foe.y * v.k + 3} form={foe.form} shiny={foe.shiny} size={148} label={nameOf(foe.form)} />
+            <Stand key={`f${seen.foe}`} className={`f-foe ${off[1] ? 'inside' : ''}`} x={v.lay.foe.x * v.k} y={v.lay.foe.y * v.k + 3} form={foe.form} shiny={foe.shiny} size={Math.min(148, v.lay.foe.y * v.k - 8)} label={nameOf(foe.form)} />
             <Stand key={`m${seen.me}`} className={`f-me ${off[0] ? 'inside' : ''}`} x={v.lay.me.x * v.k} y={v.lay.me.y * v.k + 5} form={seen.form} shiny={me.shiny} size={seen.form === me.form && !me.base ? 186 : 204} back label={nameOf(seen.form)} />
           </>
         )}

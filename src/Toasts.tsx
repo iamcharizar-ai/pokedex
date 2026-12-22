@@ -45,11 +45,11 @@ function load(): Set<string> | null {
 type Item = { key: string; title: string; line: string; big?: boolean; bad?: boolean; urgent?: boolean }
 
 /** Without a game (the ?kit page) it shows notes only. */
-export function Toasts({ game, today = '', toldKeys = new Set<string>() }: { game?: Game; today?: string; toldKeys?: Set<string> }) {
+export function Toasts({ game, today = '', toldKeys = new Set<string>(), wait = false }: { game?: Game; today?: string; toldKeys?: Set<string>; /** something is being read that is not in the line for the screen: the morning report */ wait?: boolean }) {
   const [rail, setRail] = useState<Item[]>([])
   // news that arrives while a window is open waits for it to close, then plays: never on top of it
   const [held, setHeld] = useState<Item[]>([])
-  const busy = useBusy()
+  const busy = useBusy() || wait
   const seen = useRef<Set<string> | null | undefined>(undefined)
   useEffect(() => {
     if (!game) return

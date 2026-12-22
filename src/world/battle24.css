@@ -100,3 +100,8 @@
 
 .fight .mv b,.mon24 .kit24 .mv b {white-space:normal;overflow-wrap:anywhere;font-size:clamp(13px,3.9vw,16px)}
 @media(max-width:360px){.fight .mv,.mon24 .kit24 .mv {padding-inline:5px;gap:5px}.fight .mv-t,.mon24 .kit24 .mv-t {width:22px;height:22px}}
+
+/* on a short screen what it is about to do is said under its feet: there is no room beside its name, and nothing is laid over anybody */
+@media (max-height: 640px) {
+  .fight .intent { position: relative; top: auto; right: 6px; grid-area: 1 / 1; place-self: end; margin-bottom: 94px; max-width: 44%; padding: 5px 9px 6px; border-radius: 13px 2px 13px 13px; }
+}

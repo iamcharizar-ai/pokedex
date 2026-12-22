@@ -39,7 +39,9 @@ It prints the links. Nothing real can be reached from it: the cloud is switched 
 
 ## Played through
 
-`tools/.cache/look/fortnight.mjs` (not in git) taps through a new adventure on a real screen. Twelve days each with Charmander (375x812) and Bulbasaur (320x568): no error and no dead end. Charmander loses to Brock on day 2, beats him on day 5 and has four badges on day 9; Bulbasaur beats Brock on day 2 and is held up by Erika's grass team from day 8. That run came before the road scenes and the camp's suggestions; the first four days were played again with those, before the limit of one new land a day.
+`tools/.cache/look/fortnight.mjs` (not in git) taps through a new adventure on a real screen: twelve days with Charmander (375x812) and Bulbasaur (320x568), then, with the road scenes, the camp's suggestions and the new Collect in place, eight days with Charmander (430x932) and Squirtle (320x568). No error and no dead end. Charmander loses to Brock on day 2 and beats him on day 5; Squirtle beats him on day 2 and is held up by Lt. Surge until day 8; Bulbasaur is held up by Erika. In eight days the camp led to seven places of thirteen.
+
+What it found that no test had: the player kept in the first meadow, "Evolve" blocking the main button, openings announced twice, small notices over the morning report, and a move's name lying over the wild Pokemon on a 320x568 screen. All fixed.
 
 ## How to check it
 
@@ -48,7 +50,7 @@ It prints the links. Nothing real can be reached from it: the cloud is switched 
 - `node tools/a11y-world.mjs <fixture server> [1/3]`: small targets, missing names, anything wider than the screen.
 - In `arbor/tools`: `switch-room`, `life-room`, `lesson-room`, `offline-room [app]`.
 
-CHECKED
+**Last run, 23 Dec:** 774 tests pass (Pokedex 592, Life OS 135, Arbor 30, Strong 12, Woodshed 5); all 22 room checks; every screen at four sizes in `a11y-world`; the built Pokedex and Life OS start with no servers, and take a new version only when it is whole; `switch-room`, `lesson-room` and `life-room`. `life-room` failed once under load, on a week closed twice in one breath: Life OS now saves that once.
 
 ## Before any release
 

@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type React
 import type { Biome } from '../../core/places.ts'
 import type { TripRecord } from '../../core/trips.ts'
 import { ChestOpener } from '../Reveal.tsx'
+import { nightKey } from './Morning.tsx'
 import { News } from './News.tsx'
 import { Toasts } from '../Toasts.tsx'
 import { PartyAutoFill } from '../Team.tsx'
@@ -134,7 +135,7 @@ export function Shell() {
       {over.map((o, i) => <div key={i + o.k} className={`w-over o-${o.k}`} inert={o !== top || undefined}><Suspense fallback={null}>{draw(o)}</Suspense></div>)}
       {/* news waits until you are back at the camp: it never comes between you and what you are doing */}
       {over.length === 0 && tab === 'home' && !view.play.resting && <>
-        <Toasts game={game} today={view.today} toldKeys={view.told} />
+        <Toasts game={game} today={view.today} toldKeys={view.told} wait={game.trips.night?.day === game.today.day && !view.told.has(nightKey(game.today.day))} />
         <ChestOpener game={game} toldKeys={view.told} />
         <Suspense fallback={null}><HatchShow game={game} /></Suspense>
         <News view={view} nav={nav} />
