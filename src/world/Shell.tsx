@@ -22,6 +22,7 @@ import { PartyTab } from './Party.tsx'
 import { BagTab, Room, type RoomId } from './Rooms.tsx'
 import { Trail } from './Trail.tsx'
 import { keptTrip } from './outing.ts'
+import { navStack, type NavStack } from './navstack.ts'
 
 export type Tab = 'bag' | 'party' | 'home' | 'map' | 'dex'
 export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string } | { k: 'room'; id: RoomId }
@@ -44,20 +45,22 @@ export function Shell() {
   useEffect(() => start(), [])
   const first = useRef(asked()).current
   const [tab, setTab] = useState<Tab>(typeof first === 'string' ? first : 'home')
-  const [over, setOver] = useState<Over[]>(first && typeof first !== 'string' ? [first] : [])
+  const [over, setOver] = useState<readonly Over[]>(first && typeof first !== 'string' ? [first] : [])
   const [place, setPlaceNow] = useState<Biome>(() => { try { return (localStorage.getItem(TAB_KEY) as Biome) || 'meadow' } catch { return 'meadow' } })
   const setPlace = useCallback((b: Biome) => { setPlaceNow(b); try { localStorage.setItem(TAB_KEY, b) } catch { /* it starts at the meadow next time */ } }, [])
-  // the phone's Back: one history entry for each thing open over the tabs
-  const depth = useRef(0)
+  // the phone's Back closes the top thing open (navstack.ts)
+  const stack = useRef<NavStack<Over> | null>(null)
+  if (!stack.current) stack.current = navStack<Over>(history, [...over], setOver)
   const nav = useMemo<Nav>(() => ({
-    open: (o) => { play('tap'); history.pushState({ over: ++depth.current }, ''); setOver((s) => [...s, o]) },
-    swap: (o) => setOver((s) => [...s.slice(0, -1), o]),
-    back: () => { play('tap'); if (depth.current > 0) history.back(); else setOver((s) => s.slice(0, -1)) },
-    go: (t) => { play('tap'); setTab(t); setOver([]); depth.current = 0 },
+    open: (o) => { play('tap'); stack.current!.open(o) },
+    swap: (o) => stack.current!.swap(o),
+    back: () => { play('tap'); stack.current!.back() },
+    go: (t) => { play('tap'); setTab(t); stack.current!.clear() },
   }), [])
   useEffect(() => {
-    const pop = () => { depth.current = Math.max(0, depth.current - 1); setOver((s) => s.slice(0, -1)) }
+    const pop = (e: PopStateEvent) => stack.current!.popped(e.state)
     window.addEventListener('popstate', pop)
+    stack.current!.begin()
     return () => window.removeEventListener('popstate', pop)
   }, [])
   const loading = view.status === 'connecting'

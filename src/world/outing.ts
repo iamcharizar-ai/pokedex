@@ -1,9 +1,10 @@
 // Going out: who goes, what a trip record is while it is being made, and what is kept on this device so a fight can be picked up again.
 import { levelOf } from '../../core/rules.ts'
 import type { Game, Mon } from '../../core/fold.ts'
-import type { Entrant } from '../../core/battle.ts'
-import { readTrip, type Biome, type Lead, type TripRecord } from '../../core/trips.ts'
-import { kitOf } from '../../core/moves.ts'
+import { itemOf, TRIP_BALLS, type Entrant } from '../../core/battle.ts'
+import { readTrip, type Biome, type Lead, type Pace, type TripRecord } from '../../core/trips.ts'
+import { kitOf, MOVE_LIST } from '../../core/moves.ts'
+import { effect } from '../../core/types.ts'
 
 export const everyone = (g: Game): Mon[] => [g.partner, ...g.queue, ...g.graduates]
 export const monOf = (g: Game, uid: string): Mon | undefined => everyone(g).find((m) => m.uid === uid)
@@ -18,23 +19,35 @@ export function squadOf(g: Game): string[] {
   return [...new Set([...kept, ...(kept.length ? [] : [strong[0], g.partner.uid]), ...strong])].slice(0, 3)
 }
 export const keepSquad = (ids: string[]): void => { try { localStorage.setItem(SQUAD_KEY, JSON.stringify(ids)) } catch { /* chosen again next time */ } }
-export const entrant = (m: Mon): Entrant => ({ uid: m.uid, form: m.form, lv: Math.min(100, levelOf(m.xp)), ...(m.shiny ? { shiny: true } : {}), kit: kitOf(m.form, levelOf(m.xp), m.kit) })
+/** The four it takes into battle: what counts, for a team and against a foe. What it could learn or has put aside is not in the fight. */
+export const kitNow = (m: Mon): string[] => kitOf(m.form, levelOf(m.xp), m.kit)
+export const hitsHard = (m: Mon, types: string[]): boolean => types.length > 0 && kitNow(m).some((id) => MOVE_LIST[id].p && effect(MOVE_LIST[id].t, types) > 1)
+export const entrant = (m: Mon): Entrant => ({ uid: m.uid, form: m.form, lv: Math.min(100, levelOf(m.xp)), ...(m.shiny ? { shiny: true } : {}), kit: kitNow(m) })
 
-export function tripTo(g: Game, squad: string[], place: Biome, way: 0 | 1 | 2 | 'here', lead: Lead | null): TripRecord {
+export function tripTo(g: Game, squad: string[], place: Biome, way: 0 | 1 | 2 | 'here', lead: Lead | null, pace?: Pace): TripRecord {
   const w = g.wild
   const foes = way === 'here' ? [{ uid: 'wild', form: w!.form, lv: campLevel(g), ...(w!.shiny ? { shiny: true } : {}) }] : lead!.foes
   return {
     v: 1, n: g.trips.n, place, way, squad: squad.map((id) => entrant(monOf(g, id)!)), foes, edges: g.trips.edges, acts: [],
-    ...(way === 'here' ? { hp: w!.hp / w!.max } : {}), ...(foes[0] && g.dex[foes[0].form]?.own ? { owned: true } : {}),
+    ...(way === 'here' ? { hp: w!.hp / w!.max, since: w!.from } : pace ? { pace } : {}), ...(foes[0] && g.dex[foes[0].form]?.own ? { owned: true } : {}),
   }
 }
 /** The one standing by the camp grows with you: a little under your strongest, a legendary a little over. */
 export const campLevel = (g: Game): number => Math.max(2, Math.min(70, g.trips.best + (g.wild?.rarity === 'L' ? 2 : -3)))
 export const keepTrip = (t: TripRecord | null): void => { try { if (t) localStorage.setItem(TRIP_KEY, JSON.stringify(t)); else localStorage.removeItem(TRIP_KEY) } catch { /* it cannot be picked up again */ } }
+/** Is the one this fight is with still by the camp? It may have been caught on another device, or have moved on with the day. */
+export const campStands = (g: Game, t: TripRecord): boolean =>
+  t.way !== 'here' || Boolean(g.wild && !g.wild.caught && g.wild.form === t.foes[0]?.form && (t.since === undefined || t.since === g.wild.from))
+/** The choices made so far, up to the first ball or berry that is no longer in the Bag (used on another device since): the fight goes on from there. */
+export function stillHeld(g: Game, acts: readonly string[]): string[] {
+  const used: Record<string, number> = {}
+  const cut = acts.findIndex((a) => { const id = itemOf(a); return id !== null && (used[id] = (used[id] ?? 0) + 1) > (id === 'poke-ball' ? TRIP_BALLS : g.inv[id] ?? 0) })
+  return cut < 0 ? [...acts] : acts.slice(0, cut)
+}
 export function keptTrip(g: Game): TripRecord | null {
   try {
     const t = readTrip(localStorage.getItem(TRIP_KEY) ?? undefined)
-    if (t && t.n === g.trips.n && t.foes.length && t.squad.every((e) => monOf(g, e.uid))) return t
+    if (t && t.n === g.trips.n && t.foes.length && t.squad.every((e) => monOf(g, e.uid)) && campStands(g, t)) return { ...t, acts: stillHeld(g, t.acts) }
     localStorage.removeItem(TRIP_KEY)
   } catch { /* nothing kept */ }
   return null

@@ -10,13 +10,14 @@ import { GridSprite, useNatural } from '../lib/pixel.tsx'
 import { typeColor } from '../screens/types.ts'
 import { useClock } from '../screens/Sky.tsx'
 import { Stage } from '../screens/Stage.tsx'
+import { spriteScale } from './layout.ts'
 import { lightAt, litFilter, lookOf, type Ctx, type Layout, type Spot } from '../screens/stage.ts'
 
 export interface View { w: number; h: number; k: number; lay: Layout; dark: number }
 export interface PlaceProps {
   place: Biome
-  /** where the ground begins, as a share of the height */
-  horizon?: number
+  /** where the ground begins, as a share of the height (or worked out from the size, in screen pixels) */
+  horizon?: number | ((w: number, h: number) => number)
   /** discs to stand on, as shares of the size (a battle); without them the place is bare */
   foe?: [x: number, y: number]
   me?: [x: number, y: number]
@@ -46,7 +47,7 @@ export function Place({ place, horizon = 0.44, foe, me, meType, seed, paint, cla
   const w = Math.max(1, Math.ceil(cw / k)), h = Math.max(1, Math.ceil(ch / k))
   const spot = (p: [number, number] | undefined, rx: number): Spot => ({ x: Math.round(w * (p?.[0] ?? 0.5)), y: Math.round(h * (p?.[1] ?? 0.7)), rx: Math.round(rx), ry: Math.max(4, Math.round(rx * 0.28)) })
   const wide = Math.min(w, 240)
-  const lay: Layout = { w, h, horizon: Math.round(h * horizon), foe: spot(foe, wide * 0.19), me: spot(me, wide * 0.25) }
+  const lay: Layout = { w, h, horizon: Math.round(h * (typeof horizon === 'function' ? horizon(cw || 1, ch || 1) : horizon)), foe: spot(foe, wide * 0.19), me: spot(me, wide * 0.25) }
   const s = { lay, minutes, score: null, theme: sceneItem(place), biome: place, seed: seed ?? place, partnerTc: meType ? typeColor(meType) : undefined, bare: !foe }
   const look = lookOf({ ...s, t: 0 })
   const light = look.cave ? { b: 0.86, s: 0.9, warm: 0 } : lightAt(look.minutes, 0)
@@ -85,9 +86,7 @@ export function Figure({ form, shiny, size, back, still, className = '', max = 5
   const art = back && rear ? rear : { path: front, gif: front.endsWith('.gif'), crop: front.endsWith('.gif') ? undefined : boxes?.[form], hold: !front.endsWith('.gif') && !boxes }
   const { px, onLoad } = useNatural(art.path)
   const own = art.crop ? [art.crop[2] - art.crop[0], art.crop[3] - art.crop[1]] : px
-  // the whole number of screen pixels to one of the sprite's: as near the size asked for as it goes without passing it by much
-  let k = own ? Math.max(1, Math.min(max, Math.round(size / Math.max(own[0], own[1])))) : 2
-  while (own && k > 1 && Math.max(own[0], own[1]) * k > size * 1.2) k--
+  const k = own ? spriteScale(Math.max(own[0], own[1]), size, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, max) : 2
   return (
     <>
       {!px && <img src={art.path} alt="" hidden onLoad={onLoad} />}

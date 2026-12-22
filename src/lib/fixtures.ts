@@ -6,6 +6,7 @@
 //   ?fixture=boss    a full party in a boss week, with the boss weak enough to throw at
 //   add &band=<score> to give any of them a band: fourteen measured nights, the last one scoring that (0 to 100); &band=wait is a band whose reading for this morning has not arrived
 //   add &shelve=guitar to take that kind of work off the Life OS list from today: the shop, feats and the boss's task for it go out of sight
+//   add &cardio=run (or none) to any of them: a fortnight of steps and recorded cardio from the band, the last run today; none is read, and no session
 //   add &news to any of them to have everything recent told again (reveals, toasts, chests)
 //
 // A fixture is a list of ordinary ledger events (a habit library, ticks, things
@@ -143,10 +144,17 @@ function withShelved(f: Fixture, tag: string): Fixture {
     .map((h) => (tagOf(h.id) === tag ? { ...h, spans: [{ from: '1970-01-01', to: f.today }] } : h))
   return { ...f, config: { ...f.config, payload: { ...f.config.payload, habits: JSON.stringify(habits) } } }
 }
-export const fixture = (name: string | null | undefined, band?: string | null, shelve?: string | null): Fixture | null => {
+/** A fortnight the band was worn: steps every day, and (for `run`) cardio on four days with today the last. `none`: the same with no session. */
+function withCardio(f: Fixture, how: string): Fixture {
+  const events = [...f.events]
+  for (let i = 0; i < 14; i++) events.push(ev('vitals', addDays(f.today, i - 13), { steps: 5200 + ((i * 2713) % 6100), cardioMin: how === 'run' && [2, 6, 9, 13].includes(i) ? 28 + i : 0 }, 21))
+  return { ...f, events }
+}
+export const fixture = (name: string | null | undefined, band?: string | null, shelve?: string | null, cardio?: string | null): Fixture | null => {
   if (!isFixture(name)) return null
   const f0 = BUILD[name]()
-  const f = shelve ? withShelved(f0, shelve) : f0
+  const f1 = shelve ? withShelved(f0, shelve) : f0
+  const f = cardio ? withCardio(f1, cardio) : f1
   if (band === 'wait') return withBand(f, null)
   const score = band === null || band === undefined || band === '' ? NaN : Number(band)
   return Number.isFinite(score) ? withBand(f, Math.max(0, Math.min(100, Math.round(score)))) : f

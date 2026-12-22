@@ -101,24 +101,26 @@ test('each edge changes a choice', () => {
 // ── trips, in the ledger ───────────────────────────────────────────────────
 import { foldGame, type Game } from './fold.ts'
 import { addDays, type DayFacts, type HabitFact } from './facts.ts'
-import { V24_START, joinLevel, leadsOf, readTrip, setupOf, SCOUT, STEPS_PER_TRIP, TRIP_BANK, TRIP_WELCOME, tripsOf, type TripRecord } from './trips.ts'
+import { farLevels, V24_START, WIND_BANK, WIND_WEEK, WIND_WELCOME, joinLevel, leadsOf, readTrip, setupOf, SCOUT, STEPS_PER_TRIP, TRIP_BANK, TRIP_WELCOME, tripsOf, type TripRecord } from './trips.ts'
 import { levelOf } from './rules.ts'
 
 const H = (id: string, tag: HabitFact['tag'], worth: number, frac: number): HabitFact => ({ id, tag, worth, pillar: worth === 100, frac, done: frac >= 1 })
-const dayOf = (n: number, o: { gym?: number; steps?: number; chores?: number } = {}): DayFacts => ({
-  day: addDays(V24_START, n), body: { steps: o.steps ?? 0 }, uses: [],
+const dayOf = (n: number, o: { gym?: number; steps?: number; chores?: number; cardio?: number } = {}): DayFacts => ({
+  day: addDays(V24_START, n), body: { steps: o.steps ?? 0, ...(o.cardio === undefined ? {} : { cardioMin: o.cardio }) }, uses: [],
   habits: [H('gym', 'fitness', 100, o.gym ?? 0), H('leetcode', 'code', 100, 0), ...Array.from({ length: 10 }, (_, i) => H(`c${i}`, 'routine', 1, i < (o.chores ?? 1) ? 1 : 0))],
 })
 const fold = (d: DayFacts[]): Game => foldGame(d, { instant: true })
 /** Go out as the screen does: look at the ways on, play the fight, write what was done. */
-function go(days: DayFacts[], o: { place?: TripRecord['place']; way?: TripRecord['way']; lv?: number; seed?: string; acts?: string[] } = {}): TripRecord {
+function go(days: DayFacts[], o: { place?: TripRecord['place']; way?: TripRecord['way']; lv?: number; seed?: string; acts?: string[]; pace?: TripRecord['pace']; since?: string } = {}): TripRecord {
   const g = fold(days), place = o.place ?? 'meadow', way = o.way ?? 0
-  const foes = way === 'here' ? [{ uid: 'wild', form: g.wild!.form, lv: 5 }] : leadsOf(place, g.trips.n, { regions: g.regions, badges: g.trips.badges, own: (id) => Boolean(g.dex[id]?.own), best: g.trips.best })[way].foes
-  const rec: TripRecord = { v: 1, n: g.trips.n, place, way, squad: [{ uid: g.partner.uid, form: g.partner.form, lv: o.lv ?? g.level }], foes, edges: g.trips.edges, acts: o.acts ?? [], ...(way === 'here' ? { hp: g.wild!.hp / g.wild!.max } : {}) }
+  const foes = way === 'here' ? [{ uid: 'wild', form: g.wild!.form, lv: 5 }] : leadsOf(place, g.trips.n, { regions: g.regions, badges: g.trips.badges, own: (id) => Boolean(g.dex[id]?.own), best: g.trips.best }, o.pace === 'far')[way].foes
+  const rec: TripRecord = { v: 1, n: g.trips.n, place, way, squad: [{ uid: g.partner.uid, form: g.partner.form, lv: o.lv ?? g.level }], foes, edges: g.trips.edges, acts: o.acts ?? [], ...(o.pace ? { pace: o.pace } : {}), ...(o.since ? { since: o.since } : {}), ...(way === 'here' ? { hp: g.wild!.hp / g.wild!.max } : {}) }
   if (!o.acts && foes.length) rec.acts = play(setupOf(rec, foes.length > 1), o.seed ?? 'x').list
   days[days.length - 1].uses!.push({ day: days[days.length - 1].day, item: '', uid: '', what: 'trip', to: JSON.stringify(rec) })
   return rec
 }
+/** A catch that cannot fail and needs nothing from the Bag: worn out by one far stronger, then a plain ball. */
+const SURE = { lv: 100, acts: ['m0', 'm0', 'm0', 'b:poke-ball'] }
 const wayWhere = (kind: string, from = 0): { n: number; place: 'meadow' } => { for (let n = from; ; n++) if (leadsOf('meadow', n, { regions: 1, badges: 0, own: () => false, best: 9 })[2].kind === kind) return { n, place: 'meadow' } }
 
 test('walking and habits earn trips, up to a point', () => {
@@ -150,7 +152,7 @@ test('a trip is paid once: sent twice, or by two devices, it is one trip', () =>
 
 test('a habit ticked later the same day never rewrites a fight', () => {
   const days = [dayOf(0, { steps: 12000 })]
-  go(days, { acts: ['m0', 'b:master-ball'] })
+  go(days, SURE)
   const before = fold(days)
   assert.equal(before.trips.log[0].how, 'caught')
   days[0].habits = days[0].habits.map((h) => ({ ...h, frac: h.pillar ? 1 : h.frac, done: h.pillar || h.done }))
@@ -185,7 +187,7 @@ test('the wild Pokemon by the camp keeps the damage of a fight that did not end 
 test('a caught one is yours, balls and berries are spent and never below nothing', () => {
   const days = [dayOf(0, { steps: 12000 })]
   const g = fold(days), foe = leadsOf('meadow', 0, { regions: 1, badges: 0, own: (id) => Boolean(g.dex[id]?.own), best: g.level })[0].foes[0]
-  go(days, { acts: ['e:pomeg-berry', 'b:master-ball'] })
+  go(days, SURE)
   const after = fold(days)
   assert.equal(after.trips.log[0].how, 'caught')
   assert.ok(after.queue.some((m) => m.base === foe.form) || after.partner.base === foe.form)
@@ -215,11 +217,11 @@ test('going out beside a closed place finds the way in', () => {
 test('a Pokemon trained on trips evolves when told, and never past the partner’s last level', () => {
   const days = [dayOf(0, { steps: 12000 })]
   let i = 0
-  while (!fold(days).queue.length && i < 30) go(days, { seed: `q${i++}`, acts: ['b:master-ball'] })
+  while (!fold(days).queue.length && i < 30) go(days, { ...SURE, seed: `q${i++}` })
   const m = fold(days).queue[0]
   for (let k = 0; k < 90; k++) {
     const n = fold(days).trips.n
-    const rec: TripRecord = { v: 1, n, place: 'meadow', way: 0, squad: [{ uid: m.uid, form: m.form, lv: 60 }], foes: [{ uid: 'wild', form: 'caterpie', lv: 90 }], edges: [], acts: ['b:master-ball'] }
+    const rec: TripRecord = { v: 1, n, place: 'meadow', way: 0, squad: [{ uid: m.uid, form: m.form, lv: 100 }], foes: [{ uid: 'wild', form: 'caterpie', lv: 90 }], edges: [], acts: ['m0', 'm0', 'm0', 'm0', 'b:poke-ball'] }
     days[0].uses!.push({ day: days[0].day, item: '', uid: '', what: 'trip', to: JSON.stringify(rec) })
   }
   const grown = fold(days).queue.find((x) => x.uid === m.uid)!
@@ -241,11 +243,171 @@ test('a broken record is no trip', () => {
 test('what you catch joins at a level that badges raise, short of evolving, and the Lab counts only what it learns with you', () => {
   const days = [dayOf(0, { steps: 12000 })]
   const base = fold(days).lab.strength
-  go(days, { acts: ['b:master-ball'] })
+  go(days, SURE)
   const g = fold(days), m = g.queue[0]
   assert.equal(levelOf(m.xp), 5)
   assert.equal(m.joined, 5)
   assert.ok(joinLevel(99) < 16)
   const inParty = g.team.some((x) => x.uid === m.uid)
   if (!inParty) assert.ok(g.lab.strength <= base + 11, 'one, or eleven for a line with one stage')
+})
+
+// ── Endurance: recorded cardio, and what it is for ─────────────────────────
+import { CARDIO_WEEK, rhythmOf } from './fitness.ts'
+import { bodyOf } from './events.ts'
+
+const rep = (n: number, f: (i: number) => DayFacts): DayFacts[] => Array.from({ length: n }, (_, i) => f(i))
+
+test('only recorded cardio gives a second wind: not steps, not the gym, not a few minutes', () => {
+  const w = (o: Parameters<typeof dayOf>[1]) => fold([dayOf(0, {}), dayOf(1, o)]).trips.wind
+  assert.equal(fold([dayOf(0)]).trips.wind.bank, WIND_WELCOME)
+  assert.deepEqual(w({ steps: 40000, gym: 1, chores: 10 }), { bank: WIND_WELCOME, today: 0, week: 0 })
+  assert.equal(w({ cardio: 14 }).today, 0)
+  assert.deepEqual(w({ cardio: 15 }), { bank: WIND_WELCOME + 1, today: 1, week: 1 })
+  assert.equal(w({ cardio: 600 }).today, 1, 'an enormous session is one session')
+})
+
+test('a rest day takes nothing, and training every day gives no more than the week allows', () => {
+  const daily = fold(rep(7, (i) => dayOf(i, { cardio: 45 })))
+  assert.equal(daily.trips.wind.week, WIND_WEEK)
+  assert.equal(daily.trips.wind.today, 0)
+  const rested = fold([dayOf(0, { cardio: 30 }), ...rep(20, (i) => dayOf(i + 1))])
+  assert.equal(rested.trips.wind.bank, WIND_BANK, 'three weeks later it is still there')
+  // the count is any seven days, so there is no day of the week to wait for or cram before
+  assert.equal(fold([...rep(3, (i) => dayOf(i, { cardio: 30 })), ...rep(4, (i) => dayOf(i + 3)), dayOf(7, { cardio: 30 })]).trips.wind.today, 1)
+})
+
+test('far: the same path and the same trainer, rarer and stronger', () => {
+  const w = { regions: 3, badges: 4, own: () => false, best: 30 }
+  for (let n = 0; n < 40; n++) for (const place of ['meadow', 'cave', 'shore'] as const) {
+    const near = leadsOf(place, n, w), far = leadsOf(place, n, w, true)
+    assert.deepEqual(far.map((l) => l.kind === 'trainer' || l.kind === 'find' ? l.kind : 'mon'), near.map((l) => l.kind === 'trainer' || l.kind === 'find' ? l.kind : 'mon'))
+    assert.equal(far[2].trainer?.name, near[2].trainer?.name, 'the battle screen may look it up either way')
+    assert.equal(far[1].foes[0].lv, near[1].foes[0].lv + farLevels(w.best))
+    assert.notEqual(far[0].rarity, 'C')
+  }
+})
+
+test('a second wind is spent once, and one taken back by a correction never undoes the trip', () => {
+  const days = [dayOf(0, { steps: 12000, cardio: 30 })]
+  assert.equal(fold(days).trips.wind.bank, 2)
+  go(days, { ...SURE, pace: 'far' })
+  const once = fold(days)
+  assert.equal(once.trips.wind.bank, 1)
+  assert.equal(once.trips.log[0].pace, 'far')
+  assert.equal(once.trips.log[0].how, 'caught')
+  days[0].uses!.push(structuredClone(days[0].uses![0]))
+  assert.deepEqual(fold(days), once, 'sent twice is once')
+  // the run is deleted in Google Health that evening: what it caught stays, and the next one pays it back
+  days[0].body = { steps: 12000, cardioMin: 0 }
+  go(days, { ...SURE, pace: 'far' })
+  const less = fold(days)
+  assert.equal(less.trips.wind.bank, 0)
+  assert.equal(less.trips.n, 2)
+  assert.equal(fold([...days, dayOf(1, { cardio: 30 })]).trips.wind.bank, 0)
+  assert.equal(fold([...days, dayOf(1, { cardio: 30 }), dayOf(2, { cardio: 30 })]).trips.wind.bank, 1)
+})
+
+test('roads: one trip learns every road out, and the trip itself is an ordinary one', () => {
+  const days = [dayOf(0, { steps: 12000 })]
+  go(days, { acts: ['run'], pace: 'roads' })
+  const g = fold(days)
+  assert.deepEqual(g.trips.open.sort(), ['flowers', 'meadow', 'plain', 'shore'])
+  assert.deepEqual(g.trips.log[0].found?.sort(), ['flowers', 'plain', 'shore'])
+  assert.equal(g.trips.at.meadow, 1, 'it is still counted as one visit')
+  assert.equal(g.trips.bank, fold([dayOf(0, { steps: 12000 })]).trips.bank - 1)
+})
+
+test('a second wind means nothing beside the camp, and an unknown one is no trip', () => {
+  const base = { v: 1, n: 0, place: 'meadow', squad: [{ uid: 'a', form: 'charmander', lv: 5 }], foes: [{ uid: 'wild', form: 'caterpie', lv: 5 }], edges: [], acts: [] }
+  assert.equal(readTrip(JSON.stringify({ ...base, way: 'here', pace: 'far' })), null)
+  assert.equal(readTrip(JSON.stringify({ ...base, way: 0, pace: 'faster' })), null)
+  assert.ok(readTrip(JSON.stringify({ ...base, way: 0, pace: 'far' })))
+})
+
+test('the dials: endurance is cardio alone, unknown days are not missed days, rest is not a fault', () => {
+  const r = (d: DayFacts[]) => rhythmOf(d)
+  assert.equal(r(rep(14, (i) => dayOf(i, { steps: 15000, gym: 1 }))).endurance.word, 'No reading')
+  assert.deepEqual(r(rep(14, (i) => dayOf(i, { cardio: 0, steps: 15000 }))).endurance, { share: 0, word: 'Resting', week: 0, since: null })
+  const twice = r(rep(14, (i) => dayOf(i, { cardio: i % 7 === 2 || i % 7 === 5 ? 30 : 0 })))
+  assert.equal(twice.endurance.word, 'Steady')
+  assert.equal(twice.endurance.share, 1)
+  assert.equal(twice.endurance.week, CARDIO_WEEK)
+  assert.equal(twice.strength.word, 'Resting')
+  // every day of it is no steadier than what was meant, and one long day is one day
+  assert.equal(r(rep(14, (i) => dayOf(i, { cardio: 60 }))).endurance.share, 1)
+  assert.ok(r(rep(14, (i) => dayOf(i, { cardio: i === 13 ? 600 : 0 }))).endurance.share < 0.5)
+  // half the week never synced: judged on the half that did
+  const patchy = rep(14, (i) => dayOf(i, i % 7 < 3 ? { cardio: i % 7 === 1 ? 30 : 0 } : {}))
+  assert.equal(r(patchy).endurance.share, 1)
+  assert.equal(r([...rep(20, (i) => dayOf(i, { cardio: 0 })), dayOf(20, { cardio: 30 })]).endurance.word, 'Building')
+  assert.equal(r([dayOf(0, { cardio: 30 }), ...rep(12, (i) => dayOf(i + 1, { cardio: 0 })), dayOf(13, { cardio: 30 })]).endurance.word, 'Returning')
+})
+
+test('the reading comes down the ledger: newest wins, null takes it back, and it changes no day before version 24', () => {
+  const e = (at: string, cardioMin: number | null) => ({ type: 'vitals', day: '2026-12-22', at, payload: { cardioMin } })
+  assert.deepEqual(bodyOf([e('1', 30), e('2', 0)]), { '2026-12-22': { cardioMin: 0 } })
+  assert.deepEqual(bodyOf([e('1', 30), e('2', null)]), { '2026-12-22': {} })
+  const old = (o: object) => fold(rep(6, (i) => ({ ...dayOf(i - 8, { steps: 9000, gym: 1, chores: 8 }), ...(o as DayFacts) })).map((d, i) => ({ ...d, day: addDays(V24_START, i - 8) })))
+  assert.deepEqual(old({ body: { steps: 9000, cardioMin: 45 } }), old({ body: { steps: 9000 } }))
+})
+
+// ── what a trip takes from the Bag, and who was standing by the camp ────────
+test('a ball that is not in the Bag catches nothing, and is not paid for', () => {
+  const days = [dayOf(0, { steps: 12000 })], had = fold(days).inv['master-ball'] ?? 0
+  assert.equal(had, 0)
+  go(days, { acts: ['b:master-ball', 'e:pomeg-berry'] })
+  const g = fold(days)
+  assert.equal(g.trips.log[0].how, 'left')
+  assert.ok(Object.values(g.inv).every((n) => n >= 0))
+  assert.equal(g.queue.length, fold([dayOf(0, { steps: 12000 })]).queue.length)
+})
+
+test('a trip packs three plain balls, and the fourth is not there', () => {
+  const t: Setup = { kind: 'wild', seed: 'z', rarity: 'L', foes: [{ uid: 'f', form: 'mewtwo', lv: 60 }], squad: [{ uid: 'a', form: 'charizard', lv: 60 }], edges: ['steps'] }
+  const end = replay(t, Array(6).fill('b:poke-ball'), (id) => (id === 'poke-ball' ? 3 : 0))
+  assert.ok(end.spent.length <= 3)
+})
+
+test('a correction to an earlier day cannot strand the trips made after it', () => {
+  const days = [dayOf(0, { steps: 12000 }), dayOf(1, { steps: 12000 })]
+  days.pop()
+  go(days, SURE)
+  const got = fold(days).queue[0].uid
+  days.push(dayOf(1, { steps: 12000 }))
+  go(days, SURE); go(days, { acts: ['run'] })
+  const full = fold(days)
+  assert.equal(full.trips.n, 3)
+  // the first day's trip goes void (its record was never delivered): the later two still stand
+  const lost = structuredClone(days); lost[0].uses = []
+  const g = fold(lost)
+  assert.equal(g.trips.n, 3)
+  assert.equal(g.trips.log.length, 2)
+  // and one of the three who went having gone does not undo the trip for the rest
+  const two = structuredClone(days), rec = JSON.parse(two[1].uses![0].to!) as TripRecord
+  rec.squad.push({ uid: 'nobody.2026-01-01', form: 'pidgey', lv: 5 })
+  two[1].uses![0].to = JSON.stringify(rec)
+  assert.equal(fold(two).trips.n, 3)
+  assert.ok(got)
+})
+
+test('a fight with the one by the camp never touches the next one to stand there', () => {
+  const days = [dayOf(0, { steps: 12000 })], w = fold(days).wild!
+  go(days, { way: 'here', ...SURE, since: addDays(w.from, -3) })
+  const g = fold(days)
+  assert.equal(g.trips.n, 1)
+  assert.equal(g.trips.log[0].how, 'fled')
+  assert.equal(g.wild!.hp, w.hp)
+  assert.equal(g.queue.length, 0)
+  const right = [dayOf(0, { steps: 12000 })]
+  go(right, { way: 'here', ...SURE, since: w.from })
+  assert.equal(fold(right).trips.log[0].how, 'caught')
+})
+
+test('caught by the camp on one device and by a perfect day on another: one Pokemon', () => {
+  const days = [dayOf(0, { steps: 12000 })], w = fold(days).wild!
+  go(days, { way: 'here', ...SURE, since: w.from })
+  days[0].habits = days[0].habits.map((h) => ({ ...h, frac: 1, done: true }))
+  const g = fold(days)
+  assert.equal([g.partner, ...g.queue].filter((m) => m.base === w.form && m.from === days[0].day).length, 1)
 })

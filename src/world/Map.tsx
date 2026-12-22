@@ -57,16 +57,16 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
           <h2>{isOpen || isNear ? r.name : 'Under the mist'}</h2>
           {isOpen && <span className="map-lv">{done > 0 ? `${done} ${done === 1 ? 'trip' : 'trips'}` : 'Unexplored'}</span>}
         </div>
-        <p>{isOpen ? r.line : isNear ? `Go out beside it ${SCOUT - scouted(sel, trips.at)} more ${SCOUT - scouted(sel, trips.at) === 1 ? 'time' : 'times'} and you will find the way in.` : 'No road from here goes that far yet.'}</p>
+        <p>{isOpen ? r.line : isNear ? `Go out beside it ${SCOUT - scouted(sel, trips.reach)} more ${SCOUT - scouted(sel, trips.reach) === 1 ? 'time' : 'times'} and you will find the way in.` : 'No road from here goes that far yet.'}</p>
         {isOpen && folk.length > 0 && (
           <div className="folk" aria-label={`${met.length} of ${folk.length} met here`}>
             {[...met, ...folk.filter((id) => !game.dex[id])].slice(0, 7).map((id) => <img key={id} src={still(id)} alt={game.dex[id] ? nameOf(id) : 'Not met yet'} width={96} height={96} className={`pix ${game.dex[id] ? '' : 'dim'}`} />)}
             <small><b>{met.length}</b>/{folk.length}</small>
           </div>
         )}
-        {isNear && <div className="scout" role="img" aria-label={`${scouted(sel, trips.at)} of ${SCOUT}`}>{Array.from({ length: SCOUT }, (_, i) => <i key={i} className={i < scouted(sel, trips.at) ? 'on' : ''} />)}<span>{PLACE_INFO[sel].kin}</span></div>}
+        {isNear && <div className="scout" role="img" aria-label={`${scouted(sel, trips.reach)} of ${SCOUT}`}>{Array.from({ length: SCOUT }, (_, i) => <i key={i} className={i < scouted(sel, trips.reach) ? 'on' : ''} />)}<span>{PLACE_INFO[sel].kin}</span></div>}
         <div className="map-go">
-          <Boots n={trips.bank} />
+          <Boots n={trips.bank} wind={trips.wind.bank} />
           <button type="button" className="big b-amber" disabled={!isOpen || trips.bank < 1} onClick={() => nav.open({ k: 'trail', place: sel })}><b>{!isOpen ? 'Closed' : trips.bank < 1 ? 'No trips left' : 'Set out'}</b></button>
         </div>
       </section>

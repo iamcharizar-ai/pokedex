@@ -24,12 +24,17 @@ import { wait } from './fight.ts'
 import { everyone, monOf } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
-import { storyOf } from './story.ts'
+import { paintCamp } from './Home.tsx'
+import { daysLed, memories, storyOf } from './story.ts'
 
 type Page = 'about' | 'moves' | 'growth' | 'story'
 const PAGES: [Page, string][] = [['about', 'About'], ['moves', 'Moves'], ['growth', 'Growth'], ['story', 'Story']]
 /** What it is for in a fight, from its own numbers. */
-const roleOf = (form: string): string => { const [hp, atk, def, spe] = baseOf(form); return def + hp > atk + spe + 25 ? 'Wall' : spe >= 95 && atk >= 80 ? 'Fast striker' : atk >= 95 ? 'Heavy hitter' : spe >= 90 ? 'Scout' : 'All-rounder' }
+const ROLE: Record<string, [string, string]> = {
+  wall: ['Wall', 'Stands and takes it. Let it wear them down.'], fast: ['Fast striker', 'Goes first and hits hard. Do not let it be hit.'], heavy: ['Heavy hitter', 'One good turn is all it needs. Block first, then strike.'],
+  scout: ['Scout', 'Nearly always goes first. Use its tricks, then switch.'], all: ['All-rounder', 'No weak side and no great one. A safe one to send first.'],
+}
+const roleOf = (form: string): [string, string] => { const [hp, atk, def, spe] = baseOf(form); return ROLE[def + hp > atk + spe + 25 ? 'wall' : spe >= 95 && atk >= 80 ? 'fast' : atk >= 95 ? 'heavy' : spe >= 90 ? 'scout' : 'all'] }
 
 export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFacts[]; uid: string; nav: Nav }) {
   const m = monOf(game, uid)
@@ -60,11 +65,14 @@ export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFa
     setChange(null)
   }
   const shown = partner && !change ? game.display : change?.on ? change.to : m.form
+  const lo = xpForLevel(lv), hi = xpForLevel(lv + 1), full = Boolean(m.graduated), role = roleOf(m.form)
   return (
-    <div className="mon24" ref={root}>
+    <div className={`mon24 ${partner ? 'is-partner' : ''}`} ref={root}>
       <div className={`mon-stage ${change ? 'changing' : ''} ${change?.on ? 'changed' : ''}`} onPointerDown={down} onPointerUp={up}>
-        <Place place={biomeOfForm(m.form)} horizon={0.5} seed={m.uid} className="mon-place">
-          {(v) => <Stand key={shown + rear} className="mon-fig" x={v.w * v.k * 0.5} y={v.h * v.k * 0.9} form={shown} shiny={m.shiny} size={208} back={rear} asleep={partner && game.asleep} label={`${nameOf(m.form)}. Tap to say hello`} onClick={(el) => { play('tap'); react(el.querySelector('img.sprite'), el, taps.current++, { shiny: m.shiny }) }} />}
+        {/* anyone else stands where its kind lives; the partner is at home, by the fire, on the camp's own rug */}
+        <Place place={partner ? 'meadow' : biomeOfForm(m.form)} horizon={partner ? 0.42 : 0.5} seed={partner ? 'home' : m.uid} className="mon-place"
+          paint={partner ? paintCamp('meadow', (w, h) => ({ tent: { x: w - 52, y: h * 0.62 }, post: { x: -90, y: 0 }, fire: { x: 44, y: h * 0.7 } })) : undefined}>
+          {(v) => <>{partner && <i className="rug" style={{ left: v.w * v.k * 0.5, top: v.h * v.k - 62 }} aria-hidden />}<Stand key={shown + rear} className="mon-fig" x={v.w * v.k * 0.5} y={v.h * v.k - 52} form={shown} shiny={m.shiny} size={Math.min(208, Math.round((v.h * v.k - 128) / 1.12))} back={rear} asleep={partner && game.asleep} label={`${nameOf(m.form)}. Tap to say hello`} onClick={(el) => { play('tap'); react(el.querySelector('img.sprite'), el, taps.current++, { shiny: m.shiny }) }} /></>}
         </Place>
         <header className="mon-top">
           <button type="button" className="w-back" onClick={nav.back} aria-label="Back"><span aria-hidden>‹</span></button>
@@ -72,18 +80,21 @@ export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFa
             {naming !== null
               ? <form className="namer" onSubmit={(e) => { e.preventDefault(); if (naming.trim() !== (m.nick ?? '')) useItem('', m.uid, 'nick', naming.trim()); setNaming(null) }}><input autoFocus maxLength={14} value={naming} onChange={(e) => setNaming(e.target.value)} placeholder={nameOf(m.form)} aria-label="Its name" /><button type="submit">Save</button></form>
               : <button type="button" className="mon-h" onClick={() => setNaming(m.nick ?? '')} aria-label={`${m.nick ?? nameOf(m.form)}. Change its name`}><h1>{m.nick ?? nameOf(m.form)}{m.shiny && <em> ★</em>}</h1><i aria-hidden>✎</i></button>}
-            <small>No. {String(r.d).padStart(3, '0')}{m.nick ? ` · ${nameOf(m.form)}` : ''} · {partner ? 'Your partner' : inTeam ? 'In the party' : 'In storage'}</small>
+            <small>No. {String(r.d).padStart(3, '0')}{m.nick ? ` · ${nameOf(m.form)}` : ''} · {partner ? `Partner for ${daysLed(game, m)} days` : inTeam ? 'In the party' : 'In storage'}</small>
           </div>
           <span className="mon-lv">Lv<b>{lv}</b></span>
         </header>
-        <div className="mon-types">{types.map((t) => <TypeSign key={t} t={t} />)}</div>
+        <div className="mon-plate">
+          <div className="mon-kind">{types.map((t) => <TypeSign key={t} t={t} />)}<b>{role[0]}</b></div>
+          <div className="mon-xp" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={full ? 100 : Math.round(((m.xp - lo) / (hi - lo)) * 100)} aria-label={full ? 'Fully trained' : `Level ${lv}, on the way to ${lv + 1}`}><i><u style={{ width: `${full ? 100 : Math.max(2, ((m.xp - lo) / (hi - lo)) * 100)}%` }} /></i><span>{full ? 'Fully trained' : `${Math.round(hi - m.xp).toLocaleString('en-IN')} XP to Lv ${lv + 1}`}</span></div>
+        </div>
         <button type="button" className="rotate" onClick={() => { setRear(!rear); play('click') }} aria-label={rear ? 'See its front' : 'See its back'}>⟲</button>
         {all.length > 1 && <><button type="button" className="mon-turn l" onClick={() => turn(-1)} aria-label="The one before">‹</button><button type="button" className="mon-turn r" onClick={() => turn(1)} aria-label="The next one">›</button></>}
         {change && <p className="change-say" role="status">{change.on ? `${nameOf(change.from)} became ${nameOf(change.to)}!` : `${m.nick ?? nameOf(change.from)} is changing...`}</p>}
       </div>
       <div className="mon-tabs" role="tablist" aria-label="About it" style={{ ['--tc' as string]: typeColor(r.t) }}>{PAGES.map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={page === id} onClick={() => { setPage(id); play('tap') }}>{name}{id === 'growth' && ready && <i className="dot" />}</button>)}</div>
       <div className="mon-page" key={page} role="tabpanel">
-        {page === 'about' && <About game={game} m={m} lv={lv} hearts={hearts} nav={nav} />}
+        {page === 'about' && <About game={game} facts={facts} m={m} hearts={hearts} nav={nav} say={role[1]} onStory={() => { setPage('story'); play('tap') }} />}
         {page === 'moves' && <Moves m={m} lv={lv} />}
         {page === 'growth' && <Growth game={game} m={m} lv={lv} evoAt={evoAt} into={into} ready={ready} partner={partner} busy={change !== null} onEvolve={(to) => void evolve(to)} nav={nav} />}
         {page === 'story' && <Story game={game} facts={facts} m={m} />}
@@ -92,16 +103,18 @@ export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFa
   )
 }
 
-function About({ game, m, lv, hearts, nav }: { game: Game; m: Mon; lv: number; hearts: number; nav: Nav }) {
-  const lo = xpForLevel(lv), hi = xpForLevel(lv + 1), full = m.graduated ? true : false
+function About({ game, facts, m, hearts, nav, say, onStory }: { game: Game; facts: DayFacts[]; m: Mon; hearts: number; nav: Nav; say: string; onStory: () => void }) {
+  const past = useMemo(() => memories(storyOf(game, facts, m)), [game, m])
   const base = baseOf(m.form), bond = bondLevel(hearts), next = HEART_LEVELS[bond]
   const types = typesOf(m.form), weak = ALL_TYPES.filter((t) => effect(t, types) > 1), tough = ALL_TYPES.filter((t) => effect(t, types) < 1)
   return (
     <>
-      <div className="xp-row"><span>{full ? 'Fully trained' : `${Math.round(hi - m.xp).toLocaleString('en-IN')} XP to Lv ${lv + 1}`}</span><i className="xp"><u style={{ width: `${full ? 100 : Math.max(2, ((m.xp - lo) / (hi - lo)) * 100)}%` }} /></i></div>
+      <p className="lead24">{say}</p>
+      <button type="button" className="keeps" onClick={onStory} aria-label="Its story">
+        {past.map((p, i) => <span key={i}><i><img src={still(p.form, m.shiny)} alt="" width={96} height={96} className="pix" /><ItemIcon id={p.icon} size={24} /></i><time>{fmtDay(p.day)}</time><b>{p.text}</b></span>)}
+      </button>
       <dl className="stats24">{(['HP', 'Attack', 'Defence', 'Speed'] as const).map((n, i) => <div key={n}><dt>{n}</dt><dd><i style={{ width: `${Math.min(100, (base[i] / 150) * 100)}%` }} className={base[i] >= 95 ? 'hi' : base[i] < 55 ? 'lo' : ''} /></dd></div>)}</dl>
       <ul className="facts24">
-        <li><small>Role</small><b>{roleOf(m.form)}</b></li>
         <li><small>Bond</small><b>{'♥'.repeat(bond)}<s>{'♥'.repeat(5 - bond)}</s></b><em>{next ? `${next - hearts} to go` : 'Best friends'}</em></li>
         <li><small>Trips</small><b>{m.trips ?? 0}</b></li>
         {m.nature && <li><small>Nature</small><b>{m.nature.name}</b></li>}
@@ -189,7 +202,7 @@ function Story({ game, facts, m }: { game: Game; facts: DayFacts[]; m: Mon }) {
   return (
     <>
       <p className="lead24">{days === 1 ? 'One day' : `${days} days`} together.</p>
-      <ol className="story24">{(all ? pages : pages.slice(0, 12)).map((p, i) => <li key={i} className={p.big ? 'big-day' : ''}><ItemIcon id={p.icon} size={24} /><time>{fmtDay(p.day)}</time><p>{p.text}</p></li>)}</ol>
+      <ol className="story24">{(all ? pages : pages.slice(0, 12)).map((p, i) => <li key={i} className={p.big ? 'big-day' : ''}><ItemIcon id={p.icon} size={24} /><time>{fmtDay(p.day)}</time><p>{p.text}</p>{p.big && <img className="then pix" src={still(p.form, m.shiny)} alt={`As ${nameOf(p.form)}`} width={96} height={96} loading="lazy" />}</li>)}</ol>
       {!all && pages.length > 12 && <button type="button" className="mini wide" onClick={() => setAll(true)}>Read back to the start ({pages.length - 12} more)</button>}
     </>
   )

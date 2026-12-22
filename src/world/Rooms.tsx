@@ -5,7 +5,8 @@ import type { Game } from '../../core/fold.ts'
 import { ITEMS, itemName } from '../../core/economy.ts'
 import { SLEEP_HABIT } from '../../core/rules.ts'
 import { EDGES } from '../../core/battle.ts'
-import { STEPS_PER_TRIP, sumTrips, type TripSource } from '../../core/trips.ts'
+import { STEPS_PER_TRIP, sumTrips, WIND_WEEK, type TripSource } from '../../core/trips.ts'
+import { CARDIO_DAY_MIN, rhythmOf, type Pace as Rhythm } from '../../core/fitness.ts'
 import { Choices, LeaderCard, Pace, RulesTab, SlipNote, Talk, TrainerTab } from '../App.tsx'
 import { BossLog, BossTile } from '../Boss.tsx'
 import { FrontierWin, LegendWin } from '../Champion.tsx'
@@ -55,12 +56,16 @@ export function Room({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
 const FROM: Record<TripSource, [string, string]> = { steps: ['Walking', 'float-stone'], code: ['Code', 'scope-lens'], fitness: ['Gym', 'muscle-band'], arbor: ['Arbor', 'miracle-seed'], guitar: ['Guitar', 'metronome'], chores: ['Half your habits', 'journal'] }
 function Day({ view }: { view: Store }) {
   const { game, facts, nights } = view, f = facts[facts.length - 1], habits = f?.habits ?? [], steps = f?.body?.steps
-  const got = game.trips.from
+  const got = game.trips.from, wind = game.trips.wind, ran = f?.body?.cardioMin, r = rhythmOf(facts)
   return (
     <>
       <section className="day24">
         <h2>{sumTrips(got) || 'No'} {sumTrips(got) === 1 ? 'trip' : 'trips'} earned today</h2>
         <ul>{(Object.keys(FROM) as TripSource[]).filter((s) => s === 'steps' || s === 'chores' || habits.some((h) => h.pillar && h.tag === s)).map((s) => <li key={s} className={got[s] ? 'on' : ''}><ItemIcon id={FROM[s][1]} size={24} /><span><b>{FROM[s][0]}</b><small>{s === 'steps' ? (typeof steps === 'number' ? `${steps.toLocaleString('en-IN')} steps · one for each ${STEPS_PER_TRIP.toLocaleString('en-IN')}` : 'No reading yet') : got[s] ? 'Done' : s === 'chores' ? `${habits.filter((h) => !h.pillar && h.frac >= 1).length} of ${habits.filter((h) => !h.pillar).length} ticked` : 'Not yet'}</small></span><em>+{got[s] ?? 0}</em></li>)}</ul>
+        <h3>Second wind <small>{wind.bank} waiting</small></h3>
+        <p className="wind-say"><ItemIcon id="swift-wing" size={48} /><span>{typeof ran !== 'number' ? `No exercise reading for today yet. A run, ride, swim or row of ${CARDIO_DAY_MIN} minutes, recorded on the band or in Google Health, gives one.` : ran >= CARDIO_DAY_MIN ? wind.today ? `${ran} min of cardio today: that is one.` : `${ran} min of cardio today. This week has given its ${WIND_WEEK}: the rest is for you.` : ran > 0 ? `${ran} min of cardio so far. ${CARDIO_DAY_MIN} makes a second wind.` : `No cardio recorded today, and nothing is lost: they wait. Steps do not make one.`}</span></p>
+        <h3>Your rhythm</h3>
+        <ul className="rhythm">{([['Strength', 'red', r.strength, `${r.strength.week} this week`], ['Endurance', 'blue', r.endurance, r.endurance.word === 'No reading' ? 'Waiting for Google Health' : `${r.endurance.week} this week`], ['Movement', 'green', r.movement, r.movement.word === 'No reading' ? 'Waiting for Google Health' : `${r.movement.week.toLocaleString('en-IN')} steps a day`]] as [string, string, Rhythm, string][]).map(([name, tone, p, note]) => <li key={name}><b>{name}</b><i className={`d-${tone}`}><u style={{ width: `${Math.round(p.share * 100)}%` }} /></i><span>{note}</span></li>)}</ul>
         {game.trips.edges.length > 0 && <><h3>In battle today</h3><ul className="edges">{game.trips.edges.map((e) => <li key={e}><ItemIcon id={EDGES[e].icon} size={24} /><span><b>{EDGES[e].name}</b>{EDGES[e].text}</span></li>)}</ul></>}
       </section>
       <SlipNote game={game} />

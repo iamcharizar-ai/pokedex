@@ -1,25 +1,24 @@
 // The party: six Pokemon standing together at the camp, and the storage box under them. Tap one to go to it; Arrange to move them about.
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { nameOf, type Game, type Mon } from '../../core/fold.ts'
 import { SPECIES } from '../../core/species.ts'
 import { bondLevel, levelOf } from '../../core/rules.ts'
 import { ALL_TYPES, effect } from '../../core/types.ts'
 import type { Biome } from '../../core/places.ts'
-import { knows, MOVE_LIST } from '../../core/moves.ts'
+import { MOVE_LIST } from '../../core/moves.ts'
 import { useBoxes } from '../Fit.tsx'
 import { fitOf } from '../Fit.tsx'
 import { still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
 import { move } from '../Team.tsx'
 import { TypeSign, typesOf } from './bits.tsx'
-import { paintFire, paintFireflies, paintPath } from './camp.ts'
+import { paintFireflies, paintPath } from './camp.ts'
 import { readyToGrow, soilOf } from './Home.tsx'
-import { called } from './outing.ts'
+import { partyLayout } from './layout.ts'
+import { called, kitNow } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
 
-/** Where each of the six stands: the partner in front, two at its shoulders, three behind. x, y as shares of the scene, and size. */
-const STANDS: [number, number, number][] = [[0.5, 0.95, 152], [0.17, 0.83, 104], [0.83, 0.83, 104], [0.27, 0.6, 78], [0.52, 0.55, 78], [0.77, 0.6, 78]]
 type Sort = 'level' | 'new' | 'type' | 'dex'
 const SORTS: [Sort, string][] = [['level', 'Strongest'], ['new', 'Newest'], ['type', 'Type'], ['dex', 'Number']]
 
@@ -28,6 +27,10 @@ export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: 
   const [arrange, setArrange] = useState(false), [held, setHeld] = useState<string | null>(null)
   const [sort, setSort] = useState<Sort>('level'), [find, setFind] = useState('')
   const boxes = useBoxes()
+  const scene = useRef<HTMLDivElement>(null), [cw, setCw] = useState(0)
+  useLayoutEffect(() => { const el = scene.current; if (!el) return; const read = () => setCw(el.clientWidth); read(); const ro = new ResizeObserver(read); ro.observe(el); return () => ro.disconnect() }, [])
+  const lay = partyLayout(Math.min(cw || 375, 520))
+  const mid = Math.max(0, (cw - 520) / 2)
   const grow = new Set(readyToGrow(game).map((m) => m.uid))
   const party = new Set(six.flatMap((m) => (m ? [m.uid] : [])))
   const box = useMemo(() => {
@@ -48,14 +51,14 @@ export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: 
   // the team against every type: what hits it hard twice over, and what nobody can answer
   const team = six.filter((m): m is Mon => m !== null)
   const weak = ALL_TYPES.map((t) => [t, team.filter((m) => effect(t, typesOf(m.form)) > 1).length - team.filter((m) => effect(t, typesOf(m.form)) < 1).length] as const).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4)
-  const hits = new Set(team.flatMap((m) => knows(m.form, levelOf(m.xp)).filter((id) => MOVE_LIST[id].p).map((id) => MOVE_LIST[id].t)))
+  const hits = new Set(team.flatMap((m) => kitNow(m).filter((id) => MOVE_LIST[id].p).map((id) => MOVE_LIST[id].t)))
   const gaps = ALL_TYPES.filter((t) => ![...hits].some((h) => effect(h, [t]) > 1)).slice(0, 5)
   return (
     <div className="w-scroll partytab">
-      <div className="formation">
-        <Place place={place} horizon={0.34} paint={(g, v, t) => { if (place !== 'cliff') paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }); paintFire(g, Math.round(v.w * 0.5), Math.round(v.h * 0.64), t, v.dark); paintFireflies(g, v.w, v.h, v.lay.horizon, t, v.dark) }}>
-          {(v) => six.map((m, i) => {
-            const [x, y, size] = STANDS[i], X = v.w * v.k * x, Y = v.h * v.k * y
+      <div className="formation" ref={scene} style={{ height: lay.h }}>
+        <Place place={place} horizon={lay.horizon} paint={(g, v, t) => { if (place !== 'cliff') paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }); paintFireflies(g, v.w, v.h, v.lay.horizon, t, v.dark) }}>
+          {() => six.map((m, i) => {
+            const { x, y: Y, size } = lay.stands[i], X = x + mid
             if (!m) return <button key={i} type="button" className={`stand hole ${held ? 'can' : ''}`} style={{ left: X, top: Y }} onClick={() => tap(null, i)} aria-label="An open place">＋</button>
             return (
               <Stand key={m.uid} className={`pm pm-${i} ${held === m.uid ? 'held' : ''} ${arrange ? 'arr' : ''}`} z={i === 0 ? 4 : i < 3 ? 3 : 2} x={X} y={Y} form={i === 0 ? game.display : m.form} shiny={m.shiny} size={size} label={`${called(m, nameOf(m.form))}, level ${levelOf(m.xp)}${i === 0 ? ', your partner' : ''}`} onClick={() => tap(m.uid, i)}>

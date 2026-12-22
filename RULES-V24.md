@@ -16,9 +16,23 @@ untouched for 16 days, while steps were read on 73 days at about 8,000 a day. Th
 | 5,000 steps | 1 trip (2 a day at most) |
 | A pillar done (code, gym, Arbor, guitar) | 1 trip each |
 | Half the day's habits | 1 trip |
+| 15 minutes of recorded cardio | 1 **second wind** (3 in any seven days at most; 2 wait overnight; the first morning has one) |
 | Not going | Nothing is taken. Up to 6 trips wait overnight |
 
 Everything version 22 and 23 pay (partner XP, tracks, leaders, the boss, the Lab, Momentum, the garden) is unchanged.
+
+## Endurance and the second wind (`core/fitness.ts`, `core/trips.ts`)
+
+Cardio is read from Google Health by Life OS (`lifeos/bridge/cardio.ts`). It is kept apart from Strength (Strong) and Movement (steps): steps never make cardio.
+
+A second wind is spent as you set out, and makes you say what the trip is for:
+
+- **Go far**: the same path past its turning. Uncommon and rare ones, 1 to 3 levels stronger (by your strongest), and better finds.
+- **All roads**: an ordinary trip that also finds every road out of the place, instead of three trips.
+- Or keep it.
+
+One a day, three in any seven days, whatever the length: an extra session is for you, not for the game. Rest costs nothing. A day not read is unknown, not missed. If a session is
+deleted later, the trip it paid for stands and the next second wind pays it back. The dials are a picture only: they pay nothing. `node tools/trip-odds.mjs` prints how near and far come out.
 
 ## Battles (`core/battle.ts`, `core/moves.ts`)
 
@@ -38,6 +52,9 @@ Everything version 22 and 23 pay (partner XP, tracks, leaders, the boss, the Lab
 - A trip is one `item_use` row (`what: 'trip'`): who went and at what level, what stood there, and the choices. Never the result. The fold runs the battle again.
 - The levels are written down because a habit ticked later the same day raises them and must not rewrite a fight already fought.
 - Trips are numbered. The same number twice (sent twice, or two devices) counts once, the first one.
+- A ball or berry that was not in the Bag when the trip is replayed is passed over: it catches nothing and is not paid for. Three plain balls come with a trip, never a fourth.
+- A trip whose number is ahead of the count still stands (a correction to an earlier day can void one, and must not strand the ones after it).
+- A fight with the Pokemon by the camp names the day it came. If it has gone since, nothing is caught twice and its successor is not touched.
 - A tick taken back never takes a trip or a catch away: the count goes below nothing and the next trips pay it back.
 - A fight left half way is kept on the device and picked up where it was.
 - `V24_START` is 2026-12-22. Every earlier day folds exactly as before (`core/oracle.test.ts`, `core/fixtures/golden.json`).
@@ -59,5 +76,5 @@ Bag, Party, Camp, Map, Dex, with the trainer card behind the portrait. `?classic
 
 ## Not built yet
 
-Reading cardio from Google Health (the Endurance dial: the camp shows Strength and Movement until then), the Forge workshop with shards placed one at a time,
+The Forge workshop with shards placed one at a time,
 real gym and raid battles, the Frontier's own challenges, the nursery and garden as places, overnight reports, keepsakes room.

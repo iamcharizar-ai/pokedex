@@ -15,6 +15,7 @@ import { play } from '../lib/sfx.ts'
 import type { View as Store } from '../lib/store.ts'
 import { mix } from '../screens/stage.ts'
 import { paintFire, paintFireflies, paintPath, paintPost, paintTent } from './camp.ts'
+import { campLayout, type CampLayout } from './layout.ts'
 import { called, everyone } from './outing.ts'
 import { Place, Stand, type View } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
@@ -22,12 +23,13 @@ import type { Nav } from './Shell.tsx'
 const SOIL: Partial<Record<Biome, string>> = { shore: '#e2c98c', snow: '#cfd9ec', volcano: '#6a5450', ruins: '#a39db4', steel: '#9aa2b0', cave: '#7a6b5c', canyon: '#c98a55', marsh: '#7d7a4c', plain: '#c9ab62' }
 export const soilOf = (b: Biome): string => SOIL[b] ?? '#c79a63'
 
-export const paintCamp = (place: Biome) => (g: Parameters<typeof paintFire>[0], v: View, t: number): void => {
+export const paintCamp = (place: Biome, at?: (w: number, h: number) => Pick<CampLayout, 'tent' | 'post' | 'fire'>) => (g: Parameters<typeof paintFire>[0], v: View, t: number): void => {
   const s = { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }
   if (place !== 'cliff') paintPath(g, s)
-  paintTent(g, Math.round(v.w * 0.81), Math.round(v.h * 0.545), v.dark, v.dark > 0.35)
-  paintPost(g, Math.round(v.w * 0.09), Math.round(v.h * 0.535), v.dark)
-  paintFire(g, Math.round(v.w * 0.17), Math.round(v.h * 0.655), t, v.dark)
+  const c = (at ?? campLayout)(v.w * v.k, v.h * v.k), px = (n: number) => Math.round(n / v.k)
+  paintTent(g, px(c.tent.x), px(c.tent.y), v.dark, v.dark > 0.35)
+  if (c.post) paintPost(g, px(c.post.x), px(c.post.y), v.dark)
+  paintFire(g, px(c.fire.x), px(c.fire.y), t, v.dark)
   paintFireflies(g, v.w, v.h, v.lay.horizon, t, v.dark)
 }
 
@@ -43,6 +45,8 @@ function greeting(g: Game, name: string, steps: number): string {
   const last = g.trips.log[g.trips.log.length - 1], quiet = g.days.slice(-8, -1).every((d) => d.pillars === 0)
   if (!g.days.some((d) => d.xp > 0 || d.ticked > 0)) return `This is ${name}. It has been waiting to meet you.`
   if (g.wild?.caught) return `${nameOf(g.wild.form)} came with us today!`
+  if (last?.day === g.today.day && last.found?.length) return `We know the way to ${ROUTES[last.found[0]].name} now!`
+  if (g.trips.wind.today) return `You ran, and ${name} has its second wind. We could go far.`
   if (last?.day === g.today.day && last.how === 'fled') return 'That one was quick. There will be another.'
   if (g.today.pillars > 0) return `${name} can tell you worked today.`
   if (steps >= 8000) return `${steps.toLocaleString('en-IN')} steps! ${name} is still catching up.`
@@ -72,27 +76,27 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   const egg = game.egg
   return (
     <div className="home24" ref={stage}>
-      <Place place={place} horizon={0.4} paint={paintCamp(place)}>
+      <Place place={place} horizon={(w, h) => campLayout(w, h).horizon} paint={paintCamp(place)}>
         {(v) => {
-          const X = (n: number) => v.w * v.k * n, Y = (n: number) => v.h * v.k * n
+          const c = campLayout(v.w * v.k, v.h * v.k)
           return (
             <>
               {standing && (
-                <Stand className="st-wild" x={X(0.34)} y={Y(0.425)} z={1} form={standing.form} shiny={standing.shiny} size={74} label={`A wild ${nameOf(standing.form)} near the camp`} onClick={() => nav.open({ k: 'trail', place, here: true })}>
+                <Stand className="st-wild" x={c.wild.x} y={c.wild.y} z={1} form={standing.form} shiny={standing.shiny} size={c.wild.size} label={`A wild ${nameOf(standing.form)} near the camp`} onClick={() => nav.open({ k: 'trail', place, here: true })}>
                   <span className={`wild-tag r-${standing.rarity}`}><b>{nameOf(standing.form)}</b><i><u style={{ width: `${(standing.hp / standing.max) * 100}%` }} /></i></span>
                 </Stand>
               )}
-              <Stand className="st-partner" x={X(0.52)} y={Y(v.h * v.k < 520 ? 0.68 : 0.735)} z={3} form={game.display} shiny={partner.shiny} size={188} asleep={game.asleep} label={`Say hello to ${name}`} onClick={(el) => { play('tap'); react(el.querySelector('img.sprite'), el, taps.current++, { shiny: partner.shiny, asleep: game.asleep }); setSaid(true) }}>
-                {said && <span className="bubble" role="status">{greeting(game, name, steps)}</span>}
+              <Stand className="st-partner" x={c.partner.x} y={c.partner.y} z={3} form={game.display} shiny={partner.shiny} size={c.partner.size} asleep={game.asleep} label={`Say hello to ${name}`} onClick={(el) => { play('tap'); react(el.querySelector('img.sprite'), el, taps.current++, { shiny: partner.shiny, asleep: game.asleep }); setSaid(true) }}>
+                {said && <span className="bubble aside" role="status" style={{ ['--bx' as string]: `${c.bubble.l - c.partner.x}px`, maxWidth: c.bubble.w } as CSSProperties}>{greeting(game, name, steps)}</span>}
               </Stand>
               {egg && (
-                <button type="button" className="spot" style={{ left: X(0.86), top: Y(0.69) }} onClick={() => nav.open({ k: 'room', id: 'nursery' })} aria-label={`The nursery: ${Math.round((egg.have / egg.need) * 100)} percent warm`}>
+                <button type="button" className="spot" style={{ left: c.egg.x, top: c.egg.y }} onClick={() => nav.open({ k: 'room', id: 'nursery' })} aria-label={`The nursery: ${Math.round((egg.have / egg.need) * 100)} percent warm, ${Math.max(0, egg.need - egg.have).toLocaleString('en-IN')} steps to go`}>
                   <span className={`egg-wobble s${Math.min(4, Math.floor((egg.have / egg.need) * 5))}`}><ItemIcon id={egg.kind} size={48} /></span>
-                  <b>{Math.max(0, egg.need - egg.have).toLocaleString('en-IN')} steps</b>
+                  <b>{Math.round((egg.have / egg.need) * 100)}%</b>
                 </button>
               )}
               {leader && !game.league.waiting && (
-                <button type="button" className="spot post" style={{ left: X(0.105), top: Y(0.545) }} onClick={() => nav.open({ k: 'room', id: 'gym' })} aria-label={`The gym: ${leader.name}, ${Math.round((game.league.hp / game.league.max) * 100)} percent left`}>
+                <button type="button" className="spot post" style={{ left: c.post.x, top: c.post.y }} onClick={() => nav.open({ k: 'room', id: 'gym' })} aria-label={`The gym: ${leader.name}, ${Math.round((game.league.hp / game.league.max) * 100)} percent left`}>
                   <b>{leader.name}</b>
                 </button>
               )}
@@ -106,9 +110,9 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
         <Dial name="Strength" icon="muscle-band" tone="red" share={rhythm.strength.share} word={rhythm.strength.word} onClick={() => nav.open({ k: 'room', id: 'day' })} />
         <div className="cdeck-mid">
           <button type="button" className={`big b-${act.tone}`} onClick={() => { play('click'); act.go() }}><b>{act.word}</b><small>{act.note}</small></button>
-          <Boots n={trips.bank} />
+          <Boots n={trips.bank} wind={trips.wind.bank} />
         </div>
-        <Dial name="Movement" icon="float-stone" tone="green" share={rhythm.movement.share} word={rhythm.movement.word} onClick={() => nav.open({ k: 'room', id: 'day' })} />
+        <Dial name="Endurance" icon="swift-wing" tone="blue" share={rhythm.endurance.share} word={rhythm.endurance.word} onClick={() => nav.open({ k: 'room', id: 'day' })} />
       </div>
       {act.word === 'Encounter' && <button type="button" className="elsewhere" onClick={() => nav.open({ k: 'trail', place })}>Explore {ROUTES[place].name.split(' ')[0]} instead ›</button>}
     </div>
@@ -118,11 +122,12 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
 const nextTrip = (steps: number, got: number): string => (got >= STEP_TRIPS ? 'More trips tomorrow' : `${(STEPS_PER_TRIP - (steps % STEPS_PER_TRIP)).toLocaleString('en-IN')} steps to a trip`)
 
 /** Trips waiting, as boots: the ones you have lit, up to six, then a number. */
-export function Boots({ n }: { n: number }) {
+export function Boots({ n, wind = 0 }: { n: number; wind?: number }) {
   return (
-    <span className="boots" role="img" aria-label={`${n} ${n === 1 ? 'trip' : 'trips'} ready`}>
+    <span className="boots" role="img" aria-label={`${n} ${n === 1 ? 'trip' : 'trips'} ready${wind ? `, ${wind} second ${wind === 1 ? 'wind' : 'winds'}` : ''}`}>
       {Array.from({ length: Math.max(3, Math.min(6, n)) }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}
       <b>{n === 1 ? '1 trip' : `${n} trips`}</b>
+      {wind > 0 && <span className="winds" title="Second wind: go far, or find every road"><img src="/sprites/items/swift-wing.png" alt="" width={24} height={24} className="pix" />{wind}</span>}
     </span>
   )
 }
