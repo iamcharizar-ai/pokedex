@@ -23,6 +23,7 @@ import { MaxPanel } from '../screens/Special.tsx'
 import type { View as Store } from '../lib/store.ts'
 import { TopLine } from './bits.tsx'
 import { Workshop } from './forge/Workshop.tsx'
+import { Gym } from './Gym.tsx'
 import type { Nav } from './Shell.tsx'
 
 export type RoomId = 'garden' | 'nursery' | 'forge' | 'lab' | 'mart' | 'gym' | 'boss' | 'trainer' | 'day' | 'frontier'
@@ -32,8 +33,8 @@ const NAME: Record<RoomId, [string, string]> = {
 }
 
 export function Room({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
-  // the Forge is a room of its own making
-  return id === 'forge' ? <Workshop game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
+  // the Forge and the Gym are rooms of their own making
+  return id === 'forge' ? <Workshop game={view.game} nav={nav} /> : id === 'gym' && view.game.league.fight ? <Gym game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
 }
 function Panel({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   const { game } = view

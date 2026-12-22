@@ -5,18 +5,17 @@ import { nameOf } from '../../core/fold.ts'
 import { itemName } from '../../core/economy.ts'
 import { SPECIES } from '../../core/species.ts'
 import { levelOf } from '../../core/rules.ts'
-import { EDGES } from '../../core/battle.ts'
 import { leadsOf, ROUTES, type Biome, type Lead, type Pace } from '../../core/trips.ts'
 import { CARDIO_DAY_MIN } from '../../core/fitness.ts'
 import { ItemIcon } from '../Item.tsx'
-import { still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
 import { useItem, type View as Store } from '../lib/store.ts'
 import { TopLine, TypeSign, typesOf } from './bits.tsx'
 import { paintPath } from './camp.ts'
 import { soilOf } from './Home.tsx'
-import { called, campLevel, everyone, hitsHard, keepSquad, keepTrip, monOf, squadOf, tripTo } from './outing.ts'
+import { campLevel, hitsHard, keepTrip, monOf, squadOf, tripTo } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
+import { Squad } from './Squad.tsx'
 import type { Nav } from './Shell.tsx'
 
 const SPOTS: [number, number][] = [[0.22, 0.73], [0.53, 0.535], [0.82, 0.75]]
@@ -32,7 +31,6 @@ export function Trail({ view, place, here, nav, onArrive }: { view: Store; place
     : leadsOf(place, trips.n, { regions: game.regions, badges: trips.badges, own: (id) => Boolean(game.dex[id]?.own), best: trips.best }, pace === 'far')
   const [way, setWay] = useState(0)
   const [squad, setSquad] = useState(() => squadOf(game))
-  const [picking, setPicking] = useState<number | null>(null)
   const [found, setFound] = useState<Lead | null>(null), [was, setWas] = useState<Biome[]>([])
   const lead = leads[Math.min(way, leads.length - 1)]
   const seen = (l: Lead) => Boolean(l.foes[0] && game.dex[l.foes[0].form])
@@ -40,12 +38,6 @@ export function Trail({ view, place, here, nav, onArrive }: { view: Store; place
   const line = (l: Lead) => (l.kind === 'trainer' ? `“${l.trainer!.says}”` : l.kind === 'find' ? 'Half buried just off the path. No fight, no risk.'
     : here ? `It has stood by your camp a while. Your habits have worn it down to ${Math.ceil((wild!.hp / wild!.max) * 100)}%. If it gets away from you today, it stays, and so does the damage.`
     : `${RARE[l.rarity]}. It will not wait long, and it is gone when you leave.`)
-  const pickMon = (uid: string) => {
-    const at = picking ?? 0, next = [...squad], was = next.indexOf(uid)
-    if (was >= 0) next[was] = next[at]
-    next[at] = uid
-    setSquad(next); keepSquad(next); setPicking(null); play('click')
-  }
   const go = () => {
     if (!lead || trips.bank < 1) return
     const t = tripTo(game, squad, place, here ? 'here' : (way as 0 | 1 | 2), here ? null : lead, pace ?? undefined)
@@ -107,26 +99,7 @@ export function Trail({ view, place, here, nav, onArrive }: { view: Store; place
           </div>
           {lead.kind !== 'find' && (
             <>
-              <div className="squad" role="group" aria-label="Who goes with you">
-                {squad.map((uid, i) => {
-                  const m = monOf(game, uid)!
-                  return (
-                    <button key={uid} type="button" className={`squad-m ${picking === i ? 'on' : ''} ${strong(uid) ? 'strong' : ''}`} onClick={() => { setPicking(picking === i ? null : i); play('tap') }} aria-label={`${called(m, nameOf(m.form))}, level ${levelOf(m.xp)}${strong(uid) ? ', hits it hard' : ''}. Tap to change`}>
-                      <img src={still(m.form, m.shiny)} alt="" width={96} height={96} className="pix" /><b>{called(m, nameOf(m.form))}</b><small>Lv {levelOf(m.xp)}</small>{i === 0 && <i className="first">First</i>}
-                    </button>
-                  )
-                })}
-              </div>
-              {picking !== null && (
-                <div className="squad-pick" data-noswipe>
-                  {everyone(game).sort((a, b) => Number(strong(b.uid)) - Number(strong(a.uid)) || b.xp - a.xp).map((m) => (
-                    <button key={m.uid} type="button" className={`${squad.includes(m.uid) ? 'in' : ''} ${strong(m.uid) ? 'strong' : ''}`} onClick={() => pickMon(m.uid)} aria-label={`${called(m, nameOf(m.form))}, level ${levelOf(m.xp)}`}>
-                      <img src={still(m.form, m.shiny)} alt="" width={64} height={64} className="pix" loading="lazy" /><small>{levelOf(m.xp)}</small>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {picking === null && trips.edges.length > 0 && <ul className="edges" aria-label="From today's work">{trips.edges.map((e) => <li key={e} title={EDGES[e].text}><ItemIcon id={EDGES[e].icon} size={24} /><span><b>{EDGES[e].name}</b>{EDGES[e].text}</span></li>)}</ul>}
+              <Squad game={game} squad={squad} strong={strong} onChange={setSquad} />
             </>
           )}
           <button type="button" className={`big ${lead.kind === 'find' ? 'b-amber' : lead.kind === 'trainer' ? 'b-blue' : 'b-red'}`} disabled={trips.bank < 1} onClick={go}>

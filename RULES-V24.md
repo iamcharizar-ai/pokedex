@@ -19,7 +19,7 @@ untouched for 16 days, while steps were read on 73 days at about 8,000 a day. Th
 | 15 minutes of recorded cardio | 1 **second wind** (3 in any seven days at most; 2 wait overnight; the first morning has one) |
 | Not going | Nothing is taken. Up to 6 trips wait overnight |
 
-Everything version 22 and 23 pay (partner XP, tracks, leaders, the boss, the Lab, Momentum, the garden) is unchanged.
+Everything version 22 and 23 pay (partner XP, tracks, the boss, the Lab, Momentum, the garden) is unchanged. Leaders and the Forge changed: see below.
 
 ## Endurance and the second wind (`core/fitness.ts`, `core/trips.ts`)
 
@@ -46,6 +46,23 @@ deleted later, the trip it paid for stands and the next second wind pays it back
 - Caught Pokemon join at Lv 5 + badges (15 at most, always before they evolve). The Lab counts only what they learn after joining.
 - A trip trains the three who go: 18 + 3 x the foe's level XP, half for whoever did not fight, half for a fight not won, nothing for one never begun. Anyone but the partner stops
   one short of fully trained. They evolve when you say so.
+
+## Gyms (`core/gymfight.ts`, `src/world/Gym.tsx`)
+
+- Each day's pillars lower the leader's **guard** exactly as they used to take HP. The guard is levels: untouched, their team is 6 levels over their mark; worn to nothing, it is at it.
+- The badge is won **in a battle**, at any time, for one trip. Work past an empty guard goes on to the next leader (up to half of theirs), so waiting to fight wastes little.
+- Losing takes nothing but the trip, and wears the guard by 15%. There is no waiting to try again. The gym says how near the last try was and what the one left standing is weak to.
+- Each of a league's eight gyms teaches one thing: types, cover, speed, conditions, home ground, teamwork, a giant or Mega at the end, everything. The Elite Four and Champions reuse them.
+- Every league has its own teams: a signature Pokemon each, the others picked once from the leader's type.
+- A Pokemon whose Mega Stone is on the Momentum row that day goes into every battle as its Mega.
+- `node tools/gym-odds.mjs` prints how they come out. In Kanto, a player who only hits hardest with a middling team mostly loses to a full guard and mostly wins with it down.
+
+## The Forge (`core/facets.ts`, `src/world/forge/`)
+
+- A shard is set in one named place of one stone and leaves the Bag there and then: a third of the real stone appears and stays, on every device.
+- It can be taken back whole until the stone is forged. A place already filled takes nothing, so a double tap or a second device spends one shard.
+- Three facets, the Key Stone, a trained Best Friend and 1,500 coins: the Key Stone is set by hand, and that is the only moment the fee is paid.
+- What was forged, when and from what stays on the Pokemon, and the forging can be watched again. Stones forged before are untouched.
 
 ## How it is kept honest
 

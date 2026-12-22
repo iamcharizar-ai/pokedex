@@ -24,6 +24,9 @@ const run = (name: string) => {
   delete live.scenes
   // version 24 adds expeditions (core/trips.ts), switched off before V24_START
   delete live.trips
+  // and says how a leader is fought (core/gymfight.ts): off, with no challenge made; their HP and everyone beaten are still compared
+  assert.equal(live.league.fight, false); assert.equal(live.league.tries, 0)
+  delete live.league.fight; delete live.league.n; delete live.league.tries
   return { facts, live: JSON.stringify(live), old: JSON.stringify(foldLegacy(facts)) }
 }
 

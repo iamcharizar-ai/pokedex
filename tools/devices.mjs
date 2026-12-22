@@ -1,0 +1,55 @@
+// Phones for a browser test: a made-up ledger kept in this process, the app against it, and as many devices as the test asks for.
+// No real game is read or written: the rows are a fixture's, the server is here, and every other address is refused.
+import http from 'node:http'
+import { randomUUID } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+import { fixture } from '../src/lib/fixtures.ts'
+import { ingest } from '../src/lib/ingest.ts'
+import { buildFacts } from '../core/facts.ts'
+import { foldGame } from '../core/fold.ts'
+
+const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Content-Type': 'application/json' }
+const ledger = (f) => {
+  const rows = [f.config, ...f.events].map((e, i) => ({ id: randomUUID(), inserted_at: new Date(Date.parse('2027-05-31T00:00:00Z') + i).toISOString(), ...e }))
+  let n = rows.length
+  const s = http.createServer((q, r) => {
+    if (q.method === 'OPTIONS') { r.writeHead(204, H); return r.end() }
+    const p = new URL(q.url, 'http://x').searchParams
+    if (q.method === 'POST') { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { for (const e of [].concat(JSON.parse(b))) if (!rows.some((x) => x.id === e.id)) rows.push({ id: randomUUID(), ...e, inserted_at: new Date(Date.parse('2027-05-31T12:00:00Z') + n++).toISOString() }); r.writeHead(201, H); r.end('[]') }); return }
+    const t = p.get('type') ?? '', since = p.get('inserted_at')?.replace(/^gte?\./, ''), later = p.get('at')?.replace(/^gt\./, ''), [col, way] = (p.get('order') ?? 'at.asc').split(',')[0].split('.')
+    const out = rows.filter((x) => (t.startsWith('eq.') ? x.type === t.slice(3) : t.startsWith('in.') ? t.slice(4, -1).split(',').includes(x.type) : true) && (!since || x.inserted_at > since) && (!later || x.at > later)).sort((a, b) => (a[col] < b[col] ? -1 : a[col] > b[col] ? 1 : a.id < b.id ? -1 : 1) * (way === 'desc' ? -1 : 1))
+    const o = Number(p.get('offset') ?? 0)
+    r.writeHead(200, H); r.end(JSON.stringify(out.slice(o, o + Number(p.get('limit') ?? 1000))))
+  })
+  return new Promise((done) => s.listen(0, '127.0.0.1', () => done({ s, rows, url: `http://127.0.0.1:${s.address().port}` })))
+}
+/** `room`: what opens first. `run` gets { device, rows, fold, did }. */
+export async function withDevices(name, room, ready, run) {
+  const f = fixture(name), L = await ledger(f)
+  Object.assign(process.env, { VITE_SUPABASE_URL: L.url, VITE_SUPABASE_ANON_KEY: 'made-up', VITE_SUPABASE_DISABLE: '' })
+  const server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+  let browser
+  try {
+    await server.listen()
+    const origin = new URL(server.resolvedUrls.local[0]).origin
+    browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined })
+    const device = async (reducedMotion = 'no-preference', viewport = { width: 375, height: 812 }) => {
+      const ctx = await browser.newContext({ viewport, serviceWorkers: 'block', reducedMotion }), page = await ctx.newPage(), d = { page, ctx, errors: [], cut: false }
+      await page.clock.install({ time: new Date(f.today + 'T15:00:00') })
+      page.on('pageerror', (e) => d.errors.push(e.message))
+      await page.route('**/*', (r) => { const o = new URL(r.request().url()).origin; return o === origin || (o === L.url && !d.cut) ? r.continue() : r.abort() })
+      d.open = async (to = room) => { await page.goto(`${origin}/?go=${to}`, { timeout: 60000 }); await page.locator(ready).waitFor({ timeout: 30000 }) }
+      d.reload = async (to = ready) => { await page.reload(); await page.locator(to).waitFor({ timeout: 30000 }) }
+      return d
+    }
+    await run({
+      device, rows: L.rows, today: f.today,
+      /** what the devices wrote */
+      did: (what) => L.rows.filter((r) => r.type === 'item_use' && r.payload.what === what && r.device !== 'fixture'),
+      /** the game as the ledger has it now, or as it was before any device touched it */
+      fold: (before) => foldGame(buildFacts(ingest(L.rows.filter((r) => r.type !== 'config' && (!before || r.device === 'fixture')), f.config, f.today))),
+    })
+  } finally { await browser?.close(); await server.close(); L.s.close() }
+}

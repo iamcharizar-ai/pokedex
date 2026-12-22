@@ -68,11 +68,13 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   useEffect(() => { if (covered) return; const id = window.setTimeout(() => setSaid(false), 7000); return () => clearTimeout(id) }, [covered, said])
   const grow = readyToGrow(game)
   const standing = wild && !wild.caught ? wild : null
+  const leader = leaderOf(game.league.index, game.league.slot)
   const act = grow[0] ? { word: 'Evolve', note: nameOf(grow[0].form), tone: 'crystal', go: () => nav.open({ k: 'mon', uid: grow[0].uid }) }
     : trips.bank > 0 && standing ? { word: 'Encounter', note: `Wild ${nameOf(standing.form)}`, tone: 'red', go: () => nav.open({ k: 'trail', place, here: true }) }
+    // a leader worn right down is the day's main thing, until they have been tried today
+    : trips.bank > 0 && leader && game.league.fight && !game.league.waiting && game.league.hp <= 0 && !trips.log.some((x) => x.gym && x.day === game.today.day) ? { word: 'Challenge', note: `${leader.name}’s guard is down`, tone: 'red', go: () => nav.open({ k: 'room', id: 'gym' }) }
     : trips.bank > 0 ? { word: 'Explore', note: ROUTES[place].name, tone: 'amber', go: () => nav.open({ k: 'trail', place }) }
     : { word: 'Rest', note: nextTrip(steps, trips.from.steps ?? 0), tone: 'calm', go: () => nav.open({ k: 'room', id: 'day' }) }
-  const leader = leaderOf(game.league.index, game.league.slot)
   const egg = game.egg
   return (
     <div className="home24" ref={stage}>
@@ -96,7 +98,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
                 </button>
               )}
               {leader && !game.league.waiting && (
-                <button type="button" className="spot post" style={{ left: c.post.x, top: c.post.y }} onClick={() => nav.open({ k: 'room', id: 'gym' })} aria-label={`The gym: ${leader.name}, ${Math.round((game.league.hp / game.league.max) * 100)} percent left`}>
+                <button type="button" className="spot post" style={{ left: c.post.x, top: c.post.y }} onClick={() => nav.open({ k: 'room', id: 'gym' })} aria-label={`The gym: ${leader.name}, ${Math.round((game.league.hp / game.league.max) * 100)} percent of the guard left`}>
                   <b>{leader.name}</b>
                 </button>
               )}
