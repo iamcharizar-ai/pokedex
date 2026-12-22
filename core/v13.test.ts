@@ -5,7 +5,6 @@ import assert from 'node:assert/strict'
 import { addDays, buildFacts, type DayFacts, type HabitFact } from './facts.ts'
 import { foldGame } from './fold.ts'
 import { LEAGUES, lineup } from './gyms.ts'
-import { setV24Start, V24_START } from './trips.ts'
 import { CRIT_MULT, GIGANTAMAX, DYNAMAX, HEART_LEVELS, LEADER_HP, LEVEL_POWER, V13_START, bondLevel, hasPerk, leaderHp, levelOf, xpForLevel } from './rules.ts'
 import { BOOST, ITEMS, EVO_ITEMS, FOSSILS, LEGEND_KEYS, PICKUP, REVIVE_COST, TREASURE, VITAMINS, forgeFair, legendFor, pickupFind } from './economy.ts'
 import { FACILITIES, bpFor } from './frontier.ts'
@@ -216,11 +215,8 @@ test('vitamins: one domain of one Pokemon strikes harder, for good; the Collecto
 })
 
 test('after the last Champion the leagues come back at Rematch rank two', () => {
-  // version 13's rule: work alone beats a leader. From version 24 they are fought (core/gym.test.ts has that road to the Rematch)
-  const was = V24_START
-  setV24Start('2099-01-01')
-  let g: ReturnType<typeof fold>
-  try { g = fold(run(1400, ALL)) } finally { setV24Start(was) }
+  // version 13's rule: work alone beats a leader. On the journey they are fought (core/gym.test.ts has that road to the Rematch)
+  const g = fold(run(1400, ALL))
   assert.ok(g.league.lap >= 1, `lap ${g.league.lap}, league ${g.league.index}`)
   assert.ok(kinds(g, 'lap').length >= 1)
   assert.ok(g.hall.some((h) => h.lap === 1) || g.league.lap >= 1)

@@ -16,6 +16,8 @@ export const badgeArt = (league: number, slot: number): string | null => {
 /** Is this gym's badge won? Once the Rematch laps begin `index` starts over, but every first-lap badge is kept. */
 export const badgeWon = (lg: { index: number; slot: number; lap: number }, league: number, slot: number): boolean =>
   lg.lap > 0 || league < lg.index || (league === lg.index && slot < lg.slot)
+/** A leader's portrait. The Orange Crew have none in the sprite set: theirs are made by tools/build-orange-crew.py. tools/portraits.test.mjs holds every leader to one. */
+export const leaderArt = (t: Pick<Leader, 'name' | 'sprite'>): string => (t.sprite ? `/sprites/trainers/${t.sprite}.png` : `/trainers/${t.name.toLowerCase().replace(/[^a-z]/g, '')}.png`)
 export const badgeName =(t: Leader): string => `${t.badge}${/ Z$/.test(t.badge) ? '' : ' Badge'}`
 export const leagueName = (i: number): string => LEAGUES[i]?.name ?? ''
 /** 'a Poke Ball', 'an Ultra Ball'. */

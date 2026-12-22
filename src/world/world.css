@@ -17,6 +17,7 @@ main.legacy > * { min-height: 0; }
 .w-load p { margin: 0; font-family: var(--k-face); font-size: 18px; color: var(--w-text-2); }
 @keyframes ball-rock { 0%, 60%, 100% { rotate: 0deg; } 15% { rotate: -22deg; } 35% { rotate: 20deg; } 50% { rotate: -10deg; } }
 /* A thumb needs 44 pixels: what looks smaller is reached a little past its edge. */
+.w-shell .atlas-tabs button, .w-shell .legacy select, .w-shell .legacy input:not([type=checkbox]) { min-height: 44px; } .w-shell .brain-list button { min-width: 44px; }
 .elsewhere::before, .pin::before, button.stand::before { content: ''; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100%, 44px); height: max(100%, 44px); }
 .w-note { position: absolute; z-index: 70; inset: calc(82px + env(safe-area-inset-top)) 14px auto; display: grid; justify-items: center; pointer-events: none; } .w-note p { margin: 0; padding: 9px 15px 10px; max-width: 330px; text-align: center; font-size: 14px; font-weight: 600; color: var(--p-ink); background: #fffdf4; border: 2px solid var(--p-ink); border-radius: 12px; box-shadow: 0 4px 0 rgba(6, 14, 34, 0.5); animation: pop24 0.22s cubic-bezier(0.2, 1.7, 0.4, 1); } .w-note .bad { border-color: var(--m-red-lo); box-shadow: 0 4px 0 var(--m-red-lo); }
 .w-shell .fixturetag { z-index: 60; }
@@ -143,7 +144,7 @@ button.stand { cursor: pointer; }
 .tfound { justify-items: center; text-align: center; } .found-art img { animation: pop24 0.4s cubic-bezier(0.2, 1.8, 0.4, 1); }
 
 /* ── the map ── */
-.maptab { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #1f5f9e; }
+.maptab { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); background: #1f5f9e; }
 .map-scroll { overflow: auto; scrollbar-width: none; overscroll-behavior: contain; } .map-scroll::-webkit-scrollbar { display: none; }
 .map-sheet { position: relative; margin: 0 auto; } .map-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .pin { position: absolute; z-index: 2; translate: -50% -50%; display: grid; justify-items: center; padding: 10px; border: 0; background: none; cursor: pointer; }
@@ -165,3 +166,8 @@ button.stand { cursor: pointer; }
 @media (max-height: 700px) { .placard { translate: -50% 52px; } .placard span { font-size: 16px; padding: 4px 14px 5px; } .trail-panel { gap: 7px; padding: 10px 14px 12px; } .trail-panel h2 { font-size: 20px; } .trail-panel .trail-what p { font-size: 13px; line-height: 1.25; } .squad-m img { width: 56px; height: 56px; } .squad-m { background: none; padding-bottom: 2px; } .trail .topline small { display: none; } .lead { scale: 0.7; transform-origin: 50% 100%; } .trail-panel .edges { display: none; } .paces button { min-height: 44px; padding: 3px 3px 5px; } .paces small { font-size: 11px; } .big { min-height: 60px; } .big b { font-size: 24px; } .folk { display: none; } }
 @media (max-width: 345px) { .cdeck { grid-template-columns: 66px minmax(0, 1fr) 66px; gap: 4px; } .big b { font-size: 23px; } .hud-coin { padding-right: 8px; font-size: 14px; } .map-go .boots i { display: none; } }
 @media (prefers-reduced-motion: reduce) { .w-shell *, .w-shell *::before, .w-shell *::after { animation: none !important; transition: none !important; } }
+
+/* The way in, over the old game */
+.threshold { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); max-width: 440px; margin: auto; display: flex; align-items: center; gap: 12px; padding: 10px 16px 11px 12px; text-align: left; color: #3a2a18; background: linear-gradient(#fff6df, #f1deb4); border: 3px solid #7a4f24; border-radius: 16px; box-shadow: 0 5px 0 #4b2f14, 0 14px 24px rgba(0, 0, 0, 0.4); }
+button.threshold { width: calc(100% - 24px); cursor: pointer; } .threshold p { margin: 0; font-size: 14px; line-height: 1.32; } .threshold b { display: block; font: 400 19px/1.15 var(--k-face); }
+.threshold-ask { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(8, 10, 28, 0.76); } .threshold-ask > div { width: min(100%, 380px); max-height: 100%; overflow-y: auto; display: grid; justify-items: center; gap: 12px; padding: 20px 20px 18px; color: #3a2a18; background: linear-gradient(#fff8e6, #f1deb4); border: 3px solid #7a4f24; border-radius: 22px; box-shadow: 0 7px 0 #4b2f14; } .threshold-ask h2 { margin: 0; font: 400 28px var(--k-face); } .threshold-ask ul { margin: 0; padding-left: 20px; display: grid; gap: 7px; font-size: 15px; line-height: 1.35; } .threshold-ask .big, .threshold-ask .mini { width: 100%; }

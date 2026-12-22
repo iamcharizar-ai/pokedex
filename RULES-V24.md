@@ -21,6 +21,17 @@ untouched for 16 days, while steps were read on 73 days at about 8,000 a day. Th
 
 Everything version 22 and 23 pay (partner XP, tracks, the boss, the Lab, Momentum, the garden) is unchanged. Leaders and the Forge changed: see below.
 
+## When it begins (`core/journey.ts`)
+
+No date in the code. The player chooses to begin, and that is one row in the shared ledger (`item_use`, `what: 'journey'`) which the Pokédex, Life OS and its snapshot all read.
+
+- It opens the **morning after the server took the row**, by the player's own date. The day it was chosen is finished by the old rules, so a leader beaten by work that day stays beaten.
+- Only a row the server has stamped counts. One that waited in an offline phone opens the journey after it arrives, never back over days already played. The first row stands.
+- Badges, coins, gems, items, Pokémon and rewards waiting in Collect all carry over: old days are never folded by new rules.
+- Correcting an old day after the cutover can no longer strand later badges: a leader fought from a place the player had reached counts whoever stood before them as beaten (three at most).
+- Until it opens, the screens are the ones from before. The invitation is only shown when the build has `VITE_JOURNEY=1` (or on a fixture, or in development). **It is not set anywhere.**
+- `?fixture=late&journey=off` shows the old game and the invitation.
+
 ## Endurance and the second wind (`core/fitness.ts`, `core/trips.ts`)
 
 Cardio is read from Google Health by Life OS (`lifeos/bridge/cardio.ts`). It is kept apart from Strength (Strong) and Movement (steps): steps never make cardio.
@@ -32,7 +43,7 @@ A second wind is spent as you set out, and makes you say what the trip is for:
 - Or keep it.
 
 One a day, three in any seven days, whatever the length: an extra session is for you, not for the game. Rest costs nothing. A day not read is unknown, not missed. If a session is
-deleted later, the trip it paid for stands and the next second wind pays it back. The dials are a picture only: they pay nothing. `node tools/trip-odds.mjs` prints how near and far come out.
+deleted later (it has to be missing from two reads six hours apart), the trip it paid for stands and the next second wind pays it back. The dials are a picture only: they pay nothing. `node tools/trip-odds.mjs` prints how near and far come out.
 
 ## Battles (`core/battle.ts`, `core/moves.ts`)
 
@@ -82,7 +93,7 @@ deleted later, the trip it paid for stands and the next second wind pays it back
 - A fight with the Pokemon by the camp names the day it came. If it has gone since, nothing is caught twice and its successor is not touched.
 - A tick taken back never takes a trip or a catch away: the count goes below nothing and the next trips pay it back.
 - A fight left half way is kept on the device and picked up where it was.
-- `V24_START` is 2026-12-22. Every earlier day folds exactly as before (`core/oracle.test.ts`, `core/fixtures/golden.json`).
+- Every day before the journey folds exactly as the live game folds it (`core/oracle.test.ts`, `core/journey.test.ts` against `tests/before/live.json`).
 
 ## Measured, on the owner's days from 25 Nov to 22 Dec
 

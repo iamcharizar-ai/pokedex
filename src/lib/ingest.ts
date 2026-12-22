@@ -5,6 +5,7 @@ import type { FactsInput, HabitLite, TickMap } from '../../core/facts.ts'
 import { BODY_EVENT, LIST_EVENT, USE_EVENT, bodyOf, listsOf, usesOf } from '../../core/events.ts'
 import { DAY_START_EVENT } from '../../core/day.ts'
 import { BOSS_DAY_EVENT, CARD_EVENT, bossOf } from '../../core/boss.ts'
+import { journeyFrom } from '../../core/journey.ts'
 import { settled } from '../../core/order.ts'
 import { emptyArbor, foldArbor, type LedgerEvent } from '../linked/arbor-model.ts'
 import { emptyShed, foldShed } from '../linked/woodshed/model.ts'
@@ -66,6 +67,8 @@ export function ingest(events: LedgerEvent[], config: LedgerEvent | undefined, t
     body: bodyOf(sorted),
     uses: usesOf(sorted),
     boss: bossOf(sorted),
+    // from the rows as they came: when it begins is the server's word, not the device's
+    journey: journeyFrom(events),
     today,
   }
 }

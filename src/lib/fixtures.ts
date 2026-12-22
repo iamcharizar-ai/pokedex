@@ -8,6 +8,7 @@
 //   add &band=<score> to give any of them a band: fourteen measured nights, the last one scoring that (0 to 100); &band=wait is a band whose reading for this morning has not arrived
 //   add &shelve=guitar to take that kind of work off the Life OS list from today: the shop, feats and the boss's task for it go out of sight
 //   add &cardio=run (or none) to any of them: a fortnight of steps and recorded cardio from the band, the last run today; none is read, and no session
+//   add &journey=off to any of them for a game that has not begun the journey (version 24): the rules and the screens from before it
 //   add &news to any of them to have everything recent told again (reveals, toasts, chests)
 //
 // A fixture is a list of ordinary ledger events (a habit library, ticks, things
@@ -21,6 +22,7 @@
 // every fixture and fail when a rules change leaves one showing nothing.
 import { BOSS_DAY_EVENT, CARD_EVENT, type BossCard } from '../../core/boss.ts'
 import { BERRY_OF, rng } from '../../core/economy.ts'
+import { JOURNEY } from '../../core/journey.ts'
 import { recipeOf } from '../../core/v23.ts'
 import { USE_EVENT } from '../../core/events.ts'
 import { addDays, mondayOf } from '../../core/facts.ts'
@@ -162,9 +164,14 @@ function withCardio(f: Fixture, how: string): Fixture {
   for (let i = 0; i < 14; i++) events.push(ev('vitals', addDays(f.today, i - 13), { steps: 5200 + ((i * 2713) % 6100), cardioMin: how === 'run' && [2, 6, 9, 13].includes(i) ? 28 + i : 0 }, 21))
   return { ...f, events }
 }
-export const fixture = (name: string | null | undefined, band?: string | null, shelve?: string | null, cardio?: string | null): Fixture | null => {
+/** The journey (core/journey.ts) began a few days before its today, or on 22 December for the later ones; `?journey=off` is a game from before it. */
+function withJourney(f: Fixture): Fixture {
+  const day = [addDays(f.today, -4), '2026-12-21'].sort()[0], row = { ...ev(USE_EVENT, day, { uid: '', what: JOURNEY, tz: 0, n: 'journey' }, 9), inserted_at: at(day, 9) }
+  return { ...f, events: [...f.events, row] }
+}
+export const fixture = (name: string | null | undefined, band?: string | null, shelve?: string | null, cardio?: string | null, journey?: string | null): Fixture | null => {
   if (!isFixture(name)) return null
-  const f0 = BUILD[name]()
+  const f0 = journey === 'off' ? BUILD[name]() : withJourney(BUILD[name]())
   const f1 = shelve ? withShelved(f0, shelve) : f0
   const f = cardio ? withCardio(f1, cardio) : f1
   if (band === 'wait') return withBand(f, null)

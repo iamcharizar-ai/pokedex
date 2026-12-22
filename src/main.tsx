@@ -11,7 +11,7 @@ import '@fontsource/pixelify-sans/latin-600.css'
 import '@fontsource/lilita-one/latin-400.css'
 import './styles/index.css'
 import App from './App.tsx'
-import { Shell } from './world/Shell.tsx'
+import { Root } from './Root.tsx'
 import { KitPage } from './Kit.tsx'
 import { installSpriteFallback } from './lib/sprite-fallback.ts'
 
@@ -20,12 +20,12 @@ installSpriteFallback()
 // ?kit shows the kit page: the pieces of the new look, on stand-in art
 const ask = new URLSearchParams(location.search)
 const kit = ask.has('kit')
-// version 24's world; ?classic opens the screens from before it (the same game, read by the same rules)
+// the journey's world once it has begun, the screens from before it until then (Root.tsx); ?classic opens those at any time
 const classic = ask.has('classic')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {kit ? <KitPage /> : classic ? <App /> : <Shell />}
+    {kit ? <KitPage /> : classic ? <App /> : <Root />}
   </StrictMode>,
 )
 

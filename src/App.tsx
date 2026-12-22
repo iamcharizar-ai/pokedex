@@ -47,7 +47,7 @@ import { CollectButton } from './Claim.tsx'
 import { Toasts } from './Toasts.tsx'
 import { PartyAutoFill } from './Team.tsx'
 import { FeedSheet, treatsIn } from './Feed.tsx'
-import { aBall, badgeArt, badgeWon, badgeName, fmtDay, leagueName, still } from './lib/art.ts'
+import { leaderArt, aBall, badgeArt, badgeWon, badgeName, fmtDay, leagueName, still } from './lib/art.ts'
 import { play, setSoundOn, soundOn } from './lib/sfx.ts'
 import { LIFEOS_URL, start, useItem, useView } from './lib/store.ts'
 import { FIXTURE } from './lib/fixture-boot.ts'
@@ -452,7 +452,7 @@ function LeaderBody({ game, t, l }: { game: Game; t: NonNullable<ReturnType<type
   return (
     <Win title={`${l.name}: ${t.name}`} tone="gold" aside={role}>
       <div className="leadrow" ref={row}>
-        <span className={`foe ${{ '': '', mid: 'hurt', low: 'crit' }[hpTone(league.hp / league.max)]}`}>{t.sprite ? <img src={`/sprites/trainers/${t.sprite}.png`} alt="" width={72} height={72} className="sprite" /> : <span className="nopic" aria-hidden>?</span>}<Pop value={league.waiting ? 0 : today.strike} /></span>
+        <span className={`foe ${{ '': '', mid: 'hurt', low: 'crit' }[hpTone(league.hp / league.max)]}`}><img src={leaderArt(t)} alt="" width={72} height={72} className="sprite" /><Pop value={league.waiting ? 0 : today.strike} /></span>
         <div className="leadinfo">
           <HpBar variant="game" value={league.hp} max={league.max} name={t.name} />
           <div className="hp-sub"><span>{league.waiting ? 'Waiting' : today.strike > 0 ? <>Today <b className="dmg">−{today.strike}</b></> : ''}{league.slipped > 0 && <b className="leaving"> Won back {league.slipped} HP</b>}</span><b>{league.hp.toLocaleString('en-IN')} / {league.max.toLocaleString('en-IN')}</b></div>
@@ -520,7 +520,7 @@ function LeaderTile({ game }: { game: Game }) {
   return (
     <>
       <button type="button" className="duel" style={{ ['--tc' as string]: typeColor(t.type) }} onClick={() => setOpen(true)} aria-label={`${t.name}, ${Math.round(league.hp)} HP left. Open the leader card`}>
-        <span className="duel-art">{t.sprite ? <img src={`/sprites/trainers/${t.sprite}.png`} alt="" width={72} height={72} className="sprite" /> : <span className="nopic" aria-hidden>?</span>}</span>
+        <span className="duel-art"><img src={leaderArt(t)} alt="" width={72} height={72} className="sprite" /></span>
         <span className="duel-txt">
           <span className="k-label">{l.name} · {role}</span>
           <b>{t.name}</b>
@@ -927,7 +927,7 @@ export function Road({ game }: { game: Game }) {
             const art = gym ? badgeArt(index, i) : null
             const step = (
               <div key={`${t.name}${i}`} className={`k-step ${state}`} data-n={i + 1}>
-                {t.sprite ? <img src={`/sprites/trainers/${t.sprite}.png`} alt="" width={52} height={52} className="sprite" loading="lazy" /> : <span className="nopic" aria-hidden>?</span>}
+                <img src={leaderArt(t)} alt="" width={52} height={52} className="sprite" loading="lazy" />
                 <div>
                   <span className="name">{t.name}</span>
                   <small>{gym ? badgeName(t) : i === all.length - 1 ? 'Champion' : 'Elite Four'} · {t.type}</small>

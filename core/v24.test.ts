@@ -101,15 +101,18 @@ test('each edge changes a choice', () => {
 // ── trips, in the ledger ───────────────────────────────────────────────────
 import { foldGame, type Game } from './fold.ts'
 import { addDays, type DayFacts, type HabitFact } from './facts.ts'
-import { farLevels, V24_START, WIND_BANK, WIND_WEEK, WIND_WELCOME, joinLevel, leadsOf, readTrip, setupOf, SCOUT, STEPS_PER_TRIP, TRIP_BANK, TRIP_WELCOME, tripsOf, type TripRecord } from './trips.ts'
+import { underway } from './journey.ts'
+import { farLevels, WIND_BANK, WIND_WEEK, WIND_WELCOME, joinLevel, leadsOf, readTrip, setupOf, SCOUT, STEPS_PER_TRIP, TRIP_BANK, TRIP_WELCOME, tripsOf, type TripRecord } from './trips.ts'
 import { levelOf } from './rules.ts'
 
+/** the journey's first day */
+const V24_START = '2026-12-22'
 const H = (id: string, tag: HabitFact['tag'], worth: number, frac: number): HabitFact => ({ id, tag, worth, pillar: worth === 100, frac, done: frac >= 1 })
 const dayOf = (n: number, o: { gym?: number; steps?: number; chores?: number; cardio?: number } = {}): DayFacts => ({
   day: addDays(V24_START, n), body: { steps: o.steps ?? 0, ...(o.cardio === undefined ? {} : { cardioMin: o.cardio }) }, uses: [],
   habits: [H('gym', 'fitness', 100, o.gym ?? 0), H('leetcode', 'code', 100, 0), ...Array.from({ length: 10 }, (_, i) => H(`c${i}`, 'routine', 1, i < (o.chores ?? 1) ? 1 : 0))],
 })
-const fold = (d: DayFacts[]): Game => foldGame(d, { instant: true })
+const fold = (d: DayFacts[]): Game => foldGame(underway(d, V24_START), { instant: true })
 /** Go out as the screen does: look at the ways on, play the fight, write what was done. */
 function go(days: DayFacts[], o: { place?: TripRecord['place']; way?: TripRecord['way']; lv?: number; seed?: string; acts?: string[]; pace?: TripRecord['pace']; since?: string } = {}): TripRecord {
   const g = fold(days), place = o.place ?? 'meadow', way = o.way ?? 0

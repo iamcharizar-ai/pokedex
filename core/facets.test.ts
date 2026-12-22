@@ -7,10 +7,10 @@ import { BERRY_OF, COMET_SHARD, FORGE_COINS, SHARDS } from './economy.ts'
 import { recipeOf } from './v23.ts'
 import { SPECIES } from './species.ts'
 import { HEART_CAP } from './rules.ts'
-import { V24_START, setV24Start } from './trips.ts'
+import { underway } from './journey.ts'
 import { FACETS, facetKey, facetsFull, facetTakes, placeFor, readFacet } from './facets.ts'
 
-const WAS = V24_START
+const V24_START = '2026-12-22'
 /** Seven months of full days: the Key Stone, trained Best Friends with a Mega, coins and shards of every colour, as the rules pay them. */
 const START = '2026-10-03', N = 240
 const PILLARS: [string, HabitFact['tag']][] = [['leetcode', 'code'], ['gym', 'fitness'], ['guitar', 'guitar'], ['arbor', 'arbor']]
@@ -20,7 +20,7 @@ const starter = foldGame([full(START)], { instant: true }).partner.uid
 const BASE = Array.from({ length: N }, (_, i) => { const d = full(addDays(START, i)); if (i < N - 1) d.uses = Object.values(BERRY_OF).map((item) => ({ day: d.day, what: 'feed', item, uid: starter })); return d })
 const LAST = BASE[N - 1].day
 let games = 0
-const fold = (uses: ItemUse[], days = BASE): Game => { games++; return foldGame([...days.slice(0, -1), { ...days[days.length - 1], uses }], { instant: true }) }
+const fold = (uses: ItemUse[], from: string | null = V24_START): Game => { games++; return foldGame(underway([...BASE.slice(0, -1), { ...BASE[N - 1], uses }], from), { instant: true }) }
 const use = (what: string, uid: string, to: string, item = ''): ItemUse => ({ day: LAST, what, uid, to, item })
 const held = (g: Game) => Object.fromEntries([...SHARDS, COMET_SHARD].map((k) => [k, g.inv[k] ?? 0]))
 const total = (g: Game) => Object.values(held(g)).reduce((a, b) => a + b, 0)
@@ -50,7 +50,7 @@ test('a shard set in a stone leaves the Bag at once, and stays set', () => {
   assert.equal(g.inv[recipe[0]], g0.inv[recipe[0]] - 1)
   assert.deepEqual(mine(g).facets![mega].map((f) => f?.kind ?? null), [recipe[0], null, null])
   // tomorrow it is still there
-  const later = foldGame([...BASE.slice(0, -1), { ...BASE[N - 1], uses: [set(0)] }, full(addDays(LAST, 1))], { instant: true })
+  const later = foldGame(underway([...BASE.slice(0, -1), { ...BASE[N - 1], uses: [set(0)] }, full(addDays(LAST, 1))], V24_START), { instant: true })
   assert.equal(mine(later).facets![mega][0]!.day, LAST)
 })
 
@@ -107,8 +107,7 @@ test('the old altar’s way still forges, and gives back what had been set', () 
 
 test('stones and Pokemon from before version 24 are untouched, and before it a facet is nothing', () => {
   assert.deepEqual(all(fold([set(0)])).map((m) => [m.uid, m.megas]), all(g0).map((m) => [m.uid, m.megas]))
-  setV24Start('2099-01-01')
-  try { assert.deepEqual(held(fold([set(0), set(1)])), held(fold([]))) } finally { setV24Start(WAS) }
+  assert.deepEqual(held(fold([set(0), set(1)], null)), held(fold([], null)))
 })
 
 test('nonsense is passed over: a stranger, someone else’s Mega, a colour that does not fit', () => {

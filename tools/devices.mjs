@@ -11,13 +11,14 @@ import { buildFacts } from '../core/facts.ts'
 import { foldGame } from '../core/fold.ts'
 
 const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Content-Type': 'application/json' }
+// the made-up past reached the server as it happened, and what a device sends now reaches it half a second later; its own clock only goes forward
 const ledger = (f) => {
-  const rows = [f.config, ...f.events].map((e, i) => ({ id: randomUUID(), inserted_at: new Date(Date.parse('2027-05-31T00:00:00Z') + i).toISOString(), ...e }))
-  let n = rows.length
+  const rows = [f.config, ...f.events].map((e, i) => ({ id: randomUUID(), inserted_at: new Date(Math.min(Date.parse(e.at), Date.parse(f.today + 'T00:00:00Z')) + (i % 1000)).toISOString(), ...e }))
+  let clock = 0
   const s = http.createServer((q, r) => {
     if (q.method === 'OPTIONS') { r.writeHead(204, H); return r.end() }
     const p = new URL(q.url, 'http://x').searchParams
-    if (q.method === 'POST') { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { for (const e of [].concat(JSON.parse(b))) if (!rows.some((x) => x.id === e.id)) rows.push({ id: randomUUID(), ...e, inserted_at: new Date(Date.parse('2027-05-31T12:00:00Z') + n++).toISOString() }); r.writeHead(201, H); r.end('[]') }); return }
+    if (q.method === 'POST') { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { for (const e of [].concat(JSON.parse(b))) if (!rows.some((x) => x.id === e.id)) rows.push({ id: randomUUID(), ...e, inserted_at: new Date(clock = Math.max(clock + 1, Date.parse(e.at) + 500)).toISOString() }); r.writeHead(201, H); r.end('[]') }); return }
     const t = p.get('type') ?? '', since = p.get('inserted_at')?.replace(/^gte?\./, ''), later = p.get('at')?.replace(/^gt\./, ''), [col, way] = (p.get('order') ?? 'at.asc').split(',')[0].split('.')
     const out = rows.filter((x) => (t.startsWith('eq.') ? x.type === t.slice(3) : t.startsWith('in.') ? t.slice(4, -1).split(',').includes(x.type) : true) && (!since || x.inserted_at > since) && (!later || x.at > later)).sort((a, b) => (a[col] < b[col] ? -1 : a[col] > b[col] ? 1 : a.id < b.id ? -1 : 1) * (way === 'desc' ? -1 : 1))
     const o = Number(p.get('offset') ?? 0)
@@ -26,9 +27,9 @@ const ledger = (f) => {
   return new Promise((done) => s.listen(0, '127.0.0.1', () => done({ s, rows, url: `http://127.0.0.1:${s.address().port}` })))
 }
 /** A device's clock starts when its page opens, so one that acts after another needs a later `clock`: the game replays by the time on each row.
- *  `room`: what opens first. `run` gets { device, rows, fold, did }. */
-export async function withDevices(name, room, ready, run) {
-  const f = fixture(name), L = await ledger(f)
+ *  (A clock with a date in it is another day.) `room`: what opens first. `run` gets { device, rows, fold, did }. */
+export async function withDevices(name, room, ready, run, journey = null) {
+  const f = fixture(name, null, null, null, journey), L = await ledger(f)
   Object.assign(process.env, { VITE_SUPABASE_URL: L.url, VITE_SUPABASE_ANON_KEY: 'made-up', VITE_SUPABASE_DISABLE: '' })
   const server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
   let browser
@@ -38,7 +39,7 @@ export async function withDevices(name, room, ready, run) {
     browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined })
     const device = async (reducedMotion = 'no-preference', viewport = { width: 375, height: 812 }, clock = '15:00:00') => {
       const ctx = await browser.newContext({ viewport, serviceWorkers: 'block', reducedMotion }), page = await ctx.newPage(), d = { page, ctx, errors: [], cut: false }
-      await page.clock.install({ time: new Date(`${f.today}T${clock}`) })
+      await page.clock.install({ time: new Date(clock.includes('T') ? clock : `${f.today}T${clock}`) })
       page.on('pageerror', (e) => d.errors.push(e.message))
       await page.route('**/*', (r) => { const o = new URL(r.request().url()).origin; return o === origin || (o === L.url && !d.cut) ? r.continue() : r.abort() })
       d.open = async (to = room) => { await page.goto(`${origin}/?go=${to}`, { timeout: 60000 }); await page.locator(ready).waitFor({ timeout: 30000 }) }

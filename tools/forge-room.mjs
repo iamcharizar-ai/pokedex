@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { withDevices } from './devices.mjs'
 
 await withDevices('forge', 'forge', '.forge24', async ({ device, did, fold }) => {
-  const a = await device(), b = await device('reduce')
+  const a = await device(), b = await device('reduce', undefined, '16:00:00')
   for (const d of [a, b]) {
     d.facets = (n) => d.page.getByText(`${n} of 3 facets`, { exact: true }).waitFor({ timeout: 15000 })
     d.button = (name) => d.page.locator('.fg-bench').getByRole('button', { name })

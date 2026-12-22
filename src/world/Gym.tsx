@@ -8,7 +8,7 @@ import { GRADUATES_PER_REGION, WEAK_MULT } from '../../core/rules.ts'
 import { SPECIES } from '../../core/species.ts'
 import { ALL_TYPES, effect } from '../../core/types.ts'
 import { ItemIcon } from '../Item.tsx'
-import { badgeArt, badgeName, badgeWon, still } from '../lib/art.ts'
+import { badgeArt, badgeName, badgeWon, leaderArt, still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
 import { TAG_NAME } from '../App.tsx'
 import { typeColor } from '../screens/types.ts'
@@ -17,9 +17,6 @@ import { gymTrip, hitsHard, keepTrip, monOf, squadOf } from './outing.ts'
 import { Place } from './Place.tsx'
 import { Squad } from './Squad.tsx'
 import type { Nav } from './Shell.tsx'
-
-/** The Orange Crew have no pictures of their own: someone from the road stands in. */
-const STAND_IN: Record<string, string> = { Cissy: 'lass', Danny: 'pokemonranger', Rudy: 'acetrainer', Luana: 'veteranf', Drake: 'blackbelt' }
 
 export function Gym({ game, nav }: { game: Game; nav: Nav }) {
   const { league, trips } = game, t = leaderOf(league.index, league.slot), l = LEAGUES[league.index]
@@ -55,7 +52,7 @@ export function Gym({ game, nav }: { game: Game; nav: Nav }) {
             return (
               <>
                 {team.map((form, i) => <img key={form} src={still(form)} alt={known(form) ? nameOf(form) : 'Not seen yet'} width={96} height={96} className={`gym-mon pix ${known(form) ? '' : 'dark'}`} style={{ left: W * at[i][0], top: H * at[i][1], width: side * at[i][2], height: side * at[i][2] }} />)}
-                {t.sprite || STAND_IN[t.name] ? <img src={t.sprite ? `/sprites/trainers/${t.sprite}.png` : `/trainers/${STAND_IN[t.name]}.png`} alt={t.name} className="gym-lead pix" style={{ left: W / 2, top: H * 0.92, width: Math.max(96, big), height: Math.max(96, big) }} /> : <span className="gym-lead gym-anon" style={{ left: W / 2, top: H * 0.92 }}>{t.name[0]}</span>}
+                <img src={leaderArt(t)} alt={t.name} className="gym-lead pix" style={{ left: W / 2, top: H * 0.92, width: Math.max(96, big), height: Math.max(96, big) }} />
               </>
             )
           }}

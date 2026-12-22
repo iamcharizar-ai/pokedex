@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { BOSS_CARD_REV, BOSS_CARD_REV_V21, BOSS_DAY_EVENT, CARD_EVENT, bossDayChanged } from '../../core/boss.ts'
 import { addDays, buildFacts, mondayOf, type DayFacts, type FactsInput } from '../../core/facts.ts'
 import { newsKey, USE_EVENT, sleepOf, toldOf, toldPayload, type SleepNight } from '../../core/events.ts'
+import { isOptIn, journeyFrom, journeyWaiting, optIn } from '../../core/journey.ts'
 import { settled } from '../../core/order.ts'
 import { foldGame, type Game, type Moment } from '../../core/fold.ts'
 import { V18_START, V21_START, setScenesStart, setV22Start } from '../../core/rules.ts'
@@ -198,6 +199,8 @@ const ledger = createLedger({
   onEvents: (fresh) => {
     // something done here is added at once, then comes back from the ledger: take it once
     for (const e of fresh) if (!seen.has(keyOf(e))) { seen.add(keyOf(e)); events.push(e) }
+      // but the journey's row is waited for: its beginning is the server's stamp, which the copy made here does not have
+      else if (e.inserted_at && isOptIn(e)) { const mine = events.find((x) => keyOf(x) === keyOf(e)); if (mine) mine.inserted_at ??= e.inserted_at }
     refresh()
     void pullConfig()
   },
@@ -270,6 +273,21 @@ export function markTold(keys: string[]): void {
 export function tellNew(was: Game, kinds: readonly Moment['kind'][]): void {
   const had = new Set(was.moments.map(newsKey))
   markTold(view.game.moments.filter((m) => kinds.includes(m.kind)).map(newsKey).filter((k) => !had.has(k)))
+}
+/** Where the journey (core/journey.ts) stands on this ledger. */
+export interface JourneyState { /** its first day, once the server has taken the choice */ from: string | null; /** chosen here or elsewhere, and not stamped yet */ waiting: boolean; /** it can be chosen now: the ledger has answered and nothing is chosen */ can: boolean }
+export const journeyState = (): JourneyState => { const from = journeyFrom(events), waiting = journeyWaiting(events); return { from, waiting, can: !from && !waiting && (FIXTURE !== null || (status === 'live' && configAsked)) } }
+/** Begin the journey: one row, once, for every app and device. It opens the morning after the server has it, and cannot be taken back. */
+export function beginJourney(): boolean {
+  if (!journeyState().can) return false
+  const payload = { ...optIn(new Date()), n: Math.random().toString(36).slice(2, 10) }
+  const ev = ledger.emit(USE_EVENT, payload, view.today)
+  // a fixture has no server to stamp it
+  if (FIXTURE) (ev as LedgerEvent).inserted_at = `${view.today}T12:00:00.000Z`
+  seen.add(keyOf(ev))
+  events.push(ev)
+  refresh()
+  return true
 }
 /** What an action can change, as one string: every day but the last is history, which no action today rewrites. */
 const digest = (g: Game): string => JSON.stringify({ ...g, days: g.days.length })

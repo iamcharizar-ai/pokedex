@@ -6,15 +6,13 @@ import assert from 'node:assert/strict'
 import { FIXTURES, fixture } from '../src/lib/fixtures.ts'
 import { ingest } from '../src/lib/ingest.ts'
 import { buildFacts } from './facts.ts'
-import { setV24Start } from './trips.ts'
 import { foldGame } from './fold.ts'
 import { foldGame as foldLegacy } from './legacy/fold.ts'
 import { V22_START, V23_START, setV22Start, setV23Start } from './rules.ts'
-setV24Start('2099-01-01') // the frozen rules know nothing of trips: what is caught from version 24 joins at a level
 
 const run = (name: string) => {
   const f = fixture(name)!
-  const facts = buildFacts(ingest(f.events, f.config, f.today))
+  const facts = buildFacts({ ...ingest(f.events, f.config, f.today), journey: null }) // the frozen rules know nothing of the journey
   // the engine's version 22 fields are the only difference: they are new, and empty before V22_START
   const live = JSON.parse(JSON.stringify(foldGame(facts)))
   delete live.v22; delete live.tracks; delete live.tier.pillars; delete live.lab; delete live.egg2; delete live.partyPower
@@ -22,7 +20,7 @@ const run = (name: string) => {
   delete live.v23; delete live.row; delete live.ring; delete live.megas
   // scenes (core/places.ts) add only the flag; the wild Pokemon are gated by it from SCENES_START, which needs version 22 on
   delete live.scenes
-  // version 24 adds expeditions (core/trips.ts), switched off before V24_START
+  // version 24 adds expeditions (core/trips.ts), switched off before the journey (core/journey.ts)
   delete live.trips
   // and says how a leader is fought (core/gymfight.ts): off, with no challenge made; their HP and everyone beaten are still compared
   assert.equal(live.league.fight, false); assert.equal(live.league.tries, 0)

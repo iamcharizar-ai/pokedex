@@ -2,19 +2,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { foldGame, type Game } from './fold.ts'
+import { underway } from './journey.ts'
 import { addDays, type DayFacts, type HabitFact, type ItemUse } from './facts.ts'
 import { begin, expected, step, type Entrant } from './battle.ts'
 import { baseOf } from './basestats.ts'
 import { ARENA_COINS, ARENA_IDS, ARENA_LV, ARENA_PRIZES, ARENAS, arenaFoes, arenaNumber, isLegend, readArenaNumber, rentals, ROUNDS, type ArenaId } from './arena.ts'
 import { isGymTrip } from './gymfight.ts'
 import { kitOf } from './moves.ts'
-import { setupOf, V24_START, type TripRecord } from './trips.ts'
+import { setupOf, type TripRecord } from './trips.ts'
 import { levelOf } from './rules.ts'
 
+/** the journey's first day */
+const V24_START = '2026-12-22'
 const START = '2026-10-03', PILLARS: [string, HabitFact['tag']][] = [['leetcode', 'code'], ['gym', 'fitness'], ['guitar', 'guitar'], ['arbor', 'arbor']]
 const full = (day: string, uses: ItemUse[] = []): DayFacts => ({ day, uses, marks: {}, habits: PILLARS.map(([id, tag]) => ({ id, tag, worth: 100, pillar: true, frac: 1, done: true })) })
 const BEFORE = Array.from({ length: 80 }, (_, i) => full(addDays(START, i)))
-const fold = (uses: ItemUse[]): Game => foldGame([...BEFORE, full(V24_START, uses)], { instant: true })
+const fold = (uses: ItemUse[]): Game => foldGame(underway([...BEFORE, full(V24_START, uses)], V24_START), { instant: true })
 const g0 = fold([]), all = (g: Game) => [g.partner, ...g.queue, ...g.graduates]
 const bulk = (f: string) => baseOf(f).reduce((a, b) => a + b, 0)
 const strong = all(g0).sort((a, b) => bulk(b.form) - bulk(a.form)), legends = strong.filter((m) => isLegend(m.form))

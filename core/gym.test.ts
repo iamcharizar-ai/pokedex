@@ -2,18 +2,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { foldGame, type Game } from './fold.ts'
+import { underway } from './journey.ts'
 import { addDays, type DayFacts, type HabitFact, type ItemUse } from './facts.ts'
 import { begin, expected, step, type Battle } from './battle.ts'
 import { LEAGUES, lineup } from './gyms.ts'
 import { CARRY, GUARD_LV, gymFoes, gymNumber, isGymTrip, leaderTeam, lessonOf, LOSS_WEARS, readGymNumber } from './gymfight.ts'
 import { SPECIES } from './species.ts'
 import { levelOf } from './rules.ts'
-import { setupOf, V24_START, type TripRecord } from './trips.ts'
+import { setupOf, type TripRecord } from './trips.ts'
 
+/** the journey's first day */
+const V24_START = '2026-12-22'
 const START = '2026-10-03', PILLARS: [string, HabitFact['tag']][] = [['leetcode', 'code'], ['gym', 'fitness'], ['guitar', 'guitar'], ['arbor', 'arbor']]
 const full = (day: string, uses: ItemUse[] = []): DayFacts => ({ day, uses, marks: { workouts: 1 }, habits: [...PILLARS.map(([id, tag]) => ({ id, tag, worth: 100, pillar: true, frac: 1, done: true })), ...Array.from({ length: 6 }, (_, i) => ({ id: `c${i}`, tag: 'routine' as const, worth: 10, pillar: false, frac: 1, done: true }))] })
 const N = 81, BEFORE = Array.from({ length: N - 1 }, (_, i) => full(addDays(START, i)))
-const fold = (...days: ItemUse[][]): Game => foldGame([...BEFORE, ...days.map((u, i) => full(addDays(V24_START, i), u))], { instant: true })
+const fold = (...days: ItemUse[][]): Game => foldGame(underway([...BEFORE, ...days.map((u, i) => full(addDays(V24_START, i), u))], V24_START), { instant: true })
 const all = (g: Game) => [g.partner, ...g.queue, ...g.graduates]
 /** A challenge played to its end, by someone who only hits hardest (or by someone who stands there doing nothing much). */
 const challenge = (g: Game, how: 'fight' | 'lose' = 'fight', lv?: number): TripRecord => {
