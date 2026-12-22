@@ -10,12 +10,12 @@ import { ItemIcon } from '../Item.tsx'
 import { still } from '../lib/art.ts'
 import { useItem } from '../lib/store.ts'
 
-const symbols:Record<string,string> = {
+export const symbols:Record<string,string> = {
   tower:'Ability', factory:'Knowledge', arena:'Guts', palace:'Spirits',
   dome:'Tactics', pike:'Luck', pyramid:'Brave',
 }
 const brain = (id:string)=>id==='tower'?'Anabel':FACILITIES.find(f=>f.id===id)!.brain
-const portrait = (id:string)=>'/battle-art/brain-'+brain(id).toLowerCase()+'.png'
+export const portrait = (id:string)=>'/battle-art/brain-'+brain(id).toLowerCase()+'.png'
 const targetNames = (id:string)=>LEGEND_KEYS[id].forms.map(nameOf).join(' / ')
 
 export function MaxPanel({game}:{game:Game}) {
@@ -97,7 +97,7 @@ export function Summon({game,id,close}:{game:Game;id:string;close?:()=>void}) {
   </div>
 }
 
-function sourceOf(key:string) {
+export function sourceOf(key:string) {
   const route=routes[key]
   if(route) return 'Weekly exhibition · '+FACILITIES.find(f=>f.id===route.facility)!.name+' · '+(route.rank==='gold'?'Gold':'Silver')
   const deed=LEGEND_DEEDS[key]

@@ -1,18 +1,18 @@
 // The Battle Frontier: two doors you can go through (the Tower and the Factory, core/arena.ts), and one screen for a run behind either. Below the doors, the
-// Symbols and the legends' keys that a season of real days earns, as they were.
+// Symbols and the legends' keys that a season of real days earns (Symbols.tsx).
 import { useState } from 'react'
 import { DOME_FIGHTS, ARENA_IDS, ARENA_LV, ARENA_PRIZES, arenaFoes, ARENAS, brainOf, isLegend, rentals, ROUNDS, type ArenaId } from '../../core/arena.ts'
 import type { Entrant } from '../../core/battle.ts'
 import { itemName } from '../../core/economy.ts'
 import { nameOf, type Game } from '../../core/fold.ts'
 import { leadsOf } from '../../core/trips.ts'
-import { FrontierWin, LegendWin } from '../Champion.tsx'
 import { ItemIcon } from '../Item.tsx'
 import { still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
 import { TopLine, TypeSign, typesOf } from './bits.tsx'
 import { arenaKey, arenaTrip, called, everyone, keepTrip, levelled, monOf, squadOf } from './outing.ts'
 import { Place } from './Place.tsx'
+import { Symbols } from './Symbols.tsx'
 import type { Nav } from './Shell.tsx'
 
 const Floors = ({ won, now }: { won: number; now?: number }) => <span className="floors" role="img" aria-label={`${won} of ${ROUNDS} won`}>{Array.from({ length: ROUNDS }, (_, i) => <i key={i} className={`${i < won ? 'won' : ''} ${i === now ? 'now' : ''} ${i === ROUNDS - 1 ? 'top' : ''}`} />)}</span>
@@ -35,7 +35,7 @@ export function Frontier({ game, nav }: { game: Game; nav: Nav }) {
             )
           })}
         </div>
-        <FrontierWin game={game} /><LegendWin game={game} />
+        <Symbols game={game} nav={nav} />
       </main>
     </div>
   )

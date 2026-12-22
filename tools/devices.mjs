@@ -27,9 +27,9 @@ const ledger = (f) => {
   return new Promise((done) => s.listen(0, '127.0.0.1', () => done({ s, rows, url: `http://127.0.0.1:${s.address().port}` })))
 }
 /** A device's clock starts when its page opens, so one that acts after another needs a later `clock`: the game replays by the time on each row.
- *  (A clock with a date in it is another day.) `room`: what opens first. `run` gets { device, rows, fold, did }. */
-export async function withDevices(name, room, ready, run, journey = null) {
-  const f = fixture(name, null, null, null, journey), L = await ledger(f)
+ *  (A clock with a date in it is another day.) `room`: what opens first. `cardio`: a day's exercise, water and a meal in the fixture. `run` gets { device, rows, fold, did }. */
+export async function withDevices(name, room, ready, run, journey = null, cardio = null) {
+  const f = fixture(name, null, null, cardio, journey), L = await ledger(f)
   Object.assign(process.env, { VITE_SUPABASE_URL: L.url, VITE_SUPABASE_ANON_KEY: 'made-up', VITE_SUPABASE_DISABLE: '' })
   const server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
   let browser

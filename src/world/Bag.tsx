@@ -1,4 +1,5 @@
 // The bag, opened: one pocket for each kind of thing, all of them sewn into the same cloth. Tap a thing to take it out and see what it is for.
+import { BALL_SAYS } from './ball-words.ts'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { nameOf, type Game, type Mon } from '../../core/fold.ts'
 import { ITEMS, itemName, LEGEND_KEYS } from '../../core/economy.ts'
@@ -101,7 +102,7 @@ function Out({ game, id, n, nav, onClose, onChange }: { game: Game; id: string; 
     return null
   }
   const chosen = kind === 'evo' && pick ? all.find((m) => m.uid === pick) : undefined, into = chosen && stonesFor(game, chosen).find((x) => x.item === id)?.form
-  const words = perkOf(id)?.text ?? (id.startsWith(STONE) ? `Forged for ${(forgedStones(game)[id.slice(STONE.length)] ?? []).map(nameFor).join(' and ')}, and kept for good.` : id.startsWith('badge:') ? `Won from ${badgeAt(id).gym.name}, ${LEAGUES[badgeAt(id).l].name}.` : isGear(id) ? GEAR[id].battle : id in LEGEND_KEYS ? RUMOUR[id] : sceneId(id) ? `Pokémon of the ${thingName(id)} can come by your camp.` : kind === 'evo' ? 'Evolves one in storage at once, whatever its level.' : ITEMS[id]?.text)
+  const words = BALL_SAYS[id] ?? perkOf(id)?.text ?? (id.startsWith(STONE) ? `Forged for ${(forgedStones(game)[id.slice(STONE.length)] ?? []).map(nameFor).join(' and ')}, and kept for good.` : id.startsWith('badge:') ? `Won from ${badgeAt(id).gym.name}, ${LEAGUES[badgeAt(id).l].name}.` : isGear(id) ? GEAR[id].battle : id in LEGEND_KEYS ? RUMOUR[id] : sceneId(id) ? `Pokémon of the ${thingName(id)} can come by your camp.` : kind === 'evo' ? 'Evolves one in storage at once, whatever its level.' : ITEMS[id]?.text)
   return (
     <div className="out-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="out24" ref={box} role="dialog" aria-modal="true" aria-label={thingName(id)} tabIndex={-1}>

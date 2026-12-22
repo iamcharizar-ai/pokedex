@@ -76,3 +76,27 @@ export function paintBed(g: Ctx, x: number, y: number, t: number, stage: Stage, 
   if (stage === 3 || (o.picked && stage > 3)) for (const [px, py] of at.slice(0, 5)) { r(x + px + sway - 1, y + py, 3, 1, '#ffffff'); r(x + px + sway, y + py - 1, 1, 3, '#ffffff'); r(x + px + sway, y + py, 1, 1, '#ffd23f') }
   if (stage >= 4 && !o.picked) for (const [px, py] of at) { const s = stage === 5 ? 3 : 2, bob = stage === 5 && (t + px) % 16 === 0 ? -1 : 0; disc(r, x + px + sway, y + py + bob, s, s, mix(c, '#000000', 0.32)); disc(r, x + px + sway - 0.4, y + py + bob - 0.5, s - 0.9, s - 0.9, c); r(x + px + sway - 1, y + py + bob - 1, 1, 1, '#ffffff') }
 }
+
+// ── the Professor's lab ──
+/** A long room of books and glass, and the tank in the middle of it that fills with what everyone finds out. `full` 0 to 1. */
+export function paintLab(g: Ctx, w: number, h: number, t: number, dark: number, full: number): void {
+  const r = pen(g), floor = Math.round(h * 0.64), wall = mix('#cfdccf', '#4e6872', dark * 0.75), s = rng('lab')
+  for (let y = 0; y < floor; y++) r(0, y, w, 1, mix(mix(wall, '#000000', 0.22), wall, Math.min(1, y / (floor * 0.5))))
+  for (let x = 0; x < w; x += 16) r(x, 0, 1, floor, mix(wall, '#000000', 0.09)); r(0, floor - 5, w, 5, '#58727a'); r(0, floor - 5, w, 1, '#86a4aa')
+  // bookcases either side, a window over the tank
+  for (const [x0, n] of [[3, Math.round(w * 0.25)], [w - 3 - Math.round(w * 0.25), Math.round(w * 0.25)]] as const) {
+    const top = Math.round(floor * 0.3); r(x0, top, n, floor - top, '#5d3b27'); r(x0, top, n, 2, '#87603f')
+    for (let y = top + 3; y < floor - 8; y += 14) { r(x0 + 2, y, n - 4, 11, '#36211a'); for (let x = x0 + 3; x < x0 + n - 4; ) { const b = 2 + Math.floor(s() * 2), k = 6 + Math.floor(s() * 4); r(x, y + 11 - k, b, k, ['#c74b3f', '#3f7fc7', '#e0b04a', '#5aa46a', '#8b6cc0', '#e8e0cf'][Math.floor(s() * 6)]); x += b + (s() < 0.2 ? 3 : 0) } r(x0 + 1, y + 11, n - 2, 2, '#87603f') }
+  }
+  // the floor in tiles
+  for (let y = floor; y < h; y++) r(0, y, w, 1, mix('#b9c4bd', '#5c6d72', (y - floor) / (h - floor) * 0.7 + dark * 0.25)); for (let y = floor + 5, k = 7; y < h; y += k, k += 2) r(0, y, w, 1, '#7c8f90'); for (let i = -6; i <= 6; i++) for (let y = floor; y < h; y++) r(w / 2 + i * (12 + (y - floor) * 0.42), y, 1, 1, '#8b9c9b')
+  // the tank
+  const cx = Math.round(w / 2), a = Math.round(Math.min(17, w * 0.15)), top = Math.round(floor * 0.36), foot = floor + 5, deep = foot - 6 - top - 6, up = Math.round(deep * full)
+  disc(r, cx, foot + 3, a + 9, 4, 'rgba(24,40,46,0.4)'); r(cx - a - 4, foot - 6, a * 2 + 8, 9, '#4a5b66'); r(cx - a - 4, foot - 6, a * 2 + 8, 1, '#93a9b4'); r(cx - a - 4, top - 5, a * 2 + 8, 8, '#4a5b66'); r(cx - a - 4, top - 5, a * 2 + 8, 1, '#93a9b4'); r(cx - 3, 0, 6, top - 5, '#6f838e'); r(cx - 3, 0, 1, top - 5, '#a6bac4')
+  r(cx - a, top + 3, a * 2, foot - top - 9, '#16323c')
+  for (let y = 0; y < up; y++) { const at = foot - 7 - y, wave = y === up - 1 ? Math.round(Math.sin(t / 3) * 1) : 0; r(cx - a + 1, at + wave, a * 2 - 2, 1, mix('#1fa58c', '#a4ffd9', y / Math.max(1, deep))) }
+  for (let i = 0; i < 7; i++) { const y = (i * 13 + t * (1 + (i % 3))) % Math.max(1, up); if (up > 6) r(cx - a + 3 + ((i * 11) % (a * 2 - 6)), foot - 8 - y, i % 2 ? 2 : 1, i % 2 ? 2 : 1, '#e4fff5') }
+  r(cx - a + 2, top + 5, 2, foot - top - 14, 'rgba(255,255,255,0.35)'); r(cx + a - 3, top + 5, 1, foot - top - 14, 'rgba(255,255,255,0.2)')
+  g.globalAlpha = 0.1 + dark * 0.12 + Math.sin(t / 6) * 0.02; disc(r, cx, Math.round((top + foot) / 2), a + 14, Math.round((foot - top) / 2) + 6, '#8dffd8'); g.globalAlpha = 1
+  for (const [i, c] of [[0, '#ff6b5c'], [1, '#ffd23f'], [2, '#6fe08a']] as const) r(cx - 5 + i * 4, foot - 3, 2, 2, (t + i * 5) % 15 < 9 ? c : mix(c, '#000000', 0.6))
+}
