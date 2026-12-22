@@ -86,6 +86,7 @@ function late(): Fixture {
   events.push(use(addDays(GAME_START, n - 4), 'buy', 'rare-egg', 'rare'))
   events.push(use(addDays(GAME_START, n - 1), 'buy', 'chest', 'rare', 21))
   events.push(...day(today, 3, true, 0.8))
+  events.push(ev('vitals',today,{waterMl:1250,foodLogged:1}))
   return { name: 'late', today, note: 'Five months in: evolutions, trained Pokemon, feats, an egg warming, a chest just opened.', config: config(), events }
 }
 

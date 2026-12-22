@@ -15,6 +15,33 @@ const make=(i:number):DayFacts=>({
 const act=(d:DayFacts,what:string,to:string,uid='',item='')=>d.uses!.push({day:d.day,item,uid,what,to})
 const run=(facts:DayFacts[])=>foldGame(facts,{instant:true})
 
+test('water and food unlock one independent reward each even with repeated ledger actions',()=>{
+  const d=make(0)
+  const base=run([d])
+  const uid=base.partner.uid
+  act(d,'harvest','master-ball')
+  act(d,'harvest','grepa-berry')
+  act(d,'harvest','kelpsy-berry')
+  act(d,'picnic','','missing')
+  act(d,'picnic','',uid)
+  act(d,'picnic','',uid)
+  assert.deepEqual(run([d]),base)
+  d.body={waterMl:250,foodLogged:1}
+  const game=run([d])
+  assert.equal(game.today.garden?.berry,'grepa-berry')
+  assert.equal(game.inv['grepa-berry'],(base.inv['grepa-berry']??0)+1)
+  assert.equal(game.partner.fed,(base.partner.fed??0)+2)
+  assert.equal(game.today.xp,base.today.xp)
+  d.body={waterMl:2000,foodLogged:0}
+  const corrected=run([d])
+  assert.deepEqual(corrected.inv,game.inv)
+  assert.equal(corrected.partner.fed,base.partner.fed)
+  d.body={waterMl:0,foodLogged:1}
+  assert.equal(run([d]).today.garden?.berry,undefined)
+  assert.equal(run([d]).today.garden?.picnic?.hearts,2)
+  assert.equal(run([d,make(1)]).today.garden,undefined)
+})
+
 test('all Legend keys have a route and only matching forms can be called',()=>{
   for(const [key,entry] of Object.entries(LEGEND_KEYS)) {
     assert.ok(routes[key] || LEGEND_DEEDS[key],key)

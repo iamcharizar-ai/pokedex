@@ -11,6 +11,7 @@ import {
 import { MARKS, EGG_KINDS, RARE_EGG_GEMS, BOND_STEP, MASTERY_MAX, MASTERY_STEP, SELL, itemName as econName, masteryCost } from '../core/economy.ts'
 import { MILESTONE_EVERY, CRIT_MULT, DYNAMAX, LEVEL_POWER, MAX_LEVEL, MEGA_BONUS, MEGA_BOND, RESEARCH_SLOTS, RESEARCH_WILD, RESEARCH_WILD_MAX, TEAM_BONUS, TEAM_LEVEL, TEAM_NATURE, type Tag as TagKind } from '../core/rules.ts'
 import { WornTitle } from './screens/Keepsakes.tsx'
+import { Garden } from './screens/Garden.tsx'
 import { MaxPanel } from './screens/Special.tsx'
 import { useBack } from './lib/backs.ts'
 import { ForgeLink } from './screens/Forge.tsx'
@@ -568,6 +569,7 @@ function PartnerTab({ game, facts, nights, onShop, onForge }: { onForge:()=>void
         {game.sleep.state !== 'measured' && <div className="day-late"><Nursery game={game} onShop={onShop} /></div>}
       </div>
       <div className="day-side">
+      <Garden game={game} key={game.today.day}/>
       <WeeklyQuest game={game} />
       <BattlePrep game={game} />
       <Win title="Challenges" tone="red">

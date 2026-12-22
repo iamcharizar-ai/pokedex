@@ -1,0 +1,22 @@
+.garden { scroll-margin-top:110px; min-width:0; padding:15px; border:1px solid #538575; border-radius:20px; background:radial-gradient(ellipse at top right,#345f46,transparent 55%),linear-gradient(155deg,#103d35,#122631); color:#effff2; }
+.garden header,.garden-week,.picnic-row,.garden-week div { display:flex; align-items:center; gap:9px; }
+.garden small { font:700 11px var(--px); letter-spacing:1.1px; color:#9bf8c8; }
+.garden h2 { margin:0; font:400 23px var(--k-face); }
+.garden p,.garden-week { font:600 13px/1.45 var(--px); margin:8px 0; color:#d1ede5; }
+.orchard { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:12px 0; }
+.orchard button { border-radius:12px; padding:6px 0; min-height:52px; background:linear-gradient(#082f2b 60%,#674938 60%);border:1px solid #ffffff26;display:grid;place-items:center;cursor:pointer; }
+.orchard button[aria-pressed=true] { border-color:#ffdc71; box-shadow:0 0 0 1px #ffdc71; background:#506536; }
+.orchard img { max-width:100%; object-fit:contain;image-rendering:pixelated; }
+.orchard button:disabled {cursor:default}
+.garden-week { justify-content:space-between; margin-block:12px; }
+.garden-week div {gap:5px}
+.garden-week i {width:11px;height:11px;border-radius:50% 0 50% 50%;transform:rotate(-45deg);background:#587075}
+.garden-week .wet {background:#6de3ff}
+.picnic { background:#0c192660;padding:12px;border-radius:13px; }
+.picnic small {color:#ffcf87}
+.picnic p {margin-bottom:2px}
+.picnic-row { margin-top:10px; }
+.picnic select,.garden-act {border:1px solid #709b97;font:700 14px var(--px);padding:10px 8px;border-radius:10px;min-height:44px;cursor:pointer}
+.picnic select {min-width:0;flex:1;background:#112732;color:white}
+.garden-act {background:#8ce6b8;color:#09211d}
+.picnic .garden-act {background:#ffcd72}

@@ -50,4 +50,5 @@
 @import '../screens/lively.css' layer(screens);
 @import '../screens/battle.css' layer(screens);
 @import '../screens/special.css' layer(screens);
+@import '../screens/garden.css' layer(screens);
 @import '../screens/presets.css' layer(motion);
