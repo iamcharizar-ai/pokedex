@@ -1,6 +1,5 @@
 // The camp: where the game opens. One scene, your partner in the middle of it, whatever is near the camp standing where it stands, and one
 // big button that is always the next thing worth doing. Nothing here scrolls and nothing here has to be read.
-import { sceneryOf } from './scenes/index.ts'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SPECIES } from '../../core/species.ts'
 import { evolveAt, levelOf } from '../../core/rules.ts'
@@ -101,7 +100,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
     <div className="home24" ref={stage}>
       {seeing && <Ceremony change={seeing} onDone={() => setSeeing(null)} />}
       {morning && <Morning game={game} facts={facts} deeds={view.deeds} onDone={() => markTold([nightKey(morning.day), ...game.moments.filter((m) => m.kind === 'door' && m.day === morning.day).map(newsKey)])} />}
-      <Place place={place} scenery={sceneryOf(place)} horizon={(w, h) => campLayout(w, h).horizon} paint={paintCamp(place)}>
+      <Place place={place} horizon={(w, h) => campLayout(w, h).horizon} paint={paintCamp(place)}>
         {(v) => {
           const c = campLayout(v.w * v.k, v.h * v.k)
           return (

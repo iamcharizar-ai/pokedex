@@ -12,6 +12,7 @@ import { GridSprite, useNatural } from '../lib/pixel.tsx'
 import { typeColor } from '../screens/types.ts'
 import { useClock } from '../screens/Sky.tsx'
 import { Stage } from '../screens/Stage.tsx'
+import { sceneryOf } from './scenes/index.ts'
 import { spriteScale } from './layout.ts'
 import { lightAt, litFilter, lookOf, type Ctx, type Layout, type Spot } from '../screens/stage.ts'
 
@@ -25,7 +26,7 @@ export interface PlaceProps {
   me?: [x: number, y: number]
   meType?: string
   seed?: string
-  /** painted over the ground, eight times a second */
+  /** what is painted there instead of the place itself (a stadium, a hall) */
   scenery?: (g: Ctx, v: View, t: number) => void
   paint?: (g: Ctx, v: View, t: number) => void
   className?: string
@@ -33,7 +34,7 @@ export interface PlaceProps {
 }
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function Place({ place, horizon = 0.44, foe, me, meType, seed, paint, scenery, className = '', children }: PlaceProps) {
+export function Place({ place, horizon = 0.44, foe, me, meType, seed, paint, scenery = sceneryOf(place), className = '', children }: PlaceProps) {
   const root = useRef<HTMLDivElement>(null)
   const [[cw, ch], setBox] = useState<[number, number]>([0, 0])
   useLayoutEffect(() => {
