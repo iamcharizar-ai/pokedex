@@ -1,12 +1,11 @@
 // The rooms you go into from the map or the camp. Each has its own look and a way back. What is inside most of them is still the panel it was
 // before version 24 (they are rebuilt one at a time, in the plan's later phases); nothing you could do before is gone.
-import { useState } from 'react'
 import { ITEMS, itemName } from '../../core/economy.ts'
 import { SLEEP_HABIT } from '../../core/rules.ts'
 import { EDGES } from '../../core/battle.ts'
 import { STEPS_PER_TRIP, sumTrips, WIND_WEEK, type TripSource } from '../../core/trips.ts'
 import { CARDIO_DAY_MIN, rhythmOf, type Pace as Rhythm } from '../../core/fitness.ts'
-import { LeaderCard, Pace, RulesTab, SlipNote, Talk, TrainerTab } from '../App.tsx'
+import { LeaderCard, Pace, SlipNote, Talk } from '../App.tsx'
 import { BossLog, BossTile } from '../Boss.tsx'
 import { FrontierWin, LegendWin } from '../Champion.tsx'
 import { ItemIcon } from '../Item.tsx'
@@ -22,6 +21,7 @@ import { Frontier } from './Frontier.tsx'
 import { Gym } from './Gym.tsx'
 import { GardenRoom } from './Garden.tsx'
 import { NurseryRoom } from './Nursery.tsx'
+import { TrainerRoom } from './Trainer.tsx'
 import { Quests } from './Quests.tsx'
 import { Den } from './Raid.tsx'
 import type { Nav } from './Shell.tsx'
@@ -34,21 +34,19 @@ const NAME: Record<RoomId, [string, string]> = {
 
 export function Room({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   // the Forge and the Gym are rooms of their own making
-  return id === 'nursery' ? <NurseryRoom game={view.game} nav={nav} /> : id === 'garden' && view.game.v23 ? <GardenRoom key={view.game.today.day} game={view.game} nav={nav} /> : id === 'boss' && view.game.trips.on ? <Den game={view.game} nav={nav} /> : id === 'quests' ? <Quests game={view.game} nav={nav} /> : id === 'forge' ? <Workshop game={view.game} nav={nav} /> : id === 'frontier' && view.game.trips.on ? <Frontier game={view.game} nav={nav} /> : id === 'gym' && view.game.league.fight ? <Gym game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
+  return id === 'trainer' ? <TrainerRoom game={view.game} facts={view.facts} nav={nav} /> : id === 'nursery' ? <NurseryRoom game={view.game} nav={nav} /> : id === 'garden' && view.game.v23 ? <GardenRoom key={view.game.today.day} game={view.game} nav={nav} /> : id === 'boss' && view.game.trips.on ? <Den game={view.game} nav={nav} /> : id === 'quests' ? <Quests game={view.game} nav={nav} /> : id === 'forge' ? <Workshop game={view.game} nav={nav} /> : id === 'frontier' && view.game.trips.on ? <Frontier game={view.game} nav={nav} /> : id === 'gym' && view.game.league.fight ? <Gym game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
 }
 function Panel({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   const { game } = view
-  const [rules, setRules] = useState(false)
   return (
     <div className={`room r-${id}`}>
-      <TopLine title={NAME[id][0]} sub={NAME[id][1]} onBack={nav.back} dark>{id === 'trainer' && <button type="button" className="mini" onClick={() => setRules(!rules)}>{rules ? 'Card' : 'Rules'}</button>}</TopLine>
+      <TopLine title={NAME[id][0]} sub={NAME[id][1]} onBack={nav.back} dark></TopLine>
       <main className="w-scroll legacy room-in">
         {id === 'lab' && <LabV22 game={game} onOpen={(uid) => nav.open({ k: 'mon', uid })} />}
         {id === 'mart' && <ShopTab game={game} />}
         {id === 'gym' && <LeaderCard game={game} />}
         {id === 'boss' && <><BossTile game={game} /><BossLog game={game} /></>}
         {id === 'frontier' && <><FrontierWin game={game} /><LegendWin game={game} /></>}
-        {id === 'trainer' && (rules ? <RulesTab game={game} onTour={() => undefined} /> : <TrainerTab game={game} />)}
         {id === 'day' && <Day view={view} />}
       </main>
     </div>
