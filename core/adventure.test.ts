@@ -14,6 +14,9 @@ import { addDays, buildFacts } from './facts.ts'
 import { foldGame, type Game } from './fold.ts'
 import { inOrder } from './order.ts'
 import { levelOf } from './rules.ts'
+import { mine as keyOf, setMine } from '../src/lib/mine.ts'
+import { keepSquad, keepTrip, keptTrip, squadOf, tripTo } from '../src/world/outing.ts'
+import { leadsOf } from './trips.ts'
 
 type Row = LedgerEvent & { id: string; inserted_at?: string }
 const past = fixture('late')!, EVE = past.today, D1 = addDays(EVE, 1), NOW = new Date(`${EVE}T12:00:00Z`)
@@ -132,4 +135,14 @@ test('playing on two phones at once: any order of arrival is the same game', () 
   const { rows, config, days, id } = newcomer({ life: 'steady', n: 4 }), day = days[3].day, extra: Row[] = playDay(rows, config, day, id).map((r: Row, i: number) => ({ ...r, id: `two-${i}`, device: 'second' }))
   const both = [...rows, ...extra], g = fold(both, day), mixed = [...both].sort((a, b) => (a.id.length * 7 + a.id.charCodeAt(a.id.length - 1)) % 13 - (b.id.length * 7 + b.id.charCodeAt(b.id.length - 1)) % 13 || (a.id < b.id ? 1 : -1))
   assert.deepEqual(fold(mixed, day), g); assert.ok(g.trips.bank >= 0); assert.equal(new Set(all(g).map((m) => m.uid)).size, all(g).length)
+})
+test('what a phone remembers is one adventure’s: a fight half way and who went out last are not found in another', () => {
+  const kept = new Map<string, string>(), was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) } })
+  try {
+    const g = fold(old, EVE), fresh = fold([...old, choice(EVE, NEW)], D1), three = all(g).slice(3, 6).map((m) => m.uid), lead = leadsOf('meadow', g.trips.n, { regions: g.regions, badges: g.trips.badges, own: () => false, best: g.trips.best }).find((l) => l.foes.length)!
+    setMine(FIRST); assert.equal(keyOf('x'), 'x', 'the old game keeps the keys it had'); keepSquad(three); keepTrip({ ...tripTo(g, three, 'meadow', 0, lead), acts: ['m0'] }); assert.ok(keptTrip(g)); const before = new Map(kept)
+    setMine('a'); assert.equal(keptTrip(fresh), null); assert.deepEqual(squadOf(fresh), [fresh.partner.uid]); keepSquad([fresh.partner.uid]); keepTrip(null)
+    setMine(FIRST); assert.deepEqual(squadOf(g).slice(0, 3), three); assert.ok(keptTrip(g), 'and it is still there to come back to'); for (const [k, v] of before) assert.equal(kept.get(k), v)
+  } finally { setMine(FIRST); if (was) Object.defineProperty(globalThis, 'localStorage', was); else delete (globalThis as { localStorage?: unknown }).localStorage }
 })

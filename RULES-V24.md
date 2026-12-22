@@ -58,6 +58,41 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 - A trip trains the three who go: 18 + 3 x the foe's level XP, half for whoever did not fight, half for a fight not won, nothing for one never begun. Anyone but the partner stops
   one short of fully trained. They evolve when you say so.
 
+## A new adventure (`core/adventure.ts`, `src/world/Adventures.tsx`)
+
+- A new game beside the one you have, chosen on the trainer card (Goals) or where the journey is offered, with Bulbasaur, Charmander or Squirtle. It is never begun by itself.
+- **Nothing is cleared.** One row in the ledger says which adventure the days belong to from the next morning on. It opens the morning after the server has the row, never the same day.
+- **Each day belongs to one adventure.** What you do that day counts in it and in no other. The one not being played rests: its days stop, and if you go back it goes on from where it was, with nothing run out, left or broken.
+- **What is real is shared:** habits, workouts, lessons, guitar, sleep, steps, water and food, and everything they are compared with (a record in Strong is still against every lift there ever was).
+- **What is done in a game is not.** An action in any adventure but the first is sent in an envelope that names it, so it cannot be read in another, whichever is being played when it arrives. An app from before this reads an envelope as nothing.
+- A choice names the adventure it was made over. One made over an adventure that has since moved on is dropped, so a phone that was offline cannot begin a second one on top of the first.
+- What a phone remembers about a game (news told, the last three out, a fight half way) is kept for each adventure by itself (`src/lib/mine.ts`).
+- A resting adventure can be looked at. Nothing in it can be done, and looking writes nothing.
+- Day one: one Pokemon at level 1, an empty Bag, no coins or gems, three trips, and nothing for any day before it.
+- An empty day costs nothing in a new adventure: no XP fades, the leader wins nothing back, and the Pokemon by the camp waits.
+- The first two leaders have half and three quarters of their usual guard.
+
+### What opens, and when (`core/doors.ts`)
+
+| | Opens with |
+|---|---|
+| Dewfall Village: Mart, garden | your first catch, at once |
+| The Gym, Redstep Halt | three of you together |
+| The Nursery, with an egg | one favour done for Dewfall |
+| The Lab | more than six of you |
+| The Den | your first badge |
+| The Frontier | three badges |
+| The Forge | your first shard |
+| Legends | your first key |
+
+After the village, at most one opens a morning, and the morning report says so. Nothing that is open closes again. Until a place opens, nothing is earned there unseen: no Symbols, no research, no guard worn. A place that is shut says what opens it, and how far that is.
+
+## Leaders' challenges (`core/trials.ts`, `src/world/Trials.tsx`)
+
+- With eight badges, ten people you have beaten each ask for a team made a certain way: a shared type, no type in common, nobody grown, old friends (60 hearts), one home, nobody with an easy answer to Psychic, nobody who resists Fire, new faces, hatched or revived, and three who have each won a challenge.
+- Yours stand at level 50; theirs 4 to 14 above. A try costs one trip. Each is won once: 300 coins and 12 gems, and a Comet Shard besides for the fifth and the tenth (40 gems for the tenth). No XP.
+- The rule is judged by the Pokemon as they are in the game, never by what a record claims.
+
 ## Mega Evolution in a battle (`core/battle.ts` MEGA_TURNS, `src/world/MegaChoice.tsx`)
 
 - Once a battle, with the move you make that turn (`g0` to `g3`; `g0.1` for the second of two stones). Any forged stone works on any day.
@@ -164,7 +199,7 @@ Bag, Party, Camp, Map, Dex, with the trainer card behind the portrait. `?classic
 
 Every screen of a begun journey is new. The old Gym, Den, Frontier and Mart panels are only reached by a game whose journey has not begun, and by `?classic`.
 
-`?go=<room or tab>` opens one directly (garden, nursery, forge, lab, mart, gym, boss, trainer, day, frontier, quests, dewfall, halt, gate, map, party, bag, dex), for links from Life OS.
+`?go=<room or tab>` opens one directly (garden, nursery, forge, lab, mart, gym, boss, trainer, day, frontier, quests, dewfall, halt, gate, trials, map, party, bag, dex), for links from Life OS.
 
 ## Not built yet
 
