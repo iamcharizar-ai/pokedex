@@ -2,7 +2,14 @@
 
 Local only, 22 Dec 2026, on `v24-journey` in all five repos. Nothing was pushed, merged or deployed, no real ledger was read or written, nothing was reset or deleted, and every test uses made-up data. `VITE_JOURNEY` is not set anywhere. The rules are in [RULES-V24.md](RULES-V24.md).
 
-Your art and map work is untouched and unstaged. So is your fix in `core/facts.ts`, `core/fold.ts` and `tools/before-histories.mjs` (a gap in an old history is real time; only a switch pauses it). It is right, and mine was wrong. The same two core files are changed, also uncommitted, in `lifeos/src/game-core`, or the test that compares them fails. **Commit them in both repos together.**
+Your uncommitted work is untouched and unstaged, in both repos: `core/fold.ts`, `core/facts.ts`, `core/trials.ts` and its test, the art, maps, CSS and `public/sw.js`, and the Life OS copies. Every file was fingerprinted before I began and compared after. Two faults I found are in files you have open, so they are here as patches and **not applied**.
+
+## Two patches for you
+
+Both apply cleanly to the working copy as it is now (`git apply --ignore-whitespace patches/<name>`), and both were proven on a copy.
+
+1. **`patches/trip-debt.patch`** (two lines in `core/fold.ts`; Life OS needs the same). Trips can go below zero: two offline phones spend the last one on different things, or the watch later takes steps back. It shows as 0 and eats the trips of the next one to three mornings. With the patch every morning starts from zero or more. `tools/long-audit.test.mjs` holds the test, marked as a known open item; take the `todo` off when it goes in.
+2. **`patches/keep-page.patch`** (`public/sw.js`). A new version's page arrives and the line drops before its scripts: the new page has already replaced the kept one, and the next offline start is a blank screen. The other four apps had it too and are fixed. The Pokedex still has it.
 
 ## See day one
 
@@ -18,6 +25,56 @@ It prints the links. Nothing real can be reached from it: the cloud is switched 
 - `&starter=squirtle` or `bulbasaur` for somebody else. `npm run fresh -- --phone` opens it to a phone on the same Wi-Fi.
 
 `node tools/newcomer.mjs light squirtle 14` prints a fortnight as a plain player lives it.
+
+## This round: ninety days, and the edges
+
+| What | Commits |
+|---|---|
+| A fuller made-up player, a 90-day audit of seven lives, and a shorter one in the tests | pokedex `30217f5` and the one after |
+| A town asks only for a type that lives where you can already go | pokedex `30217f5`, lifeos `9f8cfe5` |
+| Half an update no longer costs the offline start | arbor, strong, woodshed, lifeos |
+| Browser runs across the switch, and with the servers gone | arbor `tools/switch-room.mjs`, `tools/offline-room.mjs` |
+
+### The audit (`node tools/long-audit.mjs <life>`)
+
+630 days, each checked for: trips in the morning, less those made, equal to those left; nothing below zero; no reward waiting twice or coming back once collected; nobody lost and no XP lost; no badge or open place lost; every day counted once; and nothing already told being rewritten. **None of it happened.** For four of the lives, over 30 days, every action sent a second time from another phone changed nothing, and neither did shuffling the order in which rows arrive.
+
+| Life, 90 days | Trips | Days without one | First badge | Badges | With you |
+|---|---|---|---|---|---|
+| Light weeks | 141 | 25 | day 9 | 6 | 20 |
+| Walks and small habits, no pillar ever | 132 | 25 | day 8 | 7 | 16 |
+| Cardio and little else | 141 | 0 | day 8 | 6 | 13 |
+| Steady, ill for 12 days and then 20 | 192 | 41 | day 6 | 8 | 41 |
+| Steady, two spells back in the old game, one begun ill (69 days in the new) | 197 | 13 | day 6 | 8 | 42 |
+| Every pillar every day | 672 | 0 | day 2 | 38 | 140 |
+| No watch, a pillar every third day | 38 | 60 | day 28 | 5 | 5 |
+
+- **No soft lock found.** All seven had the village on day 1, the gym on day 2 and the nursery on day 3, and were still winning badges in the third month.
+- **It depends on the player having some sense.** One who always sends the same three is stopped for months: it lost to Agatha 69 times, when 268 of 1,092 possible teams beat her. One who waits for a good chance before throwing a ball catches nothing with Squirtle for 12 days (point 1 below).
+- **A correction.** Last round's 24 first-badge lives, and the first run of this audit, began on October dates, before several of today's rules. Measured again from 28 December, the answer is the same: day 3 to 9, in one or two tries.
+
+### Life OS through the switch
+
+Begun in the real Pokedex, looked at in the real Life OS on one made-up cloud, at 375 and 320 wide. The evening before is the old game's. The next morning the same phone shows Squirtle at level 1 with three trips; one habit ticked there takes it to level 4 in both apps. A phone that heard of the choice opens the new game even offline; one that had not shows the old game and catches up. Going back shows Persian at level 47, as it was left.
+
+### Arbor with no servers
+
+The real build and its own worker. After one visit it starts cold with the servers gone, in its own type. Life OS's link opens the lesson, which can be finished, is still done after another cold start, and is sent once when the line is back. With a signal that answers nothing it starts in 2.7 seconds.
+
+### For you to decide
+
+1. **The first catch.** Alone at level 1, throwing from the second turn catches 31 to 45% of the time with any starter. Fighting it down first, as anybody would, gives 38% with Charmander, 6% with Bulbasaur and 0% with Squirtle, who has 13 HP against 36. I left the starters and first week as you asked. One line of advice on day one, or a gentler first foe, would settle it.
+2. **Leaders follow your strongest.** One Pokemon at 50 and the rest at 38 meets leaders at 50. The light life needed 25 tries at one of them.
+3. **Kanto lasts.** Only the full life left the first region in 90 days: the next needs two fully trained, and most lives had one or none.
+4. **On a phone's very first visit** Life OS shows "Charmander Lv 1" for a moment, until the ledger arrives. It did so before adventures too, but it is a stranger sight for somebody who chose Squirtle. It is a screen change, so I left it.
+
+### Checked
+
+- 716 tests pass and one is a known open item: Pokedex 544, Life OS 125, Arbor 30, Strong 12, Woodshed 5.
+- Browser runs, all passing: switch-room, offline-room (all five apps, the Pokedex with the patched worker), lesson-room, life-room, town-room.
+- Not simulated over 90 days: forging, the Frontier beyond the Tower, buying, and held items. Each has its own tests.
+
+# The round before: a new adventure
 
 ## Built this round
 
@@ -55,15 +112,9 @@ It prints the links. Nothing real can be reached from it: the cloud is switched 
 - Keeping the Mega for the right moment instead of using it at once made no clear difference to this player.
 - Challenges: a team that suits the leader wins 40 to 100%, a careless one that still fits the rule 0 to 40% (`node tools/trial-odds.mjs`). Brock, Misty and Giovanni fall almost every time to the right answer.
 
-## Decisions for you
+## Decisions, as they were settled
 
-1. **A day counts in one adventure.** The old game does not grow while the new one is played. The other way (both grow) would pay the same work twice and leave a flood to come back to.
-2. **It opens the next morning**, like the journey, and so does going back.
-3. **What opens, and in what order**: the table in the rules. The gym on day two or three may be early.
-4. **Three starters.** More is one line in `core/adventure.ts`.
-5. **The map** still draws the closed towns as open. Tapping one says what opens it. `isShut(game.trips.doors, 'dewfall' | 'halt' | 'gate')` is there if you want to draw them asleep.
-6. **After a lost challenge** `Battle.tsx` says "They learned from it", though challenges give no XP. That line is in your file, so I left it.
-7. **The new screens have no design of their own**: Adventures, the closed-place notice and the challenges are lists and dialogs from the parts there are.
+One adventure a day, switches the next morning, three starters and the present first week stay for now. Closed towns on the map, the words after a lost challenge, credit for trips and the search for a challenge team are fixed by you, uncommitted.
 
 ## Before any release
 
@@ -77,13 +128,12 @@ It prints the links. Nothing real can be reached from it: the cloud is switched 
 
 - Any real phone (including speed), sound, or a screen reader.
 - The real game's history under these rules, a live Google exercise reading, or a real deleted session.
-- How a new adventure feels past day 21, and whether a real player finds each place without being told.
-- Life OS's own screens during a new adventure were tested as numbers, not looked at.
-- Arbor starting offline from its own cache. The classic screens' own `npm run shots` and `npm run a11y`.
+- How a new adventure feels, and whether a real player finds each place without being told. The 90 days are a made-up player's.
+- The classic screens' own `npm run shots` and `npm run a11y`.
 
 ## Remaining
 
-- Yours: §42 the illustrated Level Road, §86 the trainer's room, and any art for the screens in decision 7.
+- Yours: the two patches, the four points to decide, §42 the illustrated Level Road, §86 the trainer's room.
 - §89 Obsidian: not authorized.
 
 # The round before, for reference
