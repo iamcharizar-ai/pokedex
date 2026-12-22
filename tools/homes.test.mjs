@@ -9,3 +9,11 @@ test('water today ripens the garden; a dry day only waits, and nothing ever dies
   let last = 0; for (let n = 0; n <= 6; n++) { const s = gardenStage([...Array(6 - n).fill(false), ...Array(n).fill(true)], false); assert.ok(s >= last && s < 5); last = s }
   assert.equal(STAGE_WORD.length, 6)
 })
+test('a break cannot undo growth when watered days roll off the weekly display', () => {
+  for (const history of [[true], [true, false, true], [true, true, true]]) {
+    const later = [...history, ...Array(30).fill(false)]
+    assert.equal(gardenStage(later, false), gardenStage(history, false))
+    assert.ok(gardenStage(later, false) < 5, 'a past log does not grant a harvest today')
+    assert.equal(gardenStage(later, true), 5)
+  }
+})

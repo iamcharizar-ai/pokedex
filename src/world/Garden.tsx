@@ -25,7 +25,9 @@ const HUE: Record<string, string> = { 'tamato-berry': '#ff5a3c', 'hondew-berry':
 
 export function GardenRoom({ game, nav }: { game: Game; nav: Nav }) {
   const dark = nightAt(useClock()), g0 = game.today.garden, wet = (g0?.waterMl ?? 0) > 0, picked = g0?.berry, meal = g0?.picnic, beds = Object.values(BERRY_OF).slice(0, 5)
-  const past = game.days.slice(-7).filter((d) => d.day !== game.today.day).map((d) => (d.garden?.waterMl ?? 0) > 0), stage = gardenStage(past, wet)
+  // The droplets show the week. Plant growth remembers earlier water too.
+  const watered = useMemo(() => game.days.slice(0, -1).map((d) => (d.garden?.waterMl ?? 0) > 0), [game.days])
+  const past = watered.slice(-6), stage = gardenStage(watered, wet)
   const [sel, setSel] = useState<number | null>(null), [side, setSide] = useState<'beds' | 'picnic'>(g0?.meal && !meal ? 'picnic' : 'beds'), [guest, setGuest] = useState<string | null>(null), [bad, setBad] = useState(false)
   const room = useRef<HTMLDivElement>(null)
   const guests = useMemo(() => everyone(game).filter((m) => heartsOf(m) < HEART_CAP).sort((a, b) => Number(b.uid === game.partner.uid) - Number(a.uid === game.partner.uid) || heartsOf(b) - heartsOf(a)), [game])
@@ -59,7 +61,7 @@ export function GardenRoom({ game, nav }: { game: Game; nav: Nav }) {
         {bad && <p role="alert" className="gard-bad">Your day has changed on another device. Look again before you choose.</p>}
         {side === 'beds' ? (
           <>
-            <ol className="wet7" aria-label={`Water on ${past.filter(Boolean).length + Number(wet)} of the last seven days`}>{[...past.slice(-6), wet].map((d, i, l) => <li key={i} className={`${d ? 'on' : ''} ${i === l.length - 1 ? 'today' : ''}`} />)}<li className="word">{STAGE_WORD[stage]}</li></ol>
+            <ol className="wet7" aria-label={`Water on ${past.filter(Boolean).length + Number(wet)} of the last seven days`}>{[...past, wet].map((d, i, l) => <li key={i} className={`${d ? 'on' : ''} ${i === l.length - 1 ? 'today' : ''}`} />)}<li className="word">{STAGE_WORD[stage]}</li></ol>
             {picked ? <p>{itemName(picked)} is in your Bag. The beds will be ready again on the next day you log water.</p>
               : !wet ? <p>Log water in Google Health and everything here is ripe. A dry day only makes it wait.</p>
               : sel === null ? <p>Everything is ripe. Choose a bed: one harvest a day.</p>
