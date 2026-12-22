@@ -8,6 +8,7 @@ import { TRIAL_BADGES, TRIAL_IDS } from '../../core/trials.ts'
 import { feats } from '../Feats.tsx'
 import { ItemIcon } from '../Item.tsx'
 import { badgeArt, badgeName, badgeWon, leaderArt, still } from '../lib/art.ts'
+import { SoundSwitches } from './Sounds.tsx'
 import { play } from '../lib/sfx.ts'
 import { useView } from '../lib/store.ts'
 import { Adventures } from './Adventures.tsx'
@@ -37,7 +38,7 @@ export function TrainerRoom({ game, facts, deeds, nav }: { game: Game; facts: Da
   const out = () => { play('tap'); setIn(null) }
   if (in_ === 'dress') return <Dressing game={game} onBack={() => setIn(null)} />
   if (in_ === 'case') return <Case game={game} facts={facts} deeds={deeds} nav={nav} onBack={out} onPlace={(id) => { play('tap'); setHold(id); setPage('room'); setIn(null) }} />
-  if (in_ === 'rules') return <div className="me24 rules-in"><header className="me-top"><TopLine title="How it works" onBack={out} dark /></header><main className="w-scroll me-rules"><Rules /><details className="old-rules"><summary>What each day pays, in full</summary><div className="legacy"><Suspense fallback={null}><RulesTab game={game} onTour={() => undefined} /></Suspense></div></details></main></div>
+  if (in_ === 'rules') return <div className="me24 rules-in"><header className="me-top"><TopLine title="How it works" onBack={out} dark /></header><main className="w-scroll me-rules"><SoundSwitches /><Rules /><details className="old-rules"><summary>What each day pays, in full</summary><div className="legacy"><Suspense fallback={null}><RulesTab game={game} onTour={() => undefined} /></Suspense></div></details></main></div>
   return (
     <div className={`me24 at-${page}`}>
       <header className="me-top"><TopLine title={`Level ${t.level}`} sub={t.next ? `${(t.next - t.hearts).toLocaleString('en-IN')} hearts to the next` : `${t.hearts.toLocaleString('en-IN')} hearts`} onBack={nav.back} dark><button type="button" className="mini ask24" onClick={() => { play('tap'); setIn('rules') }} aria-label="How it works">?</button></TopLine></header>

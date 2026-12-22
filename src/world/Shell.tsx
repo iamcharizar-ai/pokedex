@@ -29,6 +29,7 @@ import { TOWNS, type TownId } from '../../core/towns.ts'
 import { Closed, Resting } from './Adventures.tsx'
 import { FixtureTag } from './FixtureTag.tsx'
 import { isShut } from '../../core/doors.ts'
+import { useAir } from './Sounds.tsx'
 import { navStack, type NavStack } from './navstack.ts'
 
 export type Tab = 'bag' | 'party' | 'home' | 'map' | 'dex'
@@ -98,6 +99,7 @@ export function Shell() {
   const busy = useBusy()
   const top = over[over.length - 1]
   const here = game.trips.open.includes(place) ? place : 'meadow'
+  useAir(here, top)
   if (loading) return <div className="w-shell"><div className="w-load"><img src="/sprites/items/poke-ball.png" width={72} height={72} className="pix" alt="" /><p>Lighting the fire…</p></div></div>
   const draw = (o: Over): ReactNode => {
     const doors = game.trips.doors, at = o.k === 'room' || o.k === 'town' ? o.id : o.k === 'arena' ? 'frontier' : ''

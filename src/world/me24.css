@@ -115,3 +115,11 @@ body:has(.fixturetag) :is(.me24, .case24) .me-top, body:has(.fixturetag) .dress2
 @media (max-height: 640px) { .rm-drawer { max-height: 66%; padding-top: 6px; } .rm-art { width: 100px; min-height: 100px; } .case24 .rm-drawer { min-height: 180px; } .dress24 { grid-template-rows: minmax(0, 42%) minmax(0, 1fr) auto; } .dress24 > footer { padding-block: 6px 8px; } .dress24 .big { min-height: 48px; } }
 @media (max-width: 345px) { .rm-art { width: 88px; min-height: 96px; } .rm-art .keep24 { max-width: 80px; } .rm-card { gap: 11px; } .rm-do .mini { padding-inline: 11px; } .earned { gap: 4px 6px; padding: 0 6px; } .peg img { margin: 0 -4px; } .board24 { gap: 14px 9px; } .rm-bar button { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .rm-in { transition: none; } .rm-drawer, .dress-stage img, .rm-spot > i, .rm-mon > i { animation: none; } }
+
+/* the two switches for sound, at the head of How it works */
+.sws { display: grid; gap: 8px; margin: 4px 0 14px; }
+.sw24 { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; text-align: left; color: #fff3d6; background: linear-gradient(#6b4a2c, #573a22); border: 2px solid #3b2514; border-radius: 10px; box-shadow: 0 3px 0 #3b2514; cursor: pointer; }
+.sw24:active { translate: 0 2px; box-shadow: 0 1px 0 #3b2514; } .sw24 b { display: block; font: 400 17px var(--k-face); } .sw24 small { display: block; font-size: 13px; color: #f0dcb4; }
+.sw24 i { position: relative; flex: none; width: 56px; height: 30px; background: #2b1a10; border: 2px solid #20120a; border-radius: 8px; }
+.sw24 i::before { content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; background: linear-gradient(#e6dcc8, #b3a48a); border-radius: 5px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); transition: translate 0.14s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.sw24[aria-checked='true'] i { background: #2f7d4a; } .sw24[aria-checked='true'] i::before { translate: 26px 0; background: linear-gradient(#fff6d0, #ffc93a); }
