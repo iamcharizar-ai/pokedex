@@ -21,6 +21,7 @@ import { MonProfile } from './Mon.tsx'
 import { PartyTab } from './Party.tsx'
 import { BagTab, Room, type RoomId } from './Rooms.tsx'
 import { Trail } from './Trail.tsx'
+import { onNote, type Note } from '../lib/toast.ts'
 import { keptTrip } from './outing.ts'
 import { navStack, type NavStack } from './navstack.ts'
 
@@ -110,7 +111,15 @@ export function Shell() {
         <HatchOpener game={game} />
         <Recap game={game} today={view.today} toldKeys={view.told} />
       </>}
+      {(over.length > 0 || tab !== 'home') && <Notes />}
       <PartyAutoFill game={game} />
     </div>
   )
+}
+/** Why something could not be done, said where you are: the rail that says it at the camp is not there in a room. */
+function Notes() {
+  const [n, set] = useState<Note | null>(null)
+  useEffect(() => onNote(set), [])
+  useEffect(() => { if (!n) return; const id = window.setTimeout(() => set(null), 3600); return () => clearTimeout(id) }, [n])
+  return <div className="w-note" role="status" aria-live="polite">{n && <p className={n.bad ? 'bad' : ''}>{n.text}</p>}</div>
 }

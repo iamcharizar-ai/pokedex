@@ -28,6 +28,8 @@ export function storyOf(g: Game, facts: readonly DayFacts[], m: Mon): Page[] {
   out.push({ day: m.from, big: true, weight: 6, icon: m.origin === 'egg' ? 'mystery-egg' : m.origin === 'fossil' ? 'old-amber' : m.thrown ?? `${m.ball ?? 'poke'}-ball`,
     text: m.origin === 'starter' ? `${start} was there on the first day of all.` : m.origin === 'egg' ? `Hatched as ${start}, in a week you walked ${walked(addDays(m.from, -6), m.from).toLocaleString('en-IN')} steps.` : m.origin === 'fossil' ? `${start} woke from stone, warmed by your walking.`
       : met ? (met.place && met.kind !== 'here' ? `Met at ${ROUTES[met.place].name}, on trip ${met.n + 1}.` : 'It stood by your camp until you went over.') : byDay.get(m.from)?.habits.every((h) => h.measured || h.done) ? `Caught on a perfect day.` : `Caught after days of keeping at it.` })
+  for (const [mega, set] of [...Object.entries(m.facets ?? {}), ...Object.entries(m.forged ?? {}).map(([k, f]) => [k, f.parts] as const)])
+    for (const f of set) if (f) out.push({ day: f.day, icon: f.kind, text: `A ${f.kind.split('-')[0]} facet was set in its ${megaStoneName(mega)}.`, weight: 4 })
   let badges = 0, lifts = 0, took = 0
   for (const x of g.moments) {
     if (x.kind === 'evolve' && x.uid === m.uid) out.push({ day: x.day, big: true, icon: 'fire-stone', text: `Evolved into ${nameOf(x.form)}.`, weight: 8 })

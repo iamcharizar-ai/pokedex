@@ -16,6 +16,7 @@ main.legacy > * { min-height: 0; }
 .w-load img { animation: ball-rock 1.4s ease-in-out infinite; }
 .w-load p { margin: 0; font-family: var(--k-face); font-size: 18px; color: var(--w-text-2); }
 @keyframes ball-rock { 0%, 60%, 100% { rotate: 0deg; } 15% { rotate: -22deg; } 35% { rotate: 20deg; } 50% { rotate: -10deg; } }
+.w-note { position: absolute; z-index: 70; inset: calc(82px + env(safe-area-inset-top)) 14px auto; display: grid; justify-items: center; pointer-events: none; } .w-note p { margin: 0; padding: 9px 15px 10px; max-width: 330px; text-align: center; font-size: 14px; font-weight: 600; color: var(--p-ink); background: #fffdf4; border: 2px solid var(--p-ink); border-radius: 12px; box-shadow: 0 4px 0 rgba(6, 14, 34, 0.5); animation: pop24 0.22s cubic-bezier(0.2, 1.7, 0.4, 1); } .w-note .bad { border-color: var(--m-red-lo); box-shadow: 0 4px 0 var(--m-red-lo); }
 .w-shell .fixturetag { z-index: 60; }
 
 /* ── the way about: an enamel strip with a brass edge, the camp a medallion in the middle ── */

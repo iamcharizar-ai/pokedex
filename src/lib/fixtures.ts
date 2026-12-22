@@ -4,6 +4,7 @@
 //   ?fixture=week    eleven ordinary days: a wild Pokemon half worn down, rewards to collect
 //   ?fixture=late    five months in: evolutions, trained Pokemon, feats, an egg, a chest
 //   ?fixture=boss    a full party in a boss week, with the boss weak enough to throw at
+//   ?fixture=forge   eight months of full days: a trained Best Friend, shards of every colour, two facets already set
 //   add &band=<score> to give any of them a band: fourteen measured nights, the last one scoring that (0 to 100); &band=wait is a band whose reading for this morning has not arrived
 //   add &shelve=guitar to take that kind of work off the Life OS list from today: the shop, feats and the boss's task for it go out of sight
 //   add &cardio=run (or none) to any of them: a fortnight of steps and recorded cardio from the band, the last run today; none is read, and no session
@@ -19,13 +20,14 @@
 // Pure TypeScript with no browser in it, so tools/fixtures.test.mjs can fold
 // every fixture and fail when a rules change leaves one showing nothing.
 import { BOSS_DAY_EVENT, CARD_EVENT, type BossCard } from '../../core/boss.ts'
-import { rng } from '../../core/economy.ts'
+import { BERRY_OF, rng } from '../../core/economy.ts'
+import { recipeOf } from '../../core/v23.ts'
 import { USE_EVENT } from '../../core/events.ts'
 import { addDays, mondayOf } from '../../core/facts.ts'
-import { GAME_START, tagOf } from '../../core/rules.ts'
+import { GAME_START, START_SPECIES, tagOf } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
 
-export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max'] as const
+export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 export interface Fixture {
   name: FixtureName
@@ -123,7 +125,17 @@ function max():Fixture {
   for(const [i,m] of ['pursuit','focus','rush'].entries()) events.push(use(addDays(today,i-2),'technique','',m))
   return {name:'max',today,events,config:config(),note:'Max day after three different moves with a Frontier exhibition ready.'}
 }
-const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max }
+/** Eight months of full days, every berry to the starter: its Mega Stones can be made. Two facets of the first are set already. */
+function forge(): Fixture {
+  const n = 240, today = addDays(GAME_START, n), uid = `${START_SPECIES}.${GAME_START}`, stone = 'charizard-megax'
+  const events = days(n, 'fixture:forge', () => [4, true, 1])
+  for (let i = 5; i < n; i++) for (const item of Object.values(BERRY_OF)) events.push({ ...use(addDays(GAME_START, i), 'feed', item, undefined, 21), payload: { item, uid, what: 'feed', n: `${i}${item}` } })
+  // rewards are collected as they come, so the shards are in the Bag
+  events.push(...day(today, 3, true, 0.8))
+  recipeOf(stone).slice(0, 2).forEach((item, i) => events.push({ ...use(addDays(today, -9 + i * 5), 'facet', item), payload: { item, uid, what: 'facet', to: `${stone}#${i}`, n: `facet${i}` } }))
+  return { name: 'forge', today, events, config: config(), note: 'A trained Best Friend with a Mega Stone two facets full, and the shard for the third.' }
+}
+const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge }
 export const isFixture = (x: string | null | undefined): x is FixtureName => typeof x === 'string' && (FIXTURES as readonly string[]).includes(x)
 /** Fourteen nights a band measured, the last (this morning's) scoring `last`: Sleep becomes a pillar paid by the score, and the Last night section has something to show. */
 function withBand(f: Fixture, last: number | null): Fixture {

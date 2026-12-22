@@ -7,7 +7,7 @@ import { SLEEP_HABIT } from '../../core/rules.ts'
 import { EDGES } from '../../core/battle.ts'
 import { STEPS_PER_TRIP, sumTrips, WIND_WEEK, type TripSource } from '../../core/trips.ts'
 import { CARDIO_DAY_MIN, rhythmOf, type Pace as Rhythm } from '../../core/fitness.ts'
-import { Choices, LeaderCard, Pace, RulesTab, SlipNote, Talk, TrainerTab } from '../App.tsx'
+import { LeaderCard, Pace, RulesTab, SlipNote, Talk, TrainerTab } from '../App.tsx'
 import { BossLog, BossTile } from '../Boss.tsx'
 import { FrontierWin, LegendWin } from '../Champion.tsx'
 import { ItemIcon } from '../Item.tsx'
@@ -16,13 +16,13 @@ import { SleepWin } from '../Sleep.tsx'
 import { useItemNews } from '../lib/newitems.ts'
 import { bagCounts } from '../Play.tsx'
 import { Commands, WeeklyQuest } from '../screens/Commands.tsx'
-import { Forge } from '../screens/Forge.tsx'
 import { Garden } from '../screens/Garden.tsx'
 import { LabV22 } from '../screens/LabV22.tsx'
 import { Nursery } from '../screens/Nursery.tsx'
 import { MaxPanel } from '../screens/Special.tsx'
 import type { View as Store } from '../lib/store.ts'
 import { TopLine } from './bits.tsx'
+import { Workshop } from './forge/Workshop.tsx'
 import type { Nav } from './Shell.tsx'
 
 export type RoomId = 'garden' | 'nursery' | 'forge' | 'lab' | 'mart' | 'gym' | 'boss' | 'trainer' | 'day' | 'frontier'
@@ -32,6 +32,10 @@ const NAME: Record<RoomId, [string, string]> = {
 }
 
 export function Room({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
+  // the Forge is a room of its own making
+  return id === 'forge' ? <Workshop game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
+}
+function Panel({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   const { game } = view
   const [rules, setRules] = useState(false)
   return (
@@ -40,7 +44,6 @@ export function Room({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
       <main className="w-scroll legacy room-in">
         {id === 'garden' && <Garden game={game} key={game.today.day} />}
         {id === 'nursery' && <Nursery game={game} onShop={() => nav.swap({ k: 'room', id: 'mart' })} />}
-        {id === 'forge' && <><Forge game={game} /><Choices game={game} /></>}
         {id === 'lab' && <LabV22 game={game} onOpen={(uid) => nav.open({ k: 'mon', uid })} />}
         {id === 'mart' && <ShopTab game={game} />}
         {id === 'gym' && <LeaderCard game={game} />}

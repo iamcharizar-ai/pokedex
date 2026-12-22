@@ -9,7 +9,9 @@ import { biomeOfForm } from '../../core/places.ts'
 import { baseOf } from '../../core/basestats.ts'
 import { kitOf, learnset, MOVE_LIST } from '../../core/moves.ts'
 import { ALL_TYPES, effect } from '../../core/types.ts'
-import { itemName, SHARDS } from '../../core/economy.ts'
+import { itemName } from '../../core/economy.ts'
+import { FACETS, facetsSet } from '../../core/facets.ts'
+import { Choices } from '../App.tsx'
 import { MegaStone, megaStoneName } from '../Ball.tsx'
 import { ItemIcon } from '../Item.tsx'
 import { FeedBlock, RoleControl } from '../Team.tsx'
@@ -94,7 +96,7 @@ export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFa
       </div>
       <div className="mon-tabs" role="tablist" aria-label="About it" style={{ ['--tc' as string]: typeColor(r.t) }}>{PAGES.map(([id, name]) => <button key={id} type="button" role="tab" aria-selected={page === id} onClick={() => { setPage(id); play('tap') }}>{name}{id === 'growth' && ready && <i className="dot" />}</button>)}</div>
       <div className="mon-page" key={page} role="tabpanel">
-        {page === 'about' && <About game={game} facts={facts} m={m} hearts={hearts} nav={nav} say={role[1]} onStory={() => { setPage('story'); play('tap') }} />}
+        {page === 'about' && <About game={game} facts={facts} m={m} hearts={hearts} say={role[1]} onStory={() => { setPage('story'); play('tap') }} />}
         {page === 'moves' && <Moves m={m} lv={lv} />}
         {page === 'growth' && <Growth game={game} m={m} lv={lv} evoAt={evoAt} into={into} ready={ready} partner={partner} busy={change !== null} onEvolve={(to) => void evolve(to)} nav={nav} />}
         {page === 'story' && <Story game={game} facts={facts} m={m} />}
@@ -103,7 +105,7 @@ export function MonProfile({ game, facts, uid, nav }: { game: Game; facts: DayFa
   )
 }
 
-function About({ game, facts, m, hearts, nav, say, onStory }: { game: Game; facts: DayFacts[]; m: Mon; hearts: number; nav: Nav; say: string; onStory: () => void }) {
+function About({ game, facts, m, hearts, say, onStory }: { game: Game; facts: DayFacts[]; m: Mon; hearts: number; say: string; onStory: () => void }) {
   const past = useMemo(() => memories(storyOf(game, facts, m)), [game, m])
   const base = baseOf(m.form), bond = bondLevel(hearts), next = HEART_LEVELS[bond]
   const types = typesOf(m.form), weak = ALL_TYPES.filter((t) => effect(t, types) > 1), tough = ALL_TYPES.filter((t) => effect(t, types) < 1)
@@ -120,9 +122,8 @@ function About({ game, facts, m, hearts, nav, say, onStory }: { game: Game; fact
         {m.nature && <li><small>Nature</small><b>{m.nature.name}</b></li>}
       </ul>
       <div className="against"><div><small>Weak to</small><span>{weak.map((t) => <TypeSign key={t} t={t} small />)}</span></div><div><small>Shrugs off</small><span>{tough.length ? tough.map((t) => <TypeSign key={t} t={t} small />) : <em>Nothing</em>}</span></div></div>
-      <div className="legacy mon-legacy"><FeedBlock game={game} m={m} /><RoleControl game={game} m={m} onDone={() => undefined} /><MonExtras game={game} m={m} onDone={() => undefined} /></div>
+      <div className="legacy mon-legacy"><FeedBlock game={game} m={m} /><RoleControl game={game} m={m} onDone={() => undefined} /><MonExtras game={game} m={m} onDone={() => undefined} />{m.uid === game.partner.uid && <Choices game={game} />}</div>
       {m.held && <p className="note24"><ItemIcon id={m.held} size={24} />Holds {itemName(m.held)}</p>}
-      <button type="button" className="mini wide" onClick={() => nav.open({ k: 'room', id: 'forge' })}>Mega Stones are made at the Forge</button>
     </>
   )
 }
@@ -162,7 +163,7 @@ function Moves({ m, lv }: { m: Mon; lv: number }) {
 
 function Growth({ game, m, lv, evoAt, into, ready, partner, busy, onEvolve, nav }: { game: Game; m: Mon; lv: number; evoAt: number | null; into: string[]; ready: boolean; partner: boolean; busy: boolean; onEvolve: (to: string) => void; nav: Nav }) {
   const r = SPECIES[m.form], stages = SPECIES[m.base]?.x ?? 1, end = graduateAt(stages)
-  const megas = r.m ?? [], own = SHARDS.reduce((n, s) => n + (game.inv[s] ?? 0), 0) + (game.inv['comet-shard'] ?? 0)
+  const megas = r.m ?? []
   const [pick, setPick] = useState<string | null>(into.length === 1 ? into[0] : null)
   return (
     <>
@@ -182,7 +183,7 @@ function Growth({ game, m, lv, evoAt, into, ready, partner, busy, onEvolve, nav 
           <section key={f} className={`mega24 ${forged ? 'has' : ''}`}>
             <span className="mega-art"><img src={still(f, m.shiny)} alt="" width={96} height={96} className={`pix ${forged || game.dex[f] ? '' : 'dim'}`} /><MegaStone mega={f} size={48} /></span>
             <div><h3>{megaStoneName(f)}</h3>{forged ? <p>Forged, and yours for good.</p> : <ul>
-              <li className={game.keyStone ? 'ok' : ''}>Key Stone</li><li className={own >= 3 ? 'ok' : ''}>3 shards of 3 colours <em>{Math.min(own, 3)}/3</em></li><li className={m.graduated ? 'ok' : ''}>Fully trained</li><li className={bondLevel((m.together ?? 0) + (m.fed ?? 0)) >= 5 ? 'ok' : ''}>Best friends</li></ul>}
+              <li className={game.keyStone ? 'ok' : ''}>Key Stone</li><li className={facetsSet(m.facets?.[f]) === FACETS ? 'ok' : ''}>Facets <em>{facetsSet(m.facets?.[f])}/{FACETS}</em></li><li className={m.graduated ? 'ok' : ''}>Fully trained</li><li className={bondLevel((m.together ?? 0) + (m.fed ?? 0)) >= 5 ? 'ok' : ''}>Best friends</li></ul>}
               {!forged && <button type="button" className="mini" onClick={() => nav.open({ k: 'room', id: 'forge' })}>To the Forge</button>}</div>
           </section>
         )

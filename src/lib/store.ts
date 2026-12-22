@@ -300,6 +300,8 @@ const REFUSED: Record<string, string> = {
   warm: 'The Nursery already has an egg.',
   trip: 'That trip was already made, perhaps on another device.',
   grow: 'It cannot evolve right now.',
+  facet: 'That shard is not in your Bag any more, or the place is taken.',
+  unfacet: 'There is nothing in that place.',
   sell: 'Nothing to sell.',
 }
 
