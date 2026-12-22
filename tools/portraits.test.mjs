@@ -10,7 +10,7 @@ import { leadsOf, PLACE_IDS } from '../core/trips.ts'
 import { leaderArt } from '../src/lib/art.ts'
 const root = path.resolve(import.meta.dirname, '..'), file = (p) => path.join(root, p.startsWith('/sprites/') ? p.slice(1) : `public${p}`)
 test('every leader of every league has a portrait of their own', () => {
-  const road = new Set(fs.readdirSync(path.join(root, 'public/trainers')).filter((f) => !['cissy', 'danny', 'rudy', 'luana', 'drake'].includes(f.replace('.png', ''))).map((f) => createHash('md5').update(fs.readFileSync(path.join(root, 'public/trainers', f))).digest('hex')))
+  const road = new Set(fs.readdirSync(path.join(root, 'public/trainers')).filter((f) => f.endsWith('.png') && !['cissy', 'danny', 'rudy', 'luana', 'drake'].includes(f.replace('.png', ''))).map((f) => createHash('md5').update(fs.readFileSync(path.join(root, 'public/trainers', f))).digest('hex')))
   for (const l of LEAGUES) for (const t of lineup(l)) {
     const p = file(leaderArt(t))
     assert.ok(fs.existsSync(p) && fs.statSync(p).size > 200, `${l.name}: ${t.name} (${p})`)

@@ -7,9 +7,9 @@
 .arena-panel { border-top-color: #d9a93c; } .arena-say.small { margin-bottom: -6px; font-weight: 600; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .acard { position: relative; display: grid; justify-items: center; gap: 2px; padding: 0 2px 6px; border: 0; border-radius: 12px; color: var(--p-ink); background: radial-gradient(ellipse 60% 13px at 50% 66px, rgba(74, 48, 22, 0.28), transparent); cursor: pointer; }
 .acard > img { width: 76px; height: 76px; margin-bottom: -4px; } .acard b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 15px var(--k-face); } .acard span:has(.tsign) { display: flex; gap: 3px; } .acard em { position: absolute; left: 0; top: 2px; padding: 1px 7px 2px; font: 400 12px var(--k-face); color: #fff; background: var(--m-red); border-radius: 6px; }
-.acard.on { outline: 3px solid var(--m-red); outline-offset: -1px; } .acard.dim { opacity: 0.42; } .theirs .acard > img { width: 60px; height: 60px; }
+.acard.on { outline: 3px solid var(--m-red); outline-offset: -1px; } .acard.dim { opacity: 0.6; filter: saturate(0.45); } .theirs .acard > img { width: 60px; height: 60px; }
 .arena-prize { display: flex; align-items: center; gap: 8px; }
-.arena-brain { position: absolute; z-index: 1; left: 50%; top: 34px; translate: -50% 0; height: 38%; width: auto; }
+.arena-brain { position: absolute; z-index: 1; left: 50%; bottom: 43%; translate: -50% 0; height: 42%; width: auto; filter: drop-shadow(0 5px 0 rgba(12, 8, 24, 0.3)); }
 @media (max-height: 760px) { .acard > img { width: 56px; height: 56px; } .acard { background: none; padding-bottom: 3px; } .acard b { font-size: 13px; } .theirs .acard > img { width: 40px; height: 40px; } .arena-who { font-size: 14px; } }
 
 .dome-next { display: flex; align-items: center; gap: 4px; margin: -4px 0 !important; } .dome-next span { flex: 1; } .dome-next img { margin: -6px 0; } .a-dome > .topline { background: linear-gradient(#2f8c86, #17504d); }
@@ -42,3 +42,8 @@
 .isle .hall.on b { border-color:#6a2930; background:linear-gradient(#ff7952,#ce362c); text-shadow:0 1px #692233; box-shadow:0 0 0 2px #ffe895,0 4px #45213799 }
 .isle .hall.on::before { inset:6% 1% -4%; box-shadow:0 0 16px 5px #fff599ae, inset 0 0 14px 3px #ffed8361 }
 .isle .hall.on::after { content:''; position:absolute; right:4%; bottom:30%; height:16px; width:16px; background:#ffec83; border:3px solid #562b35; clip-path:polygon(100% 0,0 50%,100% 100%); filter:drop-shadow(1px 2px #70383a) }
+
+/* the three waiting, each on a plinth of the hall's own (scenes/halls.ts); one not met yet is a dark shape with the room's light round its edge */
+.arena-hall .gym-mon { translate: none; } 
+.arena-hall .gym-mon.dark { filter: brightness(0) invert(0.2) sepia(0.7) hue-rotate(205deg) saturate(2.6) drop-shadow(1px 0 0 var(--rim)) drop-shadow(-1px 0 0 var(--rim)) drop-shadow(0 -1px 0 var(--rim)); } .arena24 { --rim: #dfe8ff; } .a-factory { --rim: #ffd878; } .a-dome { --rim: #d8fff4; } .a-arena { --rim: #ffe2ac; } .a-palace { --rim: #ffe0f0; }
+@media (max-height: 620px) { .arena-brain { height: 35%; } }

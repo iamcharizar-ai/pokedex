@@ -11,6 +11,8 @@ import { leadsOf } from '../../core/trips.ts'
 import { ItemIcon } from '../Item.tsx'
 import { still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
+import { useBoxes } from '../Fit.tsx'
+import { hallScenery, STAND_Y, STANDS } from './scenes/halls.ts'
 import { TopLine, TypeSign, typesOf } from './bits.tsx'
 import { arenaKey, arenaTrip, called, everyone, keepTrip, levelled, monOf, squadOf, temper } from './outing.ts'
 import { Place } from './Place.tsx'
@@ -87,6 +89,7 @@ export function Card({ game, e, on, tag, onClick, dim, below }: { game: Game; e:
 export function Arena({ game, id, nav }: { game: Game; id: ArenaId; nav: Nav }) { return roams(id) ? <Roam game={game} id={id} nav={nav} /> : <Bouts game={game} id={id} nav={nav} /> }
 function Bouts({ game, id, nav }: { game: Game; id: ArenaId; nav: Nav }) {
   const a = ARENAS[id], s = game.trips.arena[id], k = arenaKey(game, id), tier = hallTier(s), foes = arenaFoes(k, tier), word = floorWord(id), fresh = s.round === 0, dome = id === 'dome', picks = fresh || dome, last = s.round === ROUNDS - 1
+  const boxes = useBoxes()
   const who = leadsOf(a.place, arenaTrip(game, id, []).n, { regions: 9, badges: 0, own: () => false, best: 1 })[0].trainer!
   const [mine, setMine] = useState<string[]>(() => { let legend = false; const rest = (u: string) => !dome || DOME_FIGHTS - (s.used?.[u] ?? 0) > 0; return [...squadOf(game), ...everyone(game).sort((x, y) => y.xp - x.xp).map((m) => m.uid)].filter((u, i, all) => all.indexOf(u) === i && rest(u)).filter((u) => { const l = isLegend(monOf(game, u)!.form); if (l && legend) return false; legend ||= l; return true }).slice(0, 3) })
   const shelf = rentals(s.run)
@@ -115,8 +118,12 @@ function Bouts({ game, id, nav }: { game: Game; id: ArenaId; nav: Nav }) {
     <div className={`room arena24 a-${id}`}>
       <TopLine title={a.name} sub={fresh ? tier ? 'For gold' : `Best ${s.best} of ${ROUNDS}` : `${word} ${s.round + 1} of ${ROUNDS}`} onBack={nav.back} dark><Floors won={s.round} now={s.round} /></TopLine>
       <div className="arena-hall">
-        <Place place={a.place} horizon={0.5} seed={`${id}${s.run}${s.round}`}>
-          {(v) => { const W = v.w * v.k, H = v.h * v.k, z = H > 250 ? 144 : H > 120 ? 72 : 48; return <>{foes.map((f, i) => { const seen = Boolean(game.dex[f.form]); return <img key={f.uid} src={still(f.form)} alt={seen ? nameOf(f.form) : `Unknown, ${typesOf(f.form)[0]} type`} width={96} height={96} className={`gym-mon pix ${seen ? '' : 'dark'}`} style={{ left: W * [0.18, 0.5, 0.82][i], top: H * 0.62, width: z, height: z }} /> })}{foes.map((f, i) => <span key={`t${f.uid}`} className="arena-t" style={{ left: W * [0.18, 0.5, 0.82][i] }}>{typesOf(f.form).map((t) => <TypeSign key={t} t={t} small />)}</span>)}</> }}
+        <Place place={a.place} horizon={0.5} scenery={hallScenery(id, s.round)}>
+          {(v) => {
+            // each stands on its own plinth (scenes/halls.ts), by the feet it is drawn with and not by the edge of its picture
+            const W = v.w * v.k, H = v.h * v.k, z = H > 300 ? 144 : H > 190 ? 96 : H > 120 ? 72 : 48
+            return <>{foes.map((f, i) => { const seen = Boolean(game.dex[f.form]), [l, , r, b] = boxes?.[f.form] ?? [0, 0, 96, 88]; return <img key={f.uid} src={still(f.form)} alt={seen ? nameOf(f.form) : `Unknown, ${typesOf(f.form)[0]} type`} width={96} height={96} className={`gym-mon pix ${seen ? '' : 'dark'}`} style={{ left: Math.round(W * STANDS[i] - ((l + r) / 192) * z), top: Math.round(H * STAND_Y + 3 - (b / 96) * z), width: z, height: z }} /> })}{foes.map((f, i) => <span key={`t${f.uid}`} className="arena-t" style={{ left: W * STANDS[i], bottom: H < 140 ? 1 : undefined }}>{typesOf(f.form).map((t) => <TypeSign key={t} t={t} small />)}</span>)}</>
+          }}
         </Place>
         {last && <img src={`/battle-art/brain-${brainOf(id).toLowerCase()}.png`} alt="" className="arena-brain pix" />}
         <p className="arena-who">{last ? `${brainOf(id)}, the Frontier Brain` : who.name}</p>
