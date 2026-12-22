@@ -49,7 +49,7 @@ It prints the links. Nothing real can be reached from it: the cloud is switched 
 | Every pillar every day | 672 | 0 | day 2 | 38 | 140 |
 | No watch, a pillar every third day | 38 | 60 | day 28 | 5 | 5 |
 
-- **No soft lock found.** All seven had the village on day 1, the gym on day 2 and the nursery on day 3, and were still winning badges in the third month.
+- **No soft lock found.** All seven had the village on day 1, the gym on day 2 and the nursery on day 3, and all seven won at least one more badge after day 60. It can still be slow: the light life won none between day 45 and day 75.
 - **It depends on the player having some sense.** One who always sends the same three is stopped for months: it lost to Agatha 69 times, when 268 of 1,092 possible teams beat her. One who waits for a good chance before throwing a ball catches nothing with Squirtle for 12 days (point 1 below).
 - **A correction.** Last round's 24 first-badge lives, and the first run of this audit, began on October dates, before several of today's rules. Measured again from 28 December, the answer is the same: day 3 to 9, in one or two tries.
 
