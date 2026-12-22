@@ -1,0 +1,73 @@
+/* News at the camp: one scene at a time (NewsShow.tsx). `--a` is how much of the arrival is still to come: once it is here, every entrance is over. */
+.news24 { --a: 1; position: absolute; z-index: 50; inset: 0; overflow: hidden; color: #fff; background: #0d1430; cursor: pointer; animation: w-fade 0.16s ease-out; } .news24.here { --a: 0.001; }
+.news-fill, .news-town, .news24 .moonrise { position: absolute; inset: 0; } .news-fill > canvas, .news24 .moonrise > canvas, .news-veil { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.news-veil { z-index: 4; pointer-events: none; }
+.news24::after { content: ''; position: absolute; z-index: 3; inset: auto 0 0; height: 176px; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(9, 13, 36, 0.13) 0 3px, transparent 3px 6px), linear-gradient(transparent, rgba(9, 13, 36, 0.78) 72%); } .n-board::after { display: none; }
+body:has(.news24) .fixturetag { top: 2px !important; bottom: auto !important; font-size: 10px; }
+
+/* on: what to do now, and the way past it */
+.news-do { position: absolute; z-index: 7; inset: auto 0 0; display: grid; justify-items: center; gap: 4px; padding: 0 18px calc(20px + env(safe-area-inset-bottom)); cursor: default; animation: news-up calc(var(--a) * 0.36s) cubic-bezier(0.2, 1.3, 0.4, 1) calc(var(--a) * 0.5s) backwards; } .news-do .big { max-width: 420px; }
+.news-later { min-width: 120px; min-height: 44px; margin-bottom: -10px; padding: 6px 20px; font: 400 18px var(--k-face); color: #fff; background: none; border: 0; cursor: pointer; text-shadow: 0 2px 0 #0b1030, 1px 0 0 #0b1030, -1px 0 0 #0b1030, 0 -1px 0 #0b1030, 0 0 8px #0b1030; }
+.news-do button:focus { outline: none; } .keys .news-do button:focus { outline: 3px solid #fff; outline-offset: 3px; }
+@keyframes news-up { from { transform: translateY(120%); } }
+/* how many there are, and which this is */
+.news-pips { position: absolute; z-index: 7; left: 50%; top: calc(12px + env(safe-area-inset-top)); translate: -50% 0; display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; } .news-pips li { width: 12px; height: 12px; background: #1a2450; border: 3px solid #0b1030; box-shadow: 0 0 0 1px #ffffff66; } .news-pips .on { background: #ffd95a; }
+
+/* ── the sign of a place ── */
+.news-sign { position: absolute; z-index: 5; left: 50%; top: 0; width: min(324px, calc(100% - 24px)); translate: -50% 0; box-sizing: border-box; text-align: center; transform-origin: 50% -40px; animation: news-drop calc(var(--a) * 0.95s) cubic-bezier(0.3, 0, 0.3, 1) calc(var(--a) * 0.62s) backwards; } .here .news-sign { animation: town-sway 6s ease-in-out infinite; }
+.news-sign canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; } .news-sign > :not(canvas) { position: relative; }
+.news-sign h1 { margin: 0; padding: 13px 24px 15px; font: 400 clamp(27px, 9vw, 35px)/1.05 var(--k-face); white-space: nowrap; color: #fff6dc; text-shadow: 0 3px 0 #2c1420, 2px 0 0 #2c1420, -2px 0 0 #2c1420, 0 -2px 0 #2c1420, 0 4px 0 #2c1420; }
+.news-sign p { margin: 0 auto; padding: 10px 32px 13px; font-size: 16px; line-height: 1.3; font-weight: 700; color: #3b2116; text-wrap: balance; }
+@keyframes news-drop { 0% { transform: translateY(-108%); } 46% { transform: translateY(5%); } 60% { transform: translateY(-2%) rotate(1.4deg); } 76% { transform: rotate(-0.9deg); } 100% { transform: none; } }
+
+/* ── what it is, in the letters of a win ── */
+.news-words { position: absolute; z-index: 5; inset: calc(46px + env(safe-area-inset-top)) 0 auto; display: grid; justify-items: center; padding: 0 14px; text-align: center; pointer-events: none; }
+.n-thing .news-words { top: calc(70px + env(safe-area-inset-top)); }
+.news-words small { font: 400 16px/1 var(--k-face); color: #ffe39a; text-shadow: 0 2px 0 #0b1030, 1px 0 0 #0b1030, -1px 0 0 #0b1030, 0 -1px 0 #0b1030; margin-bottom: 7px; }
+.news-words h1 { margin: 0; font: 400 clamp(38px, 12.4vw, 50px)/1 var(--k-face); color: #fff; text-wrap: balance; text-shadow: 0 4px 0 #1b2358, 3px 0 0 #1b2358, -3px 0 0 #1b2358, 0 -3px 0 #1b2358, 2px 2px 0 #1b2358, -2px 2px 0 #1b2358, 2px -2px 0 #1b2358, -2px -2px 0 #1b2358, 0 7px 0 rgba(8, 11, 36, 0.5); animation: news-word calc(var(--a) * 0.42s) cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--a) * 0.4s) backwards; } .news-words h1.long { font-size: clamp(29px, 9.2vw, 38px); }
+.news-words p { position: relative; max-width: 318px; margin: 14px 0 0; padding: 7px 24px 9px; font-size: 16px; line-height: 1.3; font-weight: 700; text-wrap: balance; background: #1b2358; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%); animation: news-word calc(var(--a) * 0.3s) ease-out calc(var(--a) * 0.62s) backwards; }
+@keyframes news-word { from { opacity: 0; transform: scale(0.6); } }
+
+/* somebody, where their kind is from; whoever has changed is named once they have */
+.news24:has(.grown) .news-words > * { animation-delay: calc(var(--a) * 1.35s); }
+.news-glow { position: absolute; translate: -50% -50%; background: radial-gradient(circle, rgba(255, 246, 200, 0.62) 0 26%, rgba(255, 246, 200, 0.34) 26.5% 42%, rgba(255, 246, 200, 0.16) 42.5% 58%, transparent 58.5%); }
+.grown .stand-shadow, .news-was .stand-shadow { opacity: 0; } .here .grown .stand-shadow { opacity: 1; }
+/* they stand in the light, whatever the hour */
+.news-is .stand-fig, .news-was .stand-fig { filter: none; }
+.news-was { animation: news-was calc(var(--a) * 1.5s) steps(1) forwards; opacity: 0; } .here .news-was { display: none; }
+@keyframes news-was { 0%, 30% { opacity: 1; filter: none; } 31%, 44% { opacity: 1; filter: brightness(0) invert(1); } 45%, 54% { opacity: 0; } 55%, 64% { opacity: 1; filter: brightness(0) invert(1); } 65%, 100% { opacity: 0; } }
+.news-is.grown { animation: news-is calc(var(--a) * 1.7s) steps(1) backwards; } @keyframes news-is { 0%, 44% { opacity: 0; } 45%, 54% { opacity: 1; filter: brightness(0) invert(1); } 55%, 64% { opacity: 0; } 65%, 86% { opacity: 1; filter: brightness(0) invert(1); } }
+.news-by { position: absolute; z-index: 4; translate: 0 -100%; } .news-by::before { content: ''; position: absolute; left: 12%; bottom: 6px; width: 76%; height: 12px; border-radius: 50%; background: rgba(8, 16, 38, 0.36); } .news-by > * { position: relative; display: block; }
+.unmet .news-is .stand-fig { filter: brightness(0) drop-shadow(0 0 1px #ff6fa8) drop-shadow(0 0 3px #ff6fa8); } .unmet .news-glow { display: none; }
+
+/* the podium */
+.news-top { position: absolute; left: 50%; } .news-badge { position: absolute; left: -56px; bottom: 2px; animation: news-land calc(var(--a) * 0.5s) cubic-bezier(0.3, 0, 0.6, 1.4) calc(var(--a) * 0.5s) backwards; } .news-leader { position: absolute; left: -120px; bottom: -6px; max-width: none; }
+@keyframes news-land { from { transform: translateY(-160px); opacity: 0; } }
+.news-beaten { position: absolute; max-width: none; }
+
+/* on the cushion */
+.news-lain { position: absolute; left: 50%; display: flex; gap: 0; translate: -50% 0; } .news-lain > * { margin: 0 -22px; translate: 0 -76%; filter: drop-shadow(0 0 3px #fff6d0); animation: news-land calc(var(--a) * 0.5s) cubic-bezier(0.3, 0, 0.6, 1.4) calc(var(--a) * 0.5s) backwards; }
+
+/* the places that are not towns */
+.news-den, .news-moon { position: absolute; inset: 0 0 92px; } .d-quests { background: #100f33; } .d-boss { background: #231635; } .news-giant .stand-fig { filter: brightness(0) drop-shadow(0 0 0 #ff6fa8) drop-shadow(0 0 2px #ff6fa8); animation-duration: 7s; }
+.news-egg { position: absolute; } .news-egg > span { position: absolute; left: -84px; bottom: -30px; transform-origin: 50% 90%; animation: news-rock 4s ease-in-out infinite; } .news-egg canvas { position: absolute; image-rendering: pixelated; } @keyframes news-rock { 0%, 70%, 100% { rotate: 0deg; } 76% { rotate: -6deg; } 83% { rotate: 6deg; } 90% { rotate: -3deg; } }
+.news-hand { position: absolute; bottom: 20%; } .news-hand.h0 { left: 4%; } .news-hand.h1 { right: 4%; scale: -1 1; }
+
+/* ── the board ── */
+.n-board { cursor: default; } .n-board h1 { position: absolute; z-index: 2; left: 50%; top: calc(34px + env(safe-area-inset-top)); translate: -50% 0; margin: 0; padding: 9px 20px 11px; font: 400 23px/1 var(--k-face); white-space: nowrap; color: #4a2418; background: #fff6dc; box-shadow: 0 3px 0 #0000004d; rotate: -1.4deg; }
+.news-pins { position: absolute; z-index: 2; inset: calc(92px + env(safe-area-inset-top)) 20px 236px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-content: center; gap: 12px 4px; margin: 0; padding: 0; list-style: none; }
+.news-pins li { animation: news-pin calc(var(--a) * 0.24s) ease-out calc(var(--a) * (0.15s + var(--i) * 0.07s)) backwards; } @keyframes news-pin { from { opacity: 0; transform: scale(1.5); } }
+.news-pins button { position: relative; display: grid; justify-items: center; align-content: end; width: 100%; min-height: 104px; padding: 0; background: none; border: 0; cursor: pointer; } .news-pins button > span { display: grid; place-items: end center; height: 82px; } .news-pins button > span > * { filter: drop-shadow(3px 4px 0 #3a1c1866); }
+.few button { min-height: 170px; } .news-pins.few button > span { height: 142px; } .news-pins.few { gap: 26px 4px; } .news-pins.few b { font-size: 15px; } .news-pins em { font-style: normal; }
+.news-pins b { position: relative; max-width: 100%; padding: 4px 9px 5px; font-size: 13px; line-height: 1.12; font-weight: 700; color: #3b2116; background: #fff6dc; box-shadow: 2px 3px 0 #3a1c1855; } .news-pins li:nth-child(3n + 1) b { rotate: -2deg; } .news-pins li:nth-child(3n) b { rotate: 1.6deg; background: #e8f3e2; } .news-pins li:nth-child(4n + 2) b { background: #fde4d2; }
+.news-pins i { position: relative; z-index: 1; width: 10px; height: 10px; margin-bottom: -5px; background: #e5484d; border: 2px solid #4a1220; border-radius: 4px; box-shadow: inset 2px 2px 0 #ffb0a0, 2px 3px 0 #3a1c1866; }
+.news-pins [aria-pressed='true'] b { color: #fff; background: #c23a30; } .news-pins button:focus-visible { outline: 3px solid #fff; }
+.news-pins .more { display: grid; place-items: center; } .news-pins .more p { margin: 0; padding: 8px 10px; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 700; color: #3b2116; background: #fff6dc; box-shadow: 2px 3px 0 #3a1c1855; rotate: 2deg; } .news-pins li.more p b { display: block; padding: 0; rotate: none; font: 400 25px/1 var(--k-face); background: none; box-shadow: none; }
+.news-slip { position: absolute; z-index: 2; inset: auto 22px 112px; min-height: 84px; margin: 0; padding: 12px 16px 14px; display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: 2px 10px; color: #3b2116; font-size: 15.5px; line-height: 1.32; font-weight: 600; background: repeating-linear-gradient(transparent 0 21px, #7fa7c955 21px 22px) 0 9px, #fffaf0; box-shadow: 0 4px 0 #3a1c1866; } .news-slip b { font: 400 20px/1.1 var(--k-face); } .news-slip small { font-size: 13px; font-weight: 700; color: #8a4a34; } .news-slip span { flex: 0 0 100%; }
+
+@media (max-height: 640px) {
+  .news-words, .n-thing .news-words { top: calc(34px + env(safe-area-inset-top)); } .news-words h1 { font-size: 36px; } .news-words h1.long { font-size: 28px; } .news-words p { margin-top: 9px; font-size: 15px; }
+  .news-sign { margin-top: -44px; } .news-sign p { font-size: 15px; padding: 8px 26px 11px; } .news-do { padding-bottom: calc(14px + env(safe-area-inset-bottom)); } .news-do .big { min-height: 58px; }
+  .n-board h1 { top: 30px; font-size: 20px; } .news-pins { inset: 74px 14px 192px; } .news-slip { inset: auto 16px 86px; min-height: 74px; padding: 9px 13px 11px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .news24, .news24 * { animation: none !important; } .news-was { display: none; } }

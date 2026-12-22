@@ -37,7 +37,7 @@ export function memoryOf(g: Game, facts: readonly DayFacts[], today: string, dee
 export const nightKey = (day: string): string => `night:${day}`
 
 export function Morning({ game, facts, deeds, onDone }: { game: Game; facts: DayFacts[]; deeds: () => Deed[]; onDone: () => void }) {
-  const n = game.trips.night!, name = nameFor(game.partner), [out, setOut] = useState(false), past = useMemo(() => memoryOf(game, facts, game.today.day, deeds()), []), egg = game.egg
+  const n = game.trips.night!, name = nameFor(game.partner), [out, setOut] = useState(false), past = useMemo(() => memoryOf(game, facts, game.today.day, deeds()), []), egg = game.moments.some((m) => m.kind === 'door' && m.id === 'nursery' && m.day === game.today.day) ? null : game.egg // the first one is shown by the Nursery's own scene, next
   // a new adventure: what opened with this morning, in a word. Its own scene comes next (News.tsx)
   const got: [string, number][] = [...(n.item ? [[n.item, n.n ?? 1] as [string, number]] : []), ...(n.kind === 'coins' ? [['coin', n.n ?? 0] as [string, number]] : []), ...(n.well ? [[n.well, 1] as [string, number]] : [])]
   const more = Boolean(egg || past)

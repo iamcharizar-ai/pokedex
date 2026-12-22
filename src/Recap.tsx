@@ -30,7 +30,7 @@ import { aBall, badgeArt, badgeName, fmtDay, leagueName, still } from './lib/art
 
 /** Which track a "track is full" note is about: it must say, since the Gym, Sleep and the rest each fill their own. */
 const TRACK_LABEL: Record<Extract<Moment, { kind: 'track' }>['tag'], string> = { code: 'Code', fitness: 'Gym', guitar: 'Guitar', arbor: 'Arbor', sleep: 'Sleep' }
-const SEEN_KEY = 'pokedex.seen.v1'
+export const SEEN_KEY = 'pokedex.seen.v1'
 /** How far back a moment can still be news. Older than this it is history, in the Adventure log. */
 const NEWS_DAYS = 30
 /** Not news by themselves: a level is one of many, a wild Pokemon is on the screen already, a choice was made by hand. */

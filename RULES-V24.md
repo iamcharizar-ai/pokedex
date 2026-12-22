@@ -210,7 +210,7 @@ Every screen of a begun journey is new. The old Gym, Den, Frontier and Mart pane
 
 - The trainer card has a room: keepsakes, badges and Pokemon stand in it, and it arranges itself until something is moved by hand. The view, the rug and the lamp can be changed.
 - It is one `item_use` row (`what: 'room'`), the newest wins, and it pays nothing and changes no rule.
-- The Level Road is a drawn road on the same card.
+- The Level Road is a drawn road on the same card (`HeartRoad.tsx`).
 - Which trainer you are is chosen there. On another device a new adventure's trainer shows as Red until the device it was chosen on has opened the room once.
 
 ## Sound (`src/lib/{sfx.ts,sound/}`, `src/world/Sounds.tsx`)

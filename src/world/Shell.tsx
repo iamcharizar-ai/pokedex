@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type React
 import type { Biome } from '../../core/places.ts'
 import type { TripRecord } from '../../core/trips.ts'
 import { ChestOpener } from '../Reveal.tsx'
-import { Recap } from '../Recap.tsx'
+import { News } from './News.tsx'
 import { Toasts } from '../Toasts.tsx'
 import { PartyAutoFill } from '../Team.tsx'
 import { fitOf, useBoxes } from '../Fit.tsx'
@@ -72,7 +72,7 @@ export function Shell() {
     open: (o) => { if (resting.current && (o.k === 'trail' || o.k === 'battle' || o.k === 'arena')) { note('This adventure is resting. Go back to it to play on.', true); return } play('tap'); stack.current!.open(o) },
     swap: (o) => stack.current!.swap(o),
     back: () => { play('tap'); stack.current!.back() },
-    go: (t) => { play('tap'); setTab(t); stack.current!.clear() },
+    go: (t) => { play('nav'); setTab(t); stack.current!.clear() },
   }), [])
   useEffect(() => {
     const pop = (e: PopStateEvent) => stack.current!.popped(e.state)
@@ -137,7 +137,7 @@ export function Shell() {
         <Toasts game={game} today={view.today} toldKeys={view.told} />
         <ChestOpener game={game} toldKeys={view.told} />
         <Suspense fallback={null}><HatchShow game={game} /></Suspense>
-        <Recap game={game} today={view.today} toldKeys={view.told} />
+        <News view={view} nav={nav} />
       </>}
       {(over.length > 0 || tab !== 'home' || view.play.resting) && <Notes />}
       {over.length === 0 && <Resting />}
