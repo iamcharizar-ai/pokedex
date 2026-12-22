@@ -20,6 +20,8 @@ import { called, campStands, everyone, keepTrip, monOf, stillHeld } from './outi
 import { Place, Stand } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
 import { MegaButton, megaRise, MegaSay, someMega } from './MegaChoice.tsx'
+import { Asks, JudgeStrip, Verdict } from './HallBits.tsx'
+import { ASK_NAME, FINDS, type Find } from '../../core/halls.ts'
 
 const STEP_WORD = ['Attack', 'Defence', 'Speed']
 /** The balls in the Bag, the plain ones the trip packed first. */
@@ -35,7 +37,8 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const trainer = lead?.kind === 'trainer' ? lead.trainer! : null
   const setup = useMemo(() => setupOf(trip, Boolean(trainer)), [trip, trainer])
   const arena = readArenaNumber(trip.n)
-  const prompt = setup.rule ? LESSONS[setup.rule.id].text : arena ? `${ARENAS[arena.id].name} · Floor ${arena.round + 1} of ${ROUNDS}` : ''
+  const judged = setup.rule?.id === 'judge', moody = setup.rule?.id === 'mood'
+  const prompt = judged ? 'Three turns, and then the judges.' : moody ? 'Ask, and it does as its temper lets it.' : setup.rule && setup.rule.id in LESSONS ? LESSONS[setup.rule.id as keyof typeof LESSONS].text : arena ? `${ARENAS[arena.id].name} · Floor ${arena.round + 1} of ${ROUNDS}` : ''
   const [b, setB] = useState<Fight>(() => trip.acts.reduce((x, a) => step(x, a).next, begin(setup)))
   const now = useRef(b)
   const acts = useRef([...trip.acts])
@@ -44,6 +47,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const [text, setText] = useState('')
   const [aim, setAim] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const [verdict, setVerdict] = useState<Extract<Beat, { b: 'judge' }> | null>(null)
   /** the Mega Stone held ready: which of its forms, or none */
   const [armed, setArmed] = useState<number | null>(null)
   // what is drawn: it lags the engine while a turn is played
@@ -138,6 +142,8 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
         await wait(40)
         play('click'); await come(fig(who)); return wait(300)
       }
+      case 'own': setText(`You ask it to ${ASK_NAME[x.ask].toLowerCase()}. ${nm(0, prev)} would rather ${ASK_NAME[x.did].toLowerCase()}!`); return wait(900)
+      case 'judge': setText(x.out === 1 ? 'The judges raise your flag!' : 'The judges raise the other flag.'); setVerdict(x); play(x.out === 1 ? 'level' : 'thud'); await wait(2100); setVerdict(null); return
       case 'mega':
         if (!x.on) { setText(`${nm(0, prev)} is itself again.`); setSeen((s) => ({ ...s, form: x.form })); await glow(fig(0), '#bfe9ff', false); return wait(420) }
         setText(`${nm(0, prev)} answers the Key Stone!`)
@@ -226,6 +232,8 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
         <div className="plate-b">{me.base && !busy && <i className="st st-mega">{me.mega! < 99 ? `Mega ${me.mega}` : 'Mega'}</i>}{seen.st[0] && <i className={`st st-${seen.st[0]}`}>{statusName(seen.st[0])}</i>}{b.open[0] && <i className="st st-open">open</i>}{me.steps.map((n, i) => n !== 0 && <i key={i} className={`stp ${n > 0 ? 'up' : 'down'}`}>{STEP_WORD[i].slice(0, 3)} {n > 0 ? '+' : ''}{n}</i>)}
           <span className="team-dots">{b.team.map((_, i) => <i key={i} className={seen.mine[i] > 0 ? '' : 'out'} />)}</span></div>
       </div>
+      {b.judge && !done && <JudgeStrip b={b} />}
+      {verdict && <Verdict v={verdict} />}
       {!busy && !done && <p className={`intent i-${intent.k}`}><i aria-hidden />{intent.t}{b.open[1] && <em> · open</em>}</p>}
       {rejected && <div className="result" role="alert">
         <h2 className="result-h">Trip couldn’t be saved</h2>
@@ -257,7 +265,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
           ) : (
             <>
               {armed !== null && !busy && <MegaSay b={b} armed={armed} onArm={setArmed} />}
-              {!b.worn && <div className={`mvs ${armed !== null ? 'mega-on' : ''}`}>
+              {moody ? <Asks b={b} busy={busy} onAsk={(i) => void act(`o${i}`)} /> : !b.worn && <div className={`mvs ${armed !== null ? 'mega-on' : ''}`}>
                 {b.team[b.ti].kit.map((id, i) => {
                   const m = MOVE_LIST[id], left = usesLeft(b, 0, id), e = m.p ? expected(view24, 0, id).eff : 1, no = busy || left <= 0 || (id === 'protect' && b.guardedLast[0])
                   return (
@@ -269,10 +277,10 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
                   )
                 })}
               </div>}
-              <div className={`acts ${wild ? '' : 'no-ball'} ${someMega(b) && !b.worn ? 'has-mega' : ''}`}>
-                {someMega(b) && !b.worn && <MegaButton b={b} armed={armed} busy={busy} onArm={setArmed} />}
+              <div className={`acts ${wild ? '' : 'no-ball'} ${someMega(b) && !b.worn && !moody ? 'has-mega' : ''} ${judged ? 'judged' : ''}`}>
+                {someMega(b) && !b.worn && !moody && <MegaButton b={b} armed={armed} busy={busy} onArm={setArmed} />}
                 {wild && <button type="button" className={`act a-ball ${b.worn ? 'now' : ''}`} disabled={busy} onClick={() => { setTray('ball'); play('tap') }}><ItemIcon id={best?.[0] ?? 'poke-ball'} size={24} />Ball{best && <em>{Math.round(catchChance(b, best[0]) * 100)}%</em>}</button>}
-                {!b.worn && <button type="button" className="act" disabled={busy} onClick={() => { setTray('team'); play('tap') }}><ItemIcon id="pal-pad" size={24} />Switch{b.freeSwitch && <em>free</em>}</button>}
+                {!b.worn && !judged && <button type="button" className="act" disabled={busy} onClick={() => { setTray('team'); play('tap') }}><ItemIcon id="pal-pad" size={24} />Switch{b.freeSwitch && <em>free</em>}</button>}
                 {wild && !b.worn && <button type="button" className="act" disabled={busy || b.calm > 1} onClick={() => { setTray('berry'); play('tap') }}><ItemIcon id="razz-berry" size={24} />Berry</button>}
                 <button type="button" className="act" disabled={busy} onClick={() => void act('run')}><ItemIcon id="escape-rope" size={24} />Leave</button>
               </div>
@@ -295,8 +303,11 @@ function Result({ view, before, trip, fight, trainer, nav }: { view: Store; befo
   const isNew = caught && !before.dex[form]?.own
   const [naming, setNaming] = useState(false), [name, setName] = useState('')
   useEffect(() => { if (won) play('level') }, [])
-  const head = arena ? (won ? arena.round + 1 === ROUNDS ? 'Run complete!' : 'Floor cleared!' : 'Run ended') : caught ? 'Gotcha!' : how === 'won' ? 'You won!' : how === 'lost' ? 'Back to camp' : how === 'fled' ? 'It got away' : 'You left it be'
-  const line = arena
+  const pot = arena?.out ?? 0
+  const head = arena?.id === 'pyramid' && !won && log?.how !== 'left' ? 'The sand takes you' : arena ? (won ? arena.round + 1 === ROUNDS ? 'Run complete!' : 'Floor cleared!' : 'Run ended') : caught ? 'Gotcha!' : how === 'won' ? 'You won!' : how === 'lost' ? 'Back to camp' : how === 'fled' ? 'It got away' : 'You left it be'
+  const line = arena?.id === 'pyramid'
+    ? won ? (arena.round + 1 === ROUNDS ? `You stand at the very bottom, and carry ${pot} coins back up.` : arena.finds?.length ? `You find ${arena.finds.map((f) => `a ${FINDS[f as Find].name}`).join(' and ')}. The stairs go on down.` : 'The stairs go on down.') : `They carry you out. Half of what you had found is still in your hands: ${pot} coins.`
+    : arena
     ? `${ARENAS[arena.id].name} · ${arena.round + Number(won)} of ${ROUNDS} floors cleared. ${won && arena.round + 1 < ROUNDS ? 'Your next fight is ready.' : 'Best run: ' + game.trips.arena[arena.id].best + '.'}`
     : log?.gym && won ? `You defeated ${trainer}. ${game.trips.badges > before.trips.badges ? 'Badge earned!' : 'League progress saved.'}`
     : log?.gym && how === 'lost' ? `${log.gym.down} of ${log.gym.of} down. The leader’s guard is weaker for your next challenge.`

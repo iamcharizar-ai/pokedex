@@ -14,7 +14,7 @@ assert.ok(pick)
 await withDevices('late', 'frontier', '.r-frontier', async ({ device, did, sent, fold }) => {
   const was = fold(true), a = await device('reduce'), b = await device('reduce', { width: 320, height: 568 }, '16:00:00')
   await a.open()
-  await a.page.locator('.d-factory').click()
+  await a.page.locator('.h-factory').click(); await a.page.locator('.hall-card .big').click()
   for (const i of pick) await a.page.locator('.six .acard').nth(i).click()
   const acts = play(setupOf({ v: 1, n: arenaNumber(k), place: ARENAS.factory.place, way: 0, squad: pick.map((i) => shelf[i]), foes: arenaFoes(k), edges: [], acts: [] }, true), false, true)
   await a.page.getByRole('button', { name: /^Go in/ }).click()
@@ -39,8 +39,8 @@ await withDevices('late', 'frontier', '.r-frontier', async ({ device, did, sent,
 
   // another phone, later: the same three are waiting, and one is traded
   await b.open()
-  await b.page.getByText('Floor 2 is waiting').waitFor()
-  await b.page.locator('.d-factory').click()
+  await b.page.getByText('Floor 2 is next').waitFor()
+  await b.page.getByRole('button', { name: 'Go on with the run' }).click()
   await b.page.locator('.cards').first().locator('.acard').nth(1).click()
   assert.equal(await b.page.locator('.arena-panel .big').isEnabled(), false, 'half a trade is not a squad')
   await b.page.locator('.theirs .acard').nth(0).click()

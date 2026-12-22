@@ -3,7 +3,8 @@ import { levelOf } from '../../core/rules.ts'
 import type { Game, Mon } from '../../core/fold.ts'
 import { itemOf, TRIP_BALLS, type Entrant } from '../../core/battle.ts'
 import { readTrip, type Biome, type Lead, type Pace, type TripRecord } from '../../core/trips.ts'
-import { ARENA_IDS, ARENA_LV, arenaFoes, arenaNumber, ARENAS, type ArenaId, type ArenaKey } from '../../core/arena.ts'
+import { ARENA_IDS, ARENA_LV, arenaFoes, arenaNumber, ARENAS, hallTier, roomOf, type ArenaId, type ArenaKey } from '../../core/arena.ts'
+import { moodOf } from '../../core/halls.ts'
 import { gymFoes, gymLeader, gymPlace, readGymNumber } from '../../core/gymfight.ts'
 import { kitOf, MOVE_LIST } from '../../core/moves.ts'
 import { effect } from '../../core/types.ts'
@@ -56,7 +57,11 @@ export function gymTrip(g: Game, squad: string[]): TripRecord {
 export const levelled = (m: Mon): Entrant => ({ uid: m.uid, form: m.form, lv: ARENA_LV, ...(m.shiny ? { shiny: true } : {}), kit: kitOf(m.form, ARENA_LV, m.kit), ...gearIn(m), ...stonesIn(m, false) })
 export const arenaKey = (g: Game, id: ArenaId): ArenaKey => ({ id, run: g.trips.arena[id].run, round: g.trips.arena[id].round })
 /** The next fight of a run. Today's work gives no edge here: everyone starts even. */
-export const arenaTrip = (g: Game, id: ArenaId, squad: Entrant[]): TripRecord => { const k = arenaKey(g, id); return { v: 1, n: arenaNumber(k), place: ARENAS[id].place, way: 0, squad, foes: arenaFoes(k), edges: [], acts: [] } }
+export const arenaTrip = (g: Game, id: ArenaId, squad: Entrant[]): TripRecord => { const k = arenaKey(g, id); return { v: 1, n: arenaNumber(k), place: ARENAS[id].place, way: 0, squad, foes: arenaFoes(k, hallTier(g.trips.arena[id])), edges: [], acts: [] } }
+/** Its temper, as the Palace sees it. */
+export const temper = (m: Mon) => moodOf(m.uid, m.nature?.up)
+/** Into the Pike or the Pyramid by one of the three ways; `use`: what was found there and is used first. */
+export const roomTrip = (g: Game, id: ArenaId, squad: Entrant[], way: 0 | 1 | 2, use: [string, string][] = []): TripRecord => { const k = arenaKey(g, id); return { v: 1, n: arenaNumber(k), place: ARENAS[id].place, way, squad, foes: roomOf(k, way, hallTier(g.trips.arena[id]))?.foes ?? [], edges: [], acts: [], ...(use.length ? { use } : {}) } }
 /** The one standing by the camp grows with you: a little under your strongest, a legendary a little over. */
 export const campLevel = (g: Game): number => Math.max(2, Math.min(70, g.trips.best + (g.wild?.rarity === 'L' ? 2 : -3)))
 export const keepTrip = (t: TripRecord | null): void => { try { if (t) localStorage.setItem(TRIP_KEY, JSON.stringify(t)); else localStorage.removeItem(TRIP_KEY) } catch { /* it cannot be picked up again */ } }
