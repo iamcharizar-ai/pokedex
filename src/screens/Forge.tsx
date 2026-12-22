@@ -5,6 +5,7 @@
 //
 // This file is the game's side of it: which Mega can be forged and what it needs, the picker, the card after the stone is taken, and what the screen shows
 // below the altar. What is forged is still one `forge` event in the ledger, written when the Key Stone goes in; nothing is spent before that.
+import { mine } from '../lib/mine.ts'
 import { useCallback, useMemo, useState } from 'react'
 import { COMET_SHARD, FORGE_COINS } from '../../core/economy.ts'
 import { HEART_CAP } from '../../core/rules.ts'
@@ -35,7 +36,7 @@ export function Forge({ game }: { game: Game }) {
 
 const pinKey = 'pokedex.forge.target'
 function readTarget() {
-  try { return localStorage.getItem(pinKey) } catch { return null }
+  try { return localStorage.getItem(mine(pinKey)) } catch { return null }
 }
 const keyOf = (s: Slot) => s.m.uid+':'+s.mega
 function useForgePlan(game:Game) {
@@ -173,7 +174,7 @@ function Altar({ game }: { game: Game }) {
           <span>{megaStoneName(sel.mega)}</span>
           <button type="button" disabled={busy} aria-pressed={pin===keyOf(sel)} onClick={()=>{
             const next = pin===keyOf(sel) ? null : keyOf(sel)
-            try { if(next) localStorage.setItem(pinKey,next); else localStorage.removeItem(pinKey) } catch { return }
+            try { if(next) localStorage.setItem(mine(pinKey),next); else localStorage.removeItem(mine(pinKey)) } catch { return }
             setPin(next)
           }}>{pin===keyOf(sel) ? '★ Pinned' : '☆ Pin to Today'}</button>
         </div>}

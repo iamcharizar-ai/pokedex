@@ -8,6 +8,7 @@
 //
 // Everything shown was already earned and is already in the game: these are only
 // the telling, and closing or skipping one changes nothing.
+import { mine } from './lib/mine.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { itemName } from '../core/economy.ts'
 import { nameOf, spritePath, type Game, type Moment } from '../core/fold.ts'
@@ -134,7 +135,7 @@ export function Capsule({ box, rarity = 'common', title, line, children, onDone,
 const KEY = 'pokedex.opened.v1'
 type Chest = Extract<Moment, { kind: 'chest' }>
 const load = (): Set<number> | null => {
-  try { const raw = localStorage.getItem(KEY); return raw ? new Set(JSON.parse(raw) as number[]) : null } catch { return null }
+  try { const raw = localStorage.getItem(mine(KEY)); return raw ? new Set(JSON.parse(raw) as number[]) : null } catch { return null }
 }
 
 /** A chest bought in the shop opens on the spot in the game; this is the moment of opening it. */
@@ -150,7 +151,7 @@ export function ChestOpener({ game, toldKeys }: { game: Game; toldKeys: Set<stri
     // one Life OS has already told is not opened again here, and one opened here is recorded for it (core/events.ts)
     const fresh = known ? chests.filter((c) => !known.has(c.n) && !toldKeys.has(newsKey(c))) : []
     seen.current = new Set(chests.map((c) => c.n))
-    try { localStorage.setItem(KEY, JSON.stringify([...seen.current])) } catch { /* it would only open twice */ }
+    try { localStorage.setItem(mine(KEY), JSON.stringify([...seen.current])) } catch { /* it would only open twice */ }
     if (fresh.length) { markTold(fresh.map(newsKey)); setQueue((q) => [...q, ...fresh]) }
   }, [count])
   const c = queue[0]
@@ -175,10 +176,10 @@ const HATCH_KEY = 'pokedex.hatchopened.v1'
 const HATCH_SEEN_KEY = 'pokedex.hatched.v1'
 const loadOpened = (): Set<string> | null => {
   try {
-    const raw = localStorage.getItem(HATCH_KEY)
+    const raw = localStorage.getItem(mine(HATCH_KEY))
     if (raw) return new Set(JSON.parse(raw) as string[])
     // a device that has run before opens what it never opened; a brand new one opens nothing, for history is not news
-    return localStorage.getItem(HATCH_SEEN_KEY) ? new Set() : null
+    return localStorage.getItem(mine(HATCH_SEEN_KEY)) ? new Set() : null
   } catch { return null }
 }
 
@@ -198,7 +199,7 @@ export function useHatches(game: Game): { h: Hatch | null; shiny: boolean; done:
     if (!opened.current) {
       // the first run on a device: everything so far counts as opened
       opened.current = new Set(all.map((h) => h.uid))
-      try { localStorage.setItem(HATCH_KEY, JSON.stringify([...opened.current])) } catch { /* it would only be asked again */ }
+      try { localStorage.setItem(mine(HATCH_KEY), JSON.stringify([...opened.current])) } catch { /* it would only be asked again */ }
       return
     }
     const owed = owedHatches(all, opened.current, game.today.day)
@@ -211,7 +212,7 @@ export function useHatches(game: Game): { h: Hatch | null; shiny: boolean; done:
     if (!h) return
     // opened for good once the player has tapped through it, and told to Life OS so it does not toast it later
     opened.current = new Set([...(opened.current ?? []), h.uid])
-    try { localStorage.setItem(HATCH_KEY, JSON.stringify([...opened.current])) } catch { /* it would only open twice */ }
+    try { localStorage.setItem(mine(HATCH_KEY), JSON.stringify([...opened.current])) } catch { /* it would only open twice */ }
     markTold([newsKey(h)])
     setQueue((q) => q.slice(1))
   }

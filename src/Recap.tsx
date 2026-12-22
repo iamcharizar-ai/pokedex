@@ -4,6 +4,8 @@
 // only the telling. Closing it, skipping it or never seeing it changes nothing.
 // What has been shown is remembered on this device alone (it is not progress,
 // so it does not belong in the ledger).
+import { DOORS } from '../core/doors.ts'
+import { mine } from './lib/mine.ts'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { isGym, leaderOf, nameOf, spritePath, type Game, type Moment } from '../core/fold.ts'
 import { LEAGUES, lineup } from '../core/gyms.ts'
@@ -43,7 +45,7 @@ const keyOf = (m: Moment): string =>
 
 function loadSeen(): Set<string> | null {
   try {
-    const raw = localStorage.getItem(SEEN_KEY)
+    const raw = localStorage.getItem(mine(SEEN_KEY))
     return raw ? new Set(JSON.parse(raw) as string[]) : null
   } catch {
     return null
@@ -67,7 +69,7 @@ export function freshMoments(game: Game, today: string, toldKeys: Set<string> = 
       // and replacing the list with that game's moments forgot it, so the Cascade and Thunder Badges were told again on every open.
       // Keys start with the day, so what has aged out of the news window is dropped.
       const kept = [...(seen ?? [])].filter((k) => k.slice(0, 10) >= floor)
-      localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...kept, ...recent.map(keyOf)])]))
+      localStorage.setItem(mine(SEEN_KEY), JSON.stringify([...new Set([...kept, ...recent.map(keyOf)])]))
     } catch {
       /* no storage: the worst case is the same news twice */
     }
@@ -114,6 +116,7 @@ function tell(m: Moment, game: Game): Told {
       if (m.what === 'kill') return { title: 'Boss beaten', line: `${nameOf(m.form)} is down. Its prize waits in Collect.`, art: 'mon', form: m.form }
       if (m.what === 'catch') return { title: 'Boss caught!', line: `${m.shiny ? 'A shiny ' : ''}${nameOf(m.form)} is in My Pokemon.`, art: 'mon', form: m.form, shiny: m.shiny }
       return { title: '', line: '', art: 'none' }
+    case 'door': return { title: `${DOORS[m.id].name} is open`, line: DOORS[m.id].news, art: 'none' }
     case 'review': return { title: 'Month reviewed', line: 'A Comet Shard is yours. It fits any Mega: three forge a stone.', art: 'item', item: 'comet-shard' }
     case 'key': return { title: 'Key Stone', line: 'Three shards now forge a Mega Stone for a fully evolved Pokemon.', art: 'key' }
     case 'region': return { title: 'New region', line: `${REGIONS[m.n - 1]} is open: new species can turn up from now on.`, art: 'none' }

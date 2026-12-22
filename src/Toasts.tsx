@@ -1,6 +1,7 @@
 // Small news that does not deserve a window: a level, a Pokemon that got away.
 // They slide in at the top for a few seconds and go. Said once per device (the
 // first run says nothing: history is not news), and never blocking.
+import { mine as own } from './lib/mine.ts'
 import { itemName } from '../core/economy.ts'
 import { useEffect, useRef, useState } from 'react'
 import { motionConfig } from './lib/fx.ts'
@@ -33,7 +34,7 @@ const textOf = (m: Moment): { title: string; line: string; big?: boolean } | nul
 
 function load(): Set<string> | null {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(own(KEY))
     return raw ? new Set(JSON.parse(raw) as string[]) : null
   } catch {
     return null
@@ -59,7 +60,7 @@ export function Toasts({ game, today = '', toldKeys = new Set<string>() }: { gam
     const fresh = known ? mine.filter((m) => !known.has(keyOf(m)) && !toldKeys.has(newsKey(m))) : []
     const all = new Set([...(known ?? []), ...mine.map(keyOf)])
     seen.current = all
-    try { localStorage.setItem(KEY, JSON.stringify([...all].filter((k) => k.startsWith(today)))) } catch { /* the worst case is a repeated toast */ }
+    try { localStorage.setItem(own(KEY), JSON.stringify([...all].filter((k) => k.startsWith(today)))) } catch { /* the worst case is a repeated toast */ }
     if (!fresh.length) return
     markTold(fresh.map(newsKey))
     setHeld((h) => [...h, ...fresh.map((m) => ({ key: keyOf(m), ...textOf(m)! }))])

@@ -3,6 +3,7 @@
 // Nothing here is game progress, only what this device has looked at, so it is kept on this device alone (like the Bag's
 // layout and the news already told) and never in the ledger. A thing is new when there is more of it than was last looked
 // at: a first berry, or one more of a berry you have. Tapping it (opening its sheet) is looking.
+import { mine } from './mine.ts'
 import { useEffect, useState } from 'react'
 
 const KEY = 'pokedex.bag.seen.v1'
@@ -22,14 +23,14 @@ export function trimmed(seen: Seen, counts: Seen): Seen {
 /** null: nothing remembered yet, which is a first run (everything held then is taken as looked at: history is not news). */
 function load(): Seen | null {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(mine(KEY))
     if (raw === null) return null
     const v: unknown = JSON.parse(raw)
     return v && typeof v === 'object' ? (v as Seen) : null
   } catch { return null }
 }
 function save(s: Seen): void {
-  try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* it would only show everything as new again */ }
+  try { localStorage.setItem(mine(KEY), JSON.stringify(s)) } catch { /* it would only show everything as new again */ }
 }
 
 export interface ItemNews {

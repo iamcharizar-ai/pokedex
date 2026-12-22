@@ -3,6 +3,7 @@
 // to choose between: drag a card to a place (or to the lab), or tap it for Info, Use or Replace.
 // Every move goes through lib/party.ts, which writes the same lead and team events as before.
 // A place can be left open; if it is still open an hour later the app fills it from the lab.
+import { mine } from './lib/mine.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { nameOf, type Game, type Mon } from '../core/fold.ts'
 import { BERRY_DOMAIN_MULT, signatureOf } from '../core/bond.ts'
@@ -56,8 +57,8 @@ export const say = (text: string, bad = false): void => note(text, bad)
 // ── how long a place has been open ──────────────────────────────────────────
 const OPEN_KEY = 'pokedex.openplace.v1'
 let openMem: number | null = null
-const openSince = (): number | null => { try { const v = localStorage.getItem(OPEN_KEY); return v ? Number(v) : openMem } catch { return openMem } }
-const setOpenSince = (t: number | null): void => { openMem = t; try { if (t === null) localStorage.removeItem(OPEN_KEY); else localStorage.setItem(OPEN_KEY, String(t)) } catch { /* kept in memory */ } }
+const openSince = (): number | null => { try { const v = localStorage.getItem(mine(OPEN_KEY)); return v ? Number(v) : openMem } catch { return openMem } }
+const setOpenSince = (t: number | null): void => { openMem = t; try { if (t === null) localStorage.removeItem(mine(OPEN_KEY)); else localStorage.setItem(mine(OPEN_KEY), String(t)) } catch { /* kept in memory */ } }
 
 /** Write a plan's events, in order; note when a place is left open, so the hour starts from now. */
 export function applyPlan(plan: Plan): boolean {

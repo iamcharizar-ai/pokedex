@@ -1,5 +1,6 @@
 // The adventure journal and the shelf of keepsakes. Nothing is stored for either: both are read from the game's own history and what the other apps recorded, so
 // they reach back to the first day, and looking at them (or watching something again) can never pay or change anything. Pure.
+import { DOORS } from '../../core/doors.ts'
 import { isGym, leaderOf, nameOf, type Game, type Mon } from '../../core/fold.ts'
 import type { DayFacts } from '../../core/facts.ts'
 import { itemName } from '../../core/economy.ts'
@@ -47,6 +48,7 @@ export function journalOf(g: Game, facts: readonly DayFacts[], deeds: readonly D
       case 'gym': { const l = leaderOf(m.league, m.slot); if (l) put(m.day, { kind: 'fight', icon: 'expert-belt', text: isGym(m.league, m.slot) ? `${l.name} fell: the ${l.badge} Badge.` : `${l.name} of the ${LEAGUES[m.league].name} league fell.`, big: true }); break }
       case 'league': put(m.day, { kind: 'fight', icon: 'choice-band', text: `The ${LEAGUES[m.league]?.name} league is yours.`, big: true }); break
       case 'region': put(m.day, { kind: 'find', icon: 'town-map', text: `The road to ${REGIONS[m.n - 1]} opened.` }); break
+      case 'door': put(m.day, { kind: 'find', icon: 'town-map', text: `${DOORS[m.id].name} is open to you.`, big: true }); break
       case 'symbol': { const f = FACILITIES.find((x) => x.id === m.facility); put(m.day, { kind: 'fight', icon: 'rainbow-pass', text: `The ${m.tier === 'gold' ? 'Gold' : 'Silver'} Symbol of the ${f?.name ?? 'Frontier'}.`, big: true }); break }
       case 'boss': if (m.what === 'kill') put(m.day, { kind: 'fight', icon: 'master-ball', text: `The week’s quest is done: ${nameOf(m.form)}.`, form: m.form, big: true }); break
       case 'feat': put(m.day, { kind: 'find', icon: m.items[0] ?? 'star-piece', text: `Earned: ${m.name}.` }); break

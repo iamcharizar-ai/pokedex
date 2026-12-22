@@ -1,5 +1,6 @@
 // Version 24's frame: five places to be, and whatever is open over them. No page of cards anywhere: Home is a scene that fills the screen, and
 // everything reached from it opens as a place of its own with a way back (the phone's Back button works too).
+import { mine } from '../lib/mine.ts'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Biome } from '../../core/places.ts'
 import type { TripRecord } from '../../core/trips.ts'
@@ -56,8 +57,8 @@ export function Shell() {
   const first = useRef(asked()).current
   const [tab, setTab] = useState<Tab>(typeof first === 'string' ? first : 'home')
   const [over, setOver] = useState<readonly Over[]>(first && typeof first !== 'string' ? [first] : [])
-  const [place, setPlaceNow] = useState<Biome>(() => { try { return (localStorage.getItem(TAB_KEY) as Biome) || 'meadow' } catch { return 'meadow' } })
-  const setPlace = useCallback((b: Biome) => { setPlaceNow(b); try { localStorage.setItem(TAB_KEY, b) } catch { /* it starts at the meadow next time */ } }, [])
+  const [place, setPlaceNow] = useState<Biome>(() => { try { return (localStorage.getItem(mine(TAB_KEY)) as Biome) || 'meadow' } catch { return 'meadow' } })
+  const setPlace = useCallback((b: Biome) => { setPlaceNow(b); try { localStorage.setItem(mine(TAB_KEY), b) } catch { /* it starts at the meadow next time */ } }, [])
   // the phone's Back closes the top thing open (navstack.ts)
   const stack = useRef<NavStack<Over> | null>(null)
   if (!stack.current) stack.current = navStack<Over>(history, [...over], setOver)
@@ -77,7 +78,7 @@ export function Shell() {
   // a fight left half way (the app was closed) is taken up again where it was
   const resumed = useRef(false)
   useEffect(() => {
-    if (loading || resumed.current || !game.trips.on) return
+    if (loading || resumed.current || !game.trips.on || view.play.resting) return
     resumed.current = true
     const t = keptTrip(game)
     if (t) {
@@ -122,14 +123,14 @@ export function Shell() {
       </nav>
       {over.map((o, i) => <div key={i + o.k} className={`w-over o-${o.k}`} inert={o !== top || undefined}>{draw(o)}</div>)}
       {/* news waits until you are back at the camp: it never comes between you and what you are doing */}
-      {over.length === 0 && tab === 'home' && <>
+      {over.length === 0 && tab === 'home' && !view.play.resting && <>
         <Toasts game={game} today={view.today} toldKeys={view.told} />
         <ChestOpener game={game} toldKeys={view.told} />
         <HatchShow game={game} />
         <Recap game={game} today={view.today} toldKeys={view.told} />
       </>}
       {(over.length > 0 || tab !== 'home') && <Notes />}
-      <PartyAutoFill game={game} />
+      {!view.play.resting && <PartyAutoFill game={game} />}
     </div>
   )
 }

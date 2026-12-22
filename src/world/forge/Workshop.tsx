@@ -3,6 +3,7 @@
 //
 // What is true lives in the ledger (core/facets.ts): a facet is written before its shard leaves the shelf, the forging before the light begins. The show
 // (show.ts) only plays it, so closing the app in the middle costs nothing but the ending.
+import { mine } from '../../lib/mine.ts'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { COMET_SHARD, FORGE_COINS, itemName, MARKS, MARK_TAGS } from '../../../core/economy.ts'
 import { emptyFacets, facetKey, facetsFull, FACETS } from '../../../core/facets.ts'
@@ -78,7 +79,7 @@ export function Workshop({ game, nav }: { game: Game; nav: Nav }) {
     const rank = (s: Slot): number => (made(s) ? 9 : 4 - setIn(s).filter(Boolean).length - (s.m.graduated ? 1 : 0))
     return slotsOf(game).map((s, i) => [s, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([s]) => s)
   }, [game])
-  const [pick, setPick] = useState<string | null>(() => { try { return localStorage.getItem(PIN) } catch { return null } })
+  const [pick, setPick] = useState<string | null>(() => { try { return localStorage.getItem(mine(PIN)) } catch { return null } })
   // the order of the shelf changes as stones fill; what is on the pedestal does not
   const now = slots.find((s) => keyOf(s) === pick) ?? slots.find((s) => !made(s)) ?? slots[0] ?? null
   /** a facet on its way: in the ledger already, not yet in the picture */
@@ -123,7 +124,7 @@ export function Workshop({ game, nav }: { game: Game; nav: Nav }) {
     const tag = MARK_TAGS.find((t) => MARKS[t].shard === kind), t = tag && game.tracks[tag]
     return tag && t ? `${SKILL[tag]} track, ${t.pips} of ${t.of}` : 'A month reviewed in Life OS'
   }
-  const choose = (s: Slot) => { play('tap'); setPick(keyOf(s)); setFocus(null); setSaid(null); setStage('bench'); try { if (!made(s)) localStorage.setItem(PIN, keyOf(s)) } catch { /* it is asked again next time */ } }
+  const choose = (s: Slot) => { play('tap'); setPick(keyOf(s)); setFocus(null); setSaid(null); setStage('bench'); try { if (!made(s)) localStorage.setItem(mine(PIN), keyOf(s)) } catch { /* it is asked again next time */ } }
 
   const place = (i: number, kind: string) => {
     if (!sel || !art || busy || show.current?.busy) return

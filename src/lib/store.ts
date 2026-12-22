@@ -6,7 +6,9 @@ import { BOSS_CARD_REV, BOSS_CARD_REV_V21, BOSS_DAY_EVENT, CARD_EVENT, bossDayCh
 import { addDays, buildFacts, mondayOf, type DayFacts, type FactsInput } from '../../core/facts.ts'
 import { newsKey, USE_EVENT, sleepOf, toldOf, toldPayload, type SleepNight } from '../../core/events.ts'
 import { isOptIn, journeyFrom, journeyWaiting, optIn } from '../../core/journey.ts'
+import { chooseNew, chooseOld, FIRST, isChoice, sealed, type Playing, type Starter } from '../../core/adventure.ts'
 import { settled } from '../../core/order.ts'
+import { mine, setMine } from './mine.ts'
 import { foldGame, type Game, type Moment } from '../../core/fold.ts'
 import { V18_START, V21_START, setScenesStart, setV22Start } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
@@ -15,7 +17,7 @@ import { DAY_START_EVENT, dayStartsAt, localDate, wakingDay } from '../../core/d
 import { createLedger, type LedgerStatus } from './ledger.ts'
 import { measure, planCard } from './boss.ts'
 import { FIXTURE } from './fixture-boot.ts'
-import { TYPES, ingest } from './ingest.ts'
+import { TYPES, read } from './ingest.ts'
 import { keyOf } from './eventkey.ts'
 import { note } from './toast.ts'
 
@@ -47,6 +49,8 @@ export interface View {
   told: Set<string>
   /** what Arbor's and Woodshed's evidence adds up to: worked out only when the journal or the morning asks */
   deeds: () => Deed[]
+  /** which adventure this is (core/adventure.ts), and whether it rests: looked at, and nothing in it can be done */
+  play: Playing<LedgerEvent>
 }
 
 const events: LedgerEvent[] = FIXTURE ? [...FIXTURE.events] : []
@@ -76,12 +80,15 @@ const todayISO = (): string => {
   return wakingDay(now, begun, dayStartsAt(sleepOf(settled(events.filter((e) => e.type === 'vitals'))), localDate(now)))
 }
 let status: LedgerStatus = URL_ && KEY ? 'connecting' : 'off'
+/** a resting adventure being looked at; null: the one being played */
+let look: string | null = null
 let view: View = compute()
 const listeners = new Set<() => void>()
 
 function compute(extra?: LedgerEvent): View {
-  const today = todayISO()
-  input = ingest(extra ? [...events, extra] : events, config, today)
+  const now = read(extra ? [...events, extra] : events, config, todayISO(), look), play = now.play, today = play.today
+  input = now.input
+  setMine(play.id)
   const facts = buildFacts(input)
   const vit = events.filter((e) => e.type === 'vitals').sort((a, b) => (a.at < b.at ? -1 : 1))
   const last = vit.map((e) => e.day).sort().pop()
@@ -93,7 +100,7 @@ function compute(extra?: LedgerEvent): View {
   // until the habit library has been asked for, the game is still loading: nothing is drawn, told or auto-filled from a game without it
   const from = input
   let deeds: Deed[] | null = null
-  return { deeds: () => (deeds ??= deedsFrom(from)), nights: sleepOf(settled(vit)), body, game: foldGame(facts), facts, status: status === 'live' && !configAsked ? 'connecting' : status, today, told: toldOf(input.uses ?? []) }
+  return { deeds: () => (deeds ??= deedsFrom(from).filter((d) => !play.save?.starter || d.day >= play.save.spans[0].from)), play, nights: sleepOf(settled(vit)), body, game: foldGame(facts), facts, status: status === 'live' && !configAsked ? 'connecting' : status, today, told: toldOf(input.uses ?? []) }
 }
 function refresh(): void {
   view = compute()
@@ -118,11 +125,12 @@ let bossBusy = false
  */
 const BOSS_WROTE_KEY = 'pokedex.bosswrote.v1', BOSS_WRITES_PER_HOUR = 12
 function bossWrote(): { sent: Record<string, string>; at: number[] } {
-  try { const v = JSON.parse(localStorage.getItem(BOSS_WROTE_KEY) ?? '{}'); return { sent: v.sent ?? {}, at: Array.isArray(v.at) ? v.at : [] } } catch { return { sent: {}, at: [] } }
+  try { const v = JSON.parse(localStorage.getItem(mine(BOSS_WROTE_KEY)) ?? '{}'); return { sent: v.sent ?? {}, at: Array.isArray(v.at) ? v.at : [] } } catch { return { sent: {}, at: [] } }
 }
 function bossRemember(w: { sent: Record<string, string>; at: number[] }): void {
-  try { localStorage.setItem(BOSS_WROTE_KEY, JSON.stringify(w)) } catch { /* private mode: the in-page copy still holds for this visit */ }
+  try { localStorage.setItem(mine(BOSS_WROTE_KEY), JSON.stringify(w)) } catch { /* private mode: the in-page copy still holds for this visit */ }
 }
+let bossFor = FIRST
 let bossMemory: { sent: Record<string, string>; at: number[] } | null = null
 /**
  * The boss lives in the ledger: this week's card is written once (by whoever
@@ -134,7 +142,11 @@ let bossMemory: { sent: Record<string, string>; at: number[] } | null = null
 function syncBoss(): void {
   // a fixture is frozen: its card and its days are part of it
   if (FIXTURE || bossBusy || status === 'connecting' || status === 'error' || !configAsked || !input) return
-  const today = view.today, week = mondayOf(today)
+  const today = view.today, week = mondayOf(today), own = view.play.save
+  // a week is measured from everything done in it, so it needs every day of it so far to be this adventure's: work is never counted in two
+  if (view.play.resting || view.game.trips.doors?.boss.open === false) return
+  if (own) for (let d = week; d <= today; d = addDays(d, 1)) if (!own.spans.some((s) => d >= s.from && (s.to === null || d < s.to))) return
+  if (bossFor !== view.play.id) { bossMemory = null; bossFor = view.play.id }
   const wrote: LedgerEvent[] = []
   const mem = (bossMemory ??= bossWrote())
   const hourAgo = Date.now() - 3_600_000
@@ -153,13 +165,13 @@ function syncBoss(): void {
     if (drawn) {
       card = drawn
       const body = JSON.stringify(drawn)
-      if (may(`card:${week}`, body)) { mem.sent[`card:${week}`] = body; wrote.push(ledger.emit(CARD_EVENT, { card: body }, week)) }
+      if (may(`card:${week}`, body)) { mem.sent[`card:${week}`] = body; wrote.push(act(CARD_EVENT, { card: body }, week)) }
     } else if (!card) return
   }
   for (let d = week; d <= today; d = addDays(d, 1)) {
     const p = measure(card, input, events, d)
     const body = JSON.stringify(p)
-    if (bossDayChanged(input.boss?.days[d], p) && may(`day:${d}`, body)) { mem.sent[`day:${d}`] = body; wrote.push(ledger.emit(BOSS_DAY_EVENT, { p: body }, d)) }
+    if (bossDayChanged(input.boss?.days[d], p) && may(`day:${d}`, body)) { mem.sent[`day:${d}`] = body; wrote.push(act(BOSS_DAY_EVENT, { p: body }, d)) }
   }
   if (wrote.length) { mem.at.push(...wrote.map(() => Date.now())); bossRemember(mem) }
   if (!wrote.length) return
@@ -205,7 +217,7 @@ const ledger = createLedger({
     // something done here is added at once, then comes back from the ledger: take it once
     for (const e of fresh) if (!seen.has(keyOf(e))) { seen.add(keyOf(e)); events.push(e) }
       // but the journey's row is waited for: its beginning is the server's stamp, which the copy made here does not have
-      else if (e.inserted_at && isOptIn(e)) { const mine = events.find((x) => keyOf(x) === keyOf(e)); if (mine) mine.inserted_at ??= e.inserted_at }
+      else if (e.inserted_at && (isOptIn(e) || isChoice(e))) { const mine = events.find((x) => keyOf(x) === keyOf(e)); if (mine) mine.inserted_at ??= e.inserted_at }
     refresh()
     void pullConfig()
   },
@@ -214,6 +226,9 @@ const ledger = createLedger({
     refresh()
   },
 })
+
+/** Written to the ledger as something done in the adventure on the screen, and in no other. */
+const act = (type: string, payload: LedgerEvent['payload'], day: string): LedgerEvent => { const s = sealed(view.play.id, type, payload); return ledger.emit(s.type, s.payload, day) }
 
 let started = false
 export function start(): void {
@@ -240,7 +255,8 @@ export function start(): void {
  */
 export function useItem(item: string, uid: string, what: string, to?: string): boolean {
   const payload = { ...(item ? { item } : {}), uid, what, ...(to ? { to } : {}), n: Math.random().toString(36).slice(2, 10) }
-  const trial: LedgerEvent = { device: 'trial', at: new Date().toISOString(), day: view.today, type: USE_EVENT, payload }
+  if (view.play.resting) { note('This adventure is resting. Go back to it to play on.', true); return false }
+  const trial: LedgerEvent = { device: 'trial', at: new Date().toISOString(), day: view.today, ...sealed(view.play.id, USE_EVENT, payload) }
   const kept = input, would = compute(trial)
   if (digestOf(would.game) === digestOf(view.game)) {
     input = kept
@@ -248,7 +264,7 @@ export function useItem(item: string, uid: string, what: string, to?: string): b
     if (!QUIET.has(what)) note(REFUSED[what] ?? 'Nothing happened: that cannot be done right now.', true)
     return false
   }
-  const ev = ledger.emit(USE_EVENT, payload, view.today)
+  const ev = act(USE_EVENT, payload, view.today)
   seen.add(keyOf(ev))
   events.push(ev)
   // the game with it done has just been worked out, to ask whether it changes anything: it is the game now, not worked out again
@@ -263,8 +279,8 @@ export function useItem(item: string, uid: string, what: string, to?: string): b
  */
 export function markTold(keys: string[]): void {
   const payload = toldPayload(keys, view.told)
-  if (!payload) return
-  const ev = ledger.emit(USE_EVENT, payload, view.today)
+  if (!payload || view.play.resting) return
+  const ev = act(USE_EVENT, payload, view.today)
   seen.add(keyOf(ev))
   events.push(ev)
   // it changes nothing in the game, so the game is not worked out again for it
@@ -281,7 +297,7 @@ export function tellNew(was: Game, kinds: readonly Moment['kind'][]): void {
 }
 /** Where the journey (core/journey.ts) stands on this ledger. */
 export interface JourneyState { /** its first day, once the server has taken the choice */ from: string | null; /** chosen here or elsewhere, and not stamped yet */ waiting: boolean; /** it can be chosen now: the ledger has answered and nothing is chosen */ can: boolean }
-export const journeyState = (): JourneyState => { const from = journeyFrom(events), waiting = journeyWaiting(events); return { from, waiting, can: !from && !waiting && (FIXTURE !== null || (status === 'live' && configAsked)) } }
+export const journeyState = (): JourneyState => { const from = journeyFrom(events), waiting = journeyWaiting(events); return { from, waiting, can: !from && !waiting && view.play.id === FIRST && !view.play.resting && (FIXTURE !== null || (status === 'live' && configAsked)) } }
 /** Begin the journey: one row, once, for every app and device. It opens the morning after the server has it, and cannot be taken back. */
 export function beginJourney(): boolean {
   if (!journeyState().can) return false
@@ -294,6 +310,24 @@ export function beginJourney(): boolean {
   refresh()
   return true
 }
+/** Whether another adventure can be chosen now: the ledger has answered, and no choice is on its way to it. */
+export const canChoose = (): boolean => !view.play.all.waiting && (FIXTURE !== null || (status === 'live' && configAsked))
+function choose(payload: LedgerEvent['payload']): boolean {
+  if (!canChoose()) return false
+  const today = todayISO(), ev = ledger.emit(USE_EVENT, payload, today) as LedgerEvent
+  if (FIXTURE) ev.inserted_at = `${today}T12:00:00.000Z`
+  seen.add(keyOf(ev))
+  events.push(ev)
+  look = null
+  refresh()
+  return true
+}
+/** Begin a new adventure tomorrow morning, beside the one being played: that one is kept as it is and can be gone back to. */
+export const beginAdventure = (starter: Starter): boolean => choose({ ...chooseNew(view.play.all.head, starter, new Date()) })
+/** Go back to an adventure there is already, tomorrow morning; or keep the one being played, when another was to open. */
+export const returnTo = (id: string): boolean => id !== view.play.all.head && choose({ ...chooseOld(view.play.all.head, id, new Date()) })
+/** Look at a resting adventure as it was left; null: back to the one being played. Nothing is written. */
+export function lookAt(id: string | null): void { look = id; refresh() }
 /** What an action can change, as one string: every day but the last is history, which no action today rewrites. */
 const digest = (g: Game): string => JSON.stringify({ ...g, days: g.days.length })
 const digests = new WeakMap<Game, string>()

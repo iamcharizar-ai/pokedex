@@ -7,6 +7,7 @@
 //                the Trainer's, each with what it pays (version 22)
 //
 // All of them only show what the game already knows.
+import { mine } from './lib/mine.ts'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { seasonReward, itemName, milestoneOptionsV22, trainerOptions, type Option, type SeasonReward } from '../core/economy.ts'
 import { nameOf, type Game } from '../core/fold.ts'
@@ -35,11 +36,11 @@ const SEEN_KEY = 'pokedex:season-seen'
 function useNewSteps(month: string, step: number): boolean {
   const [fresh] = useState(() => {
     try {
-      const [m, n] = (localStorage.getItem(SEEN_KEY) ?? '').split(':')
+      const [m, n] = (localStorage.getItem(mine(SEEN_KEY)) ?? '').split(':')
       return m === month ? step > Number(n) : step > 0 && m !== ''
     } catch { return false }
   })
-  useEffect(() => { try { localStorage.setItem(SEEN_KEY, `${month}:${step}`) } catch { /* only forgotten */ } }, [month, step])
+  useEffect(() => { try { localStorage.setItem(mine(SEEN_KEY), `${month}:${step}`) } catch { /* only forgotten */ } }, [month, step])
   return fresh
 }
 

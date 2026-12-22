@@ -1,3 +1,4 @@
+import { mine } from './mine.ts'
 // Where each thing lies in the Bag: a row of slots, nine to a row, like a block-game inventory. The layout is
 // only how the player has arranged their things (no game rule reads it), so it is kept on this device.
 // `reconcile` makes a saved layout fit what is owned now: things used up leave their slot empty, new things
@@ -52,10 +53,10 @@ const KEY = 'pokedex.baglayout.v1'
 /** The layout left on this device (empty when there is none). */
 export function loadLayout(): Layout {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    const v: unknown = JSON.parse(localStorage.getItem(mine(KEY)) ?? '[]')
     return Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x : null)) : []
   } catch { return [] }
 }
 export function storeLayout(l: Layout): void {
-  try { localStorage.setItem(KEY, JSON.stringify(l)) } catch { /* the arrangement is just not remembered */ }
+  try { localStorage.setItem(mine(KEY), JSON.stringify(l)) } catch { /* the arrangement is just not remembered */ }
 }

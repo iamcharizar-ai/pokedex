@@ -1,3 +1,4 @@
+import { mine } from '../lib/mine.ts'
 import { useSyncExternalStore } from 'react'
 import { type Game, nameOf } from '../../core/fold.ts'
 import { STREAK_FEATS } from '../../core/economy.ts'
@@ -14,10 +15,10 @@ function subscribe(fn:()=>void) {
   return ()=>{window.removeEventListener('storage',fn);window.removeEventListener(key,fn)}
 }
 function current() {
-  try {return localStorage.getItem(key)??''} catch {return ''}
+  try {return localStorage.getItem(mine(key))??''} catch {return ''}
 }
 function wear(value:string) {
-  try {localStorage.setItem(key,value); window.dispatchEvent(new Event(key))} catch { /* optional cosmetic */ }
+  try {localStorage.setItem(mine(key),value); window.dispatchEvent(new Event(key))} catch { /* optional cosmetic */ }
 }
 function badges(game:Game) {
   const hearts=game.trainer.hearts
