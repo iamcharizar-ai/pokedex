@@ -17,3 +17,9 @@ test('a break cannot undo growth when watered days roll off the weekly display',
     assert.equal(gardenStage(later, true), 5)
   }
 })
+test('anybody can be found for the picnic, however many there are', async () => {
+  const { search } = await import('../src/world/guests.ts')
+  const all = Array.from({ length: 300 }, (_, i) => ({ uid: `u${String(i).padStart(3, '0')}`, form: ['pidgey', 'gastly', 'onix'][i % 3], from: `2026-1${i % 3}-01`, together: i, ...(i === 287 ? { nick: 'Biscuit' } : {}) })), g = { partner: all[5] }
+  assert.deepEqual(search(all, 'bisc', 'near', g).map((m) => m.uid), ['u287']); assert.equal(search(all, 'ghost', 'near', g).length, 100); assert.equal(search(all, '', 'near', g)[0].uid, 'u005'); assert.equal(search(all, '', 'shy', g)[0].uid, 'u000'); assert.equal(search(all, 'nobody', 'new', g).length, 0)
+  for (const s of ['near', 'new', 'shy']) assert.equal(search(all, '', s, g).length, 300)
+})

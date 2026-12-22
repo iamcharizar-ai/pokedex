@@ -62,17 +62,28 @@ export function paintGarden(g: Ctx, w: number, h: number, t: number, dark: numbe
   if (rain) for (let i = 0; i < 40; i++) { const x = (i * 37 + t * 3) % w, y = (i * 53 + t * 11) % h; r(x, y, 1, 3, 'rgba(210,235,255,0.6)') }
 }
 /** One bed and what grows in it, its foot at (x, y). `c`: the berry's colour. `picked`: its fruit is gone. */
-export function paintBed(g: Ctx, x: number, y: number, t: number, stage: Stage, c: string, o: { picked?: boolean; on?: boolean; wet?: boolean; i: number }): void {
-  const r = pen(g), sway = Math.sin(t / 7 + o.i * 1.7) * (stage > 1 ? 1 : 0), leaf = '#3f9a4a', dark = '#2a6f3a', lit = '#7ed073'
+/** Five plants, five habits: a round bush, a cane with hanging fruit, a creeper on the ground, a small tree, a spiky crown. */
+export type Habit = 'bush' | 'cane' | 'creeper' | 'tree' | 'crown'
+interface Shape { stem: [number, number, number, number][]; puffs: [number, number, number][]; young: [number, number, number][]; at: [number, number][]; leaf: string }
+const SHAPES: Record<Habit, Shape> = {
+  bush: { stem: [[-1, -12, 2, 12]], young: [[-4, -8, 5], [4, -9, 5]], puffs: [[-9, -10, 7], [9, -11, 7], [-3, -17, 8], [5, -16, 7], [0, -9, 8]], at: [[-11, -9], [10, -10], [-4, -17], [5, -18], [1, -9]], leaf: '#3f9a4a' },
+  cane: { stem: [[-9, -28, 1, 28], [-1, -34, 1, 34], [8, -28, 1, 28], [-9, -22, 18, 1], [-9, -12, 18, 1]], young: [[-8, -9, 3], [0, -13, 3], [8, -9, 3]], puffs: [[-9, -27, 4], [0, -33, 5], [9, -27, 4], [-5, -20, 4], [5, -18, 4]], at: [[-9, -18], [-4, -12], [1, -25], [6, -11], [10, -20]], leaf: '#55a63f' },
+  creeper: { stem: [[-15, -2, 30, 1]], young: [[-8, -4, 4], [6, -4, 4]], puffs: [[-14, -5, 5], [-6, -7, 6], [4, -6, 6], [13, -5, 5]], at: [[-13, -3], [-7, -8], [0, -3], [6, -8], [13, -3]], leaf: '#2f8f5b' },
+  tree: { stem: [[-2, -20, 4, 20], [-6, -22, 4, 1], [3, -19, 4, 1]], young: [[0, -17, 6]], puffs: [[-8, -25, 7], [8, -25, 7], [0, -32, 9], [0, -23, 8]], at: [[-10, -22], [10, -22], [-3, -33], [5, -30], [0, -20]], leaf: '#3a8a3c' },
+  crown: { stem: [[-1, -8, 2, 8]], young: [[-3, -6, 3], [3, -6, 3]], puffs: [[0, -10, 6]], at: [[-9, -18], [9, -18], [0, -22], [-5, -11], [5, -11]], leaf: '#7aa83a' },
+}
+export function paintBed(g: Ctx, x: number, y: number, t: number, stage: Stage, c: string, o: { habit?: Habit;  picked?: boolean; on?: boolean; wet?: boolean; i: number }): void {
+  const r = pen(g), sway = Math.sin(t / 7 + o.i * 1.7) * (stage > 1 ? 1 : 0)
   if (o.on) { g.globalAlpha = 0.5; disc(r, x, y + 1, 21, 8, '#fff2a8'); g.globalAlpha = 1 }
   disc(r, x, y + 2, 18, 6, '#3f2616'); disc(r, x, y, 17, 5, o.wet ? '#5d3a22' : '#8a5c38'); for (let i = -12; i <= 12; i += 5) r(x + i, y - 1 + (Math.abs(i) % 2), 3, 1, o.wet ? '#472a18' : '#74492b')
   if (stage === 0) { disc(r, x, y - 2, 4, 2, '#a8754a'); return }
-  if (stage === 1) { r(x, y - 6, 1, 5, leaf); r(x - 3, y - 7, 3, 2, lit); r(x + 1, y - 8, 3, 2, leaf); return }
-  const tall = stage === 2 ? 14 : 24
-  r(x - 1, y - tall, 2, tall, '#6b4a2a')
-  const puffs: [number, number, number][] = stage === 2 ? [[-4, -10, 5], [4, -12, 5], [0, -16, 5]] : [[-8, -15, 7], [8, -16, 7], [-4, -23, 7], [5, -25, 7], [0, -17, 8]]
+  const shape = SHAPES[o.habit ?? 'bush'], small = stage < 3, grown = stage === 1 ? 0.5 : 0.74, leaf = shape.leaf, dark = mix(leaf, '#0f2a24', 0.42), lit = mix(leaf, '#e9ffb0', 0.5)
+  for (const [a, b, w, h] of shape.stem) if (h > 1) r(x + a, y - (small ? h * grown : h), w, small ? h * grown : h, o.habit === 'cane' ? '#c9a56a' : '#6b4a2a'); else if (!small) r(x + a, y + b, w, h, o.habit === 'creeper' ? dark : '#a98350')
+  // the crown is leaves like blades, not a cloud of them
+  if (o.habit === 'crown') for (const [i, a] of [-1.25, -0.8, -0.35, 0, 0.35, 0.8, 1.25].entries()) { const n = stage === 1 ? 10 : small ? 15 : 21; for (let k = 0; k < n; k++) { const q = k / n; r(x + Math.sin(a) * k * 0.9 + sway * q, y - 4 - Math.cos(a) * k * 0.85 + q * q * 5, q > 0.75 ? 1 : 2, 1, i % 2 ? leaf : k % 4 ? dark : lit) } }
+  const puffs: [number, number, number][] = stage === 1 ? shape.young : small ? shape.puffs.map(([a, b, q]) => [a * grown, b * grown, Math.max(3, q * grown)]) : shape.puffs
   for (const [px, py, s] of puffs) disc(r, x + px + sway * 0.6, y + py + 1, s, s - 1, dark); for (const [px, py, s] of puffs) disc(r, x + px + sway * 0.6 - 0.6, y + py - 0.6, s - 1.4, s - 2.4, leaf); for (const [px, py] of puffs) r(x + px + sway * 0.6 - 3, y + py - 3, 3, 1, lit)
-  const at: [number, number][] = [[-10, -13], [9, -14], [-4, -20], [6, -24], [1, -14], [-7, -25]]
+  const at = shape.at
   if (stage === 3 || (o.picked && stage > 3)) for (const [px, py] of at.slice(0, 5)) { r(x + px + sway - 1, y + py, 3, 1, '#ffffff'); r(x + px + sway, y + py - 1, 1, 3, '#ffffff'); r(x + px + sway, y + py, 1, 1, '#ffd23f') }
   if (stage >= 4 && !o.picked) for (const [px, py] of at) { const s = stage === 5 ? 3 : 2, bob = stage === 5 && (t + px) % 16 === 0 ? -1 : 0; disc(r, x + px + sway, y + py + bob, s, s, mix(c, '#000000', 0.32)); disc(r, x + px + sway - 0.4, y + py + bob - 0.5, s - 0.9, s - 0.9, c); r(x + px + sway - 1, y + py + bob - 1, 1, 1, '#ffffff') }
 }

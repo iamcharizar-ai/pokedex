@@ -9,13 +9,13 @@ await withDevices('late', 'garden', '.gard24', async ({ device, did, sent, rows,
   // the garden: one harvest a day, whatever is tapped after it
   await a.page.getByRole('tab', { name: /Garden/ }).click(); const before = fold(true).inv
   await a.page.locator('.bed-1').click(); const id = (await a.page.locator('.bed-1').getAttribute('aria-label')).split(':')[0]
-  await twice(a.page.getByRole('button', { name: 'Pick it' })); await a.page.getByRole('button', { name: 'Picked today' }).waitFor(); await once('harvest')
-  await a.reload('.gard24'); await a.page.getByRole('tab', { name: /Garden/ }).click(); await a.page.getByRole('button', { name: 'Picked today' }).waitFor()
-  assert.equal(await a.page.locator('.bed24:not([disabled])').count(), 0)
+  await twice(a.page.getByRole('button', { name: /^Pick one/ })); await a.page.getByRole('button', { name: 'Picked today', exact: true }).waitFor(); await once('harvest')
+  await a.reload('.gard24'); await a.page.getByRole('tab', { name: /Garden/ }).click(); await a.page.getByRole('button', { name: 'Picked today', exact: true }).waitFor()
+  await a.page.locator('.bed-2').click(); assert.equal(await a.page.getByRole('button', { name: 'Picked today', exact: true }).isDisabled(), true, 'a bed can be looked at, not picked again')
   const got = did('harvest')[0].payload.to; assert.equal((fold().inv[got] ?? 0) - (before[got] ?? 0), 1, id)
   // the picnic
   await a.page.getByRole('tab', { name: /Picnic/ }).click(); await twice(a.page.getByRole('button', { name: /^Eat with/ })); await a.page.locator('.gard-done').waitFor(); await once('picnic')
-  const b = await device('reduce', { width: 320, height: 568 }, '16:00:00'); await b.open(); await b.page.getByRole('button', { name: 'Picked today' }).waitFor(); await b.page.getByRole('tab', { name: /Picnic/ }).click(); await b.page.locator('.gard-done').waitFor()
+  const b = await device('reduce', { width: 320, height: 568 }, '16:00:00'); await b.open(); await b.page.getByRole('button', { name: 'Picked today', exact: true }).waitFor(); await b.page.getByRole('tab', { name: /Picnic/ }).click(); await b.page.locator('.gard-done').waitFor()
   console.log('ok one harvest and one picnic a day, on both devices')
   // an egg goes in the nest once, and out of the Bag
   await a.open('nursery').catch(() => undefined); await a.page.locator('.nurs-pick button').first().waitFor(); await a.page.locator('.nurs-pick button').first().evaluate((x) => { x.click(); x.click() }); await a.page.locator('.nurs-bar').waitFor(); await once('warm')
