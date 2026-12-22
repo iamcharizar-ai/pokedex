@@ -26,6 +26,8 @@ export interface CampLayout {
   post: { x: number; y: number }
   fire: { x: number; y: number }
   tent: { x: number; y: number }
+  /** where two of the others rest, by the fire and by the tent, when the screen is tall enough for them */
+  mates: Foot[]
   /** the first y the button and dials below may use */
   deck: number
 }
@@ -46,10 +48,13 @@ export function campLayout(w: number, h: number): CampLayout {
   const right = w - 76 - wide, x = Math.round(over > wild.y ? Math.min(w * 0.47, right) : Math.min(Math.max(wild.x + half + 4 + wide, w * 0.47), right))
   const post = { x: 36, y: Math.round(Math.max(wild.y + 60, over)) }
   const l = Math.round(wild.x + half + 8)
+  const fire = { x: 40, y: Math.round(Math.min(deck + 30, Math.max(y - 46, post.y + 62))) }, tent = { x: Math.round(w * 0.81), y: Math.round(Math.max(wild.y + 34, h * 0.45)) }
+  const egg = { x: w - 42, y: deck + (short ? 4 : -14) }, seat = (l: number, r: number, foot: number, roof: number, most: number): Foot | null => { const s = Math.floor(Math.min(most, (r - l) / GROW, (foot - roof) / GROW)); return s >= 44 ? { x: Math.round((l + r) / 2), y: foot, size: s } : null }
+  const mates = [seat(3, x - wide - 2, fire.y - 22, post.y + 34, 60), seat(x + wide + 2, w - 3, egg.y - 62, tent.y + 6, 68)].filter((f): f is Foot => f !== null)
   return {
-    horizon: (wild.y - 16) / h, partner: { x, y, size }, wild, tag: { l: wild.x - half, r: wild.x + half, t: top, b: top + tagH },
+    mates, horizon: (wild.y - 16) / h, partner: { x, y, size }, wild, tag: { l: wild.x - half, r: wild.x + half, t: top, b: top + tagH },
     bubble: { l, w: Math.min(236, w - 10 - l) },
-    egg: { x: w - 42, y: deck + (short ? 4 : -14) }, post, fire: { x: 40, y: Math.round(Math.min(deck + 30, Math.max(y - 46, post.y + 62))) }, tent: { x: Math.round(w * 0.81), y: Math.round(Math.max(wild.y + 34, h * 0.45)) }, deck,
+    egg, post, fire, tent, deck,
   }
 }
 

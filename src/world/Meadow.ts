@@ -1,4 +1,5 @@
 import { mix, type Ctx } from '../screens/stage.ts'
+import { kitFor, sky, toned } from './scenes/kit.ts'
 import type { View } from './Place.tsx'
 
 // The same valley from camp and the party clearing. The horizon follows the
@@ -6,13 +7,13 @@ import type { View } from './Place.tsx'
 export function meadow() {
   let canvas:HTMLCanvasElement|undefined, key=''
   return (g:Ctx,v:View,t:number)=>{
-    const {w,h,lay,dark}=v, y=lay.horizon, mx=Math.round(w*.76), my=y-25
-    const stamp=[w,h,y,Math.round(dark*12)].join('/')
+    const {w,h,lay,dark}=v, warm=v.warm??0, lit=(c:string)=>toned(c,dark,warm), y=lay.horizon, mx=Math.round(w*.76), my=y-25
+    const stamp=[w,h,y,Math.round(dark*12),Math.round(warm*8)].join('/')
     if(!canvas || key!==stamp){
       canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
       const c=canvas.getContext('2d')!
       const r=(a:number,b:number,l:number,d:number,col:string)=>{
-        c.fillStyle=col;c.fillRect(Math.floor(a),Math.floor(b),Math.ceil(l),Math.ceil(d))
+        c.fillStyle=lit(col);c.fillRect(Math.floor(a),Math.floor(b),Math.ceil(l),Math.ceil(d))
       }
       const blot=(x:number,z:number,a:number,b:number,col:string)=>{
         for(let j=-b;j<=b;j++){
@@ -22,8 +23,7 @@ export function meadow() {
       }
       let state=998
       const random=(max:number)=>{state=state*16807%2147483647;return Math.floor(state/2147483647*max)}
-      const sky=['#327dc7','#4093da','#55b4ea','#70cafa','#9ce0ff','#bdefff','#fff6d2']
-      sky.forEach((col,i)=>r(0,y*i/7,w,y/7+1,col))
+      sky(kitFor(c,v,998),{noon:['#327dc7','#4093da','#55b4ea','#70cafa','#9ce0ff','#bdefff','#fff6d2']},[.34,.5])
       for(let i=0;i<16;i++){
         const x=random(w),z=random(Math.max(y-18,1))
         for(let j=0;j<4;j++)blot(x+j*5,z,5,2+random(5),'#fffdef')
@@ -38,8 +38,10 @@ export function meadow() {
         r(x,y-8+Math.sin(x*.08)*3-random(5),1,20,'#397372')
       }
       // Distant red roofs, chimneys and the mill
+      const panes:[number,number][]=[]
       for(const x of [w*.36,w*.47,w*.54,w*.88]){
         const z=y-11-random(4)
+        panes.push([x+3,z+4])
         r(x,z,12,11,'#f8df9e');r(x+8,z,4,11,'#bc7f63');r(x+3,z+4,3,5,'#554953')
         r(x+9,z-7,2,7,'#a76253')
         for(let j=0;j<5;j++)r(x+2-j,z-4+j,8+j*2,1,j===4?'#84384a':'#e8674a')
@@ -100,8 +102,12 @@ export function meadow() {
         }
       }
       oak(3,y+18,Math.round(y*.42)+15);oak(w+23,y+14,Math.round(y*.51))
-      r(0,0,w,h,'rgba(12,20,69,'+dark*.64+')')
-      if(dark>.45)for(let i=0;i<50;i++)r(random(w),random(Math.floor(y*.62)),1,1,'#ffd799')
+      // after dark there is somebody home: lamps in the far windows and in the mill
+      if(dark>.4){
+        const lamp=(a:number,b:number,l:number,d:number)=>{c.fillStyle='#ffd98a';c.fillRect(Math.round(a),Math.round(b),l,d)}
+        for(const [a,b] of panes){c.fillStyle='#ffb84a40';c.fillRect(Math.floor(a)-2,Math.floor(b)-2,7,7);lamp(Math.floor(a),Math.floor(b),3,3)}
+        lamp(mx-2,my+9,3,3)
+      }
       key=stamp
     }
     ;(g as CanvasRenderingContext2D).drawImage(canvas,0,0)
@@ -109,13 +115,13 @@ export function meadow() {
       const a=t*.036+i*Math.PI/2,s=Math.sin(a),c=Math.cos(a)
       for(let j=1;j<=18;j++){
         for(let k=0;k<(j>4?4:1);k++){
-          g.fillStyle=k===0||j===18?'#593848':k===1?'#e39456':dark>.5?'#978399':'#fff0bb'
+          g.fillStyle=lit(k===0||j===18?'#593848':k===1?'#e39456':'#fff0bb')
           g.fillRect(Math.round(mx+s*j+c*k),Math.round(my+c*j-s*k),2,2)
         }
       }
     }
-    g.fillStyle='#864147';g.fillRect(mx-2,my-2,5,5)
-    g.fillStyle='#ffe7a7';g.fillRect(mx-1,my-1,2,2)
+    g.fillStyle=lit('#864147');g.fillRect(mx-2,my-2,5,5)
+    g.fillStyle=lit('#ffe7a7');g.fillRect(mx-1,my-1,2,2)
     for(let j=0;j<12;j++){
       g.fillStyle=dark>.45?'#ffff91':'#fffaca'
       g.fillRect((j*77+Math.floor(t*.6))%w,Math.floor(y+12+j*5+Math.sin(t*.21+j)*8),1,1)

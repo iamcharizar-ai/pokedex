@@ -51,7 +51,7 @@ export function scatter(seed: number): (n: number) => number {
   let s = (seed % 2147483646) + 1
   return (n) => { s = (s * 16807) % 2147483647; return Math.floor((s / 2147483647) * Math.max(1, n)) }
 }
-function kitFor(g: Ctx, v: View, seed: number): Kit {
+export function kitFor(g: Ctx, v: View, seed: number): Kit {
   const { dark, warm = 0 } = v, seen = new Map<string, string>()
   const raw: Brush = (x, y, w, h, c) => { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))) }
   const r: Brush = (x, y, w, h, c) => { let q = seen.get(c); if (!q) seen.set(c, (q = toned(c, dark, warm))); raw(x, y, w, h, q) }

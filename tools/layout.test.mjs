@@ -26,6 +26,9 @@ test('camp: the wild one, its name, the partner, its words and the egg are clear
     assert.ok(c.wild.y / h > c.horizon && c.partner.y / h > c.horizon, `standing on the sky at ${at}`)
     assert.ok(c.partner.size >= 90, `the partner is ${c.partner.size} at ${at}`)
     assert.ok(!meets(spot(c.post, 26, 52, 26), wild), `the sign on the wild one at ${at}`)
+    // the others rest where there is room, and nowhere else
+    if (h >= 740) assert.equal(c.mates.length, 2, `room for both at ${at}`)
+    for (const m of c.mates.map(boxOf)) { assert.ok(m.l >= 0 && m.r <= w, `a teammate off the side at ${at}`); for (const [what, b] of [['partner', partner], ['wild one', wild], ['egg', egg], ['sign', spot(c.post, 26, 52, 30)]]) assert.ok(!meets(m, b), `a teammate on the ${what} at ${at}: ${JSON.stringify([m, b])}`) }
   }
 })
 

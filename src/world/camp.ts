@@ -1,24 +1,44 @@
 // What stands at the camp, painted on the scene's own pixel grid: the path out, the tent, the fire, a lantern. Drawn here, nothing borrowed.
 import { mix, type Ctx } from '../screens/stage.ts'
+import { scatter, toned } from './scenes/kit.ts'
 
 const r = (g: Ctx, x: number, y: number, w: number, h: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)) }
 const disc = (g: Ctx, cx: number, cy: number, rx: number, ry: number, c: string) => { for (let y = -ry; y <= ry; y++) { const half = Math.round(rx * Math.sqrt(1 - (y * y) / ((ry + 0.5) * (ry + 0.5)))); r(g, cx - half, cy + y, half * 2 + 1, 1, c) } }
 
-export interface CampState { w: number; h: number; horizon: number; dark: number; t: number; /** ground colour under the path */ soil: string }
+export interface CampState { w: number; h: number; horizon: number; dark: number; /** 0 to 1 of dawn or dusk */ warm?: number; t: number; /** ground colour under the path */ soil: string }
 
-/** The path: narrow at the horizon, wide at your feet, with a bend. */
+/** Down the middle of the path, and half its width, at a share `d` of the way from the horizon to your feet. */
+const bend = (w: number, d: number): number => w * (0.56 + Math.sin(d * 4.4 + 0.5) * 0.13 * (1 - d) - d * 0.05)
+const broad = (w: number, d: number): number => 1.5 + d * d * w * 0.36
+/** The path: narrow at the horizon, wide at your feet, with a bend. Trodden earth: pale where feet fall, two ruts, stones pushed to the sides, its edge
+ *  eaten into by what grows there. It stands still, so it is painted once for a size and an hour and kept. */
 export function paintPath(g: Ctx, s: CampState): void {
-  const { w, h, horizon: hy, dark } = s
-  const soil = mix(s.soil, '#0d1430', dark * 0.5), lit = mix(soil, '#ffffff', 0.13), edge = mix(soil, '#000000', 0.22)
-  for (let y = hy + 1; y < h; y++) {
-    const d = (y - hy) / (h - hy), half = 1.5 + d * d * w * 0.36, cx = w * (0.56 + Math.sin(d * 4.4 + 0.5) * 0.13 * (1 - d) - d * 0.05)
-    const rag = ((y * 7919) % 5) - 2
-    r(g, cx - half + rag * 0.4, y, half * 2, 1, soil)
-    r(g, cx - half + rag * 0.4, y, 1 + d * 2, 1, edge)
-    r(g, cx + half + rag * 0.4 - 1 - d * 2, y, 1 + d * 2, 1, edge)
-    if (y % 5 === 0) r(g, cx - half * 0.5 + ((y * 31) % Math.max(1, Math.round(half))), y, 1 + d * 3, 1, lit)
-    if (y % 9 === 0) r(g, cx + half * 0.2 - ((y * 17) % Math.max(1, Math.round(half * 0.8))), y, 1 + d * 2, 1, edge)
+  const { w, h, horizon: hy, dark, warm = 0 } = s, key = [w, h, hy, Math.round(dark * 12), Math.round(warm * 8), s.soil].join('/')
+  let kept = PATHS.get(key)
+  if (!kept) {
+    kept = document.createElement('canvas'); kept.width = w; kept.height = h
+    if (PATHS.size > 5) PATHS.delete(PATHS.keys().next().value!)
+    PATHS.set(key, kept); drawPath(kept.getContext('2d')!, s)
   }
+  ;(g as CanvasRenderingContext2D).drawImage(kept, 0, 0)
+}
+const PATHS = new Map<string, HTMLCanvasElement>()
+function drawPath(g: Ctx, { w, h, horizon: hy, dark, warm = 0, soil: at }: CampState): void {
+  const tone = (c: string) => toned(c, dark, warm), of = (to: string, k: number) => tone(mix(at, to, k)), rnd = scatter(811)
+  const soil = tone(at.startsWith('#') ? at : mix(at, at, 0)), lit = of('#fff2cf', 0.24), pale = of('#fff2cf', 0.12), low = of('#3a2348', 0.2), edge = of('#2a1a3c', 0.42), stone = of('#d9d6e4', 0.5), n = h - hy
+  // the edge wanders in bites a few rows deep, not row by row
+  const bite = (y: number, side: number) => { const a = Math.floor(y / 3), b = Math.sin(a * 12.9898 + side * 78.2) * 43758.5; return (b - Math.floor(b)) * 2 - 1 }
+  for (let y = hy + 1; y < h; y++) {
+    const d = (y - hy) / n, half = broad(w, d), x = bend(w, d), a = x - half + bite(y, 1) * (0.4 + d * 3.2), b = x + half + bite(y, 2) * (0.4 + d * 3.2), rim = 1 + d * 1.6
+    r(g, a - rim, y, b - a + rim * 2, 1, edge); r(g, a, y, b - a, 1, low); r(g, a + rim, y, b - a - rim * 2.6, 1, soil)
+    // worn pale down the middle, two ruts either side of it
+    r(g, x - half * 0.24, y, half * 0.52, 1, pale)
+    if (d > 0.08) for (const q of [-0.46, 0.42]) { r(g, x + half * q, y, 1 + d * 3, 1, low); r(g, x + half * q - 1, y, 1, 1, lit) }
+  }
+  // patches of light and shade, flat to the ground
+  for (let i = 0; i < 46; i++) { const d = 0.1 + Math.pow(rnd(1000) / 1000, 0.8) * 0.88, half = broad(w, d), x = bend(w, d) + (rnd(160) / 100 - 0.8) * half * 0.8, y = hy + d * n, a = 1 + d * (3 + rnd(9)), b = Math.max(0, Math.round(d * (rnd(3)))); disc(g, x, y, Math.round(a), b, i % 3 ? pale : low); if (i % 3 && b) r(g, x - a * 0.6, y - b, a, 1, lit) }
+  // stones: most at the sides, where feet have pushed them
+  for (let i = 0; i < 40; i++) { const d = 0.12 + Math.pow(rnd(1000) / 1000, 0.7) * 0.86, half = broad(w, d), side = i % 2 ? 1 : -1, x = bend(w, d) + side * half * (i % 5 === 0 ? rnd(60) / 100 : 0.74 + rnd(24) / 100), y = hy + d * n, a = Math.max(1, Math.round(d * (1.5 + rnd(3)))); r(g, x - a, y + 1, a * 2 + 2, 1, edge); r(g, x - a, y - a + 1, a * 2, a, stone); r(g, x - a, y - a + 1, a, 1, lit); r(g, x + a - 1, y - a + 2, 1, a - 1, low) }
 }
 
 export function paintTent(g: Ctx, x: number, y: number, dark: number, lamp: boolean): void {
