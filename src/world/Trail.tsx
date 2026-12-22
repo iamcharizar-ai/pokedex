@@ -7,6 +7,7 @@ import { SPECIES } from '../../core/species.ts'
 import { levelOf } from '../../core/rules.ts'
 import { leadsOf, ROUTES, type Biome, type Lead, type Pace } from '../../core/trips.ts'
 import { CARDIO_DAY_MIN } from '../../core/fitness.ts'
+import { signText } from '../../core/quests.ts'
 import { ItemIcon } from '../Item.tsx'
 import { play } from '../lib/sfx.ts'
 import { useItem, type View as Store } from '../lib/store.ts'
@@ -32,6 +33,7 @@ export function Trail({ view, place, here, nav, onArrive }: { view: Store; place
   const [way, setWay] = useState(0)
   const [squad, setSquad] = useState(() => squadOf(game))
   const [found, setFound] = useState<Lead | null>(null), [was, setWas] = useState<Biome[]>([])
+  const sign = found ? trips.log[trips.log.length - 1]?.sign : undefined
   const lead = leads[Math.min(way, leads.length - 1)]
   const seen = (l: Lead) => Boolean(l.foes[0] && game.dex[l.foes[0].form])
   const title = (l: Lead) => (l.kind === 'trainer' ? l.trainer!.name : l.kind === 'find' ? 'Something glints' : seen(l) ? nameOf(l.foes[0].form) : 'Something moves')
@@ -82,6 +84,7 @@ export function Trail({ view, place, here, nav, onArrive }: { view: Store; place
           <span className="found-art"><ItemIcon id={found.item ?? 'coin'} size={96} /></span>
           <h2>{found.item ? `${(found.n ?? 1) > 1 ? `${found.n} × ` : ''}${itemName(found.item)}` : `${found.coins} coins`}</h2>
           <p>{found.item ? 'In your Bag.' : 'In your purse.'} {pace === 'roads' && was.length ? `And you know the way to ${was.map((b) => ROUTES[b].name).join(', ')}.` : 'Everyone stretched their legs.'}</p>
+          {sign && <p className="sign-found">{signText(place, sign)}</p>}
           <button type="button" className="big b-amber" onClick={nav.back}><b>Back to camp</b></button>
         </div>
       ) : lead ? (

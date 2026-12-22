@@ -4,6 +4,7 @@ import { nameOf, type Game, type Mon } from '../../core/fold.ts'
 import { ITEMS, itemName, LEGEND_KEYS } from '../../core/economy.ts'
 import { GEAR, gearHelps, isGear } from '../../core/gear.ts'
 import { LEAGUES } from '../../core/gyms.ts'
+import { RUMOUR } from '../../core/quests.ts'
 import { levelOf } from '../../core/rules.ts'
 import { GymBadge } from '../App.tsx'
 import { MegaStone, megaStoneName } from '../Ball.tsx'
@@ -83,7 +84,7 @@ function Out({ game, id, n, nav, onClose, onChange }: { game: Game; id: string; 
   const who = (mons: Mon[], note: (m: Mon) => string, act: (m: Mon) => void, none: string) => mons.length ? (
     <div className="who24">{mons.map((m) => <button key={m.uid} type="button" onClick={() => act(m)} aria-label={`${nameFor(m)}, ${note(m)}`}><img src={still(m.form, m.shiny)} alt="" width={72} height={72} className="pix" loading="lazy" /><b>{nameFor(m)}</b><small>{note(m)}</small></button>)}</div>
   ) : <p className="muted24">{none}</p>
-  const call = (what: 'wish' | 'summon', forms: string[]) => game.wish.chosen ? <p className="muted24">{nameOf(game.wish.chosen)} is already on its way.</p> : (
+  const call = (what: 'wish', forms: string[]) => game.wish.chosen ? <p className="muted24">{nameOf(game.wish.chosen)} is already on its way.</p> : (
     <><div className="who24">{forms.map((f, i) => <button key={f + i} type="button" className={pick === f ? 'on' : ''} aria-pressed={pick === f} onClick={() => { setPick(f); play('tap') }}><img src={still(f)} alt="" width={72} height={72} className={`pix ${game.dex[f] ? '' : 'dim'}`} /><b>{game.dex[f] ? nameOf(f) : '?'}</b><small>{game.dex[f]?.own ? 'Caught' : 'Not caught'}</small></button>)}</div>
       <button type="button" className="big b-red" disabled={!pick} onClick={() => { if (pick && useItem(id, '', what, pick)) { play('collect'); onClose() } }}><b>Call it</b><small>It comes to the camp next. This uses one up.</small></button></>
   )
@@ -94,13 +95,13 @@ function Out({ game, id, n, nav, onClose, onChange }: { game: Game; id: string; 
     if (id === 'rare-candy') return who(all.filter((m) => candyFor(game, m)), (m) => `Lv ${levelOf(m.xp)}`, (m) => { if (useItem(id, m.uid, 'candy')) play('level') }, 'Everyone is fully trained.')
     if (kind === 'evo') return who(all.filter((m) => stonesFor(game, m).some((x) => x.item === id)), (m) => { const f = stonesFor(game, m).find((x) => x.item === id)!.form; return `into ${game.dex[f] ? nameOf(f) : '?'}` }, (m) => { if (pick !== m.uid) { setPick(m.uid); play('tap') } }, 'Nobody in storage changes with this stone.')
     if (id === 'full-incense') return call('wish', game.wish.options[id] ?? [])
-    if (id in LEGEND_KEYS) return call('summon', LEGEND_KEYS[id].forms)
+    if (id in LEGEND_KEYS) return <button type="button" className="big b-crystal" onClick={() => { onClose(); nav.open({ k: 'room', id: 'quests' }) }}><b>Follow the rumour</b></button>
     if (kind === 'shard' || id === 'key-stone' || id.startsWith(STONE)) return <button type="button" className="mini wide" onClick={() => nav.open({ k: 'room', id: 'forge' })}>To the Forge</button>
     if (kind === 'egg') return <button type="button" className="mini wide" onClick={() => nav.open({ k: 'room', id: 'nursery' })}>To the Nursery</button>
     return null
   }
   const chosen = kind === 'evo' && pick ? all.find((m) => m.uid === pick) : undefined, into = chosen && stonesFor(game, chosen).find((x) => x.item === id)?.form
-  const words = perkOf(id)?.text ?? (id.startsWith(STONE) ? `Forged for ${(forgedStones(game)[id.slice(STONE.length)] ?? []).map(nameFor).join(' and ')}, and kept for good.` : id.startsWith('badge:') ? `Won from ${badgeAt(id).gym.name}, ${LEAGUES[badgeAt(id).l].name}.` : isGear(id) ? GEAR[id].battle : sceneId(id) ? `Pokémon of the ${thingName(id)} can come by your camp.` : kind === 'evo' ? 'Evolves one in storage at once, whatever its level.' : ITEMS[id]?.text)
+  const words = perkOf(id)?.text ?? (id.startsWith(STONE) ? `Forged for ${(forgedStones(game)[id.slice(STONE.length)] ?? []).map(nameFor).join(' and ')}, and kept for good.` : id.startsWith('badge:') ? `Won from ${badgeAt(id).gym.name}, ${LEAGUES[badgeAt(id).l].name}.` : isGear(id) ? GEAR[id].battle : id in LEGEND_KEYS ? RUMOUR[id] : sceneId(id) ? `Pokémon of the ${thingName(id)} can come by your camp.` : kind === 'evo' ? 'Evolves one in storage at once, whatever its level.' : ITEMS[id]?.text)
   return (
     <div className="out-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="out24" ref={box} role="dialog" aria-modal="true" aria-label={thingName(id)} tabIndex={-1}>

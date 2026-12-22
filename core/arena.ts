@@ -30,7 +30,8 @@ export const ARENA_COINS = 45
 
 export const ARENA_N = 10_000_000_000
 export interface ArenaKey { id: ArenaId; run: number; round: number }
-export const isArenaTrip = (n: number): boolean => n >= ARENA_N
+/** Below the lairs' numbers (quests.ts). */
+export const isArenaTrip = (n: number): boolean => n >= ARENA_N && n < 20_000_000_000
 export const arenaNumber = (k: ArenaKey): number => ARENA_N + ARENA_IDS.indexOf(k.id) * 1e9 + k.run * 10 + k.round
 export function readArenaNumber(n: number): ArenaKey | null {
   if (!isArenaTrip(n)) return null

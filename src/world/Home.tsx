@@ -15,6 +15,7 @@ import { play } from '../lib/sfx.ts'
 import { markTold, type View as Store } from '../lib/store.ts'
 import { newsKey } from '../../core/events.ts'
 import { addDays } from '../../core/facts.ts'
+import { signText } from '../../core/quests.ts'
 import { Ceremony, type Change } from './Evolve.tsx'
 import { mix } from '../screens/stage.ts'
 import { paintFire, paintFireflies, paintPath, paintPost, paintTent } from './camp.ts'
@@ -48,6 +49,7 @@ function greeting(g: Game, name: string, steps: number): string {
   const last = g.trips.log[g.trips.log.length - 1], quiet = g.days.slice(-8, -1).every((d) => d.pillars === 0)
   if (!g.days.some((d) => d.xp > 0 || d.ticked > 0)) return `This is ${name}. It has been waiting to meet you.`
   if (g.wild?.caught) return `${nameOf(g.wild.form)} came with us today!`
+  if (last?.day === g.today.day && last.sign) return signText(last.place, last.sign)
   if (last?.day === g.today.day && last.found?.length) return `We know the way to ${ROUTES[last.found[0]].name} now!`
   if (g.trips.wind.today) return `You ran, and ${name} has its second wind. We could go far.`
   if (last?.day === g.today.day && last.how === 'fled') return 'That one was quick. There will be another.'

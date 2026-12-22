@@ -37,12 +37,14 @@ export interface Setup {
   owned?: boolean
   dark?: boolean
   /** a gym's own rule (gymfight.ts LESSONS), and the type its leader keeps */
-  rule?: { id: 'speed' | 'ground' | 'relay' | 'giant'; type: string }
+  rule?: { id: 'speed' | 'ground' | 'relay' | 'giant' | 'awe'; type: string }
 }
 /** Home ground: how much harder the leader's own type hits. */
 export const GROUND_MULT = 1.25
 /** The last one, when it has no Mega form: this much more HP. */
 export const GIANT_HP = 1.35
+/** A legend in its lair: above half it hardly looks at a ball; below, it is roused and hits harder, and a ball holds. */
+export const AWE = { above: 0.15, below: 2, hits: 1.2 }
 export interface Fighter {
   uid: string; form: string; lv: number; shiny: boolean
   hp: number; max: number; atk: number; def: number; spe: number
@@ -142,7 +144,7 @@ export function expected(b: Battle, who: 0 | 1, id: string): { dmg: number; eff:
   if (!m?.p) return { dmg: 0, eff: 1 }
   const eff = effect(m.t, d.types)
   const raw = (((2 * a.lv) / 5 + 2) * m.p * (stepped(a.atk, a.steps[0]) / stepped(d.def, d.steps[1]))) / 50 + 2
-  return { eff, dmg: Math.max(eff > 0 ? 1 : 0, Math.round(raw * (a.types.includes(m.t) ? 1.5 : 1) * eff * (a.status === 'burn' ? 0.75 : 1) * (b.open[who === 0 ? 1 : 0] ? 1.5 : 1) * (who === 1 && b.setup.rule?.id === 'ground' && m.t === b.setup.rule.type ? GROUND_MULT : 1) * (eff > 1 && a.gear === 'expert-belt' ? BELT : 1))) }
+  return { eff, dmg: Math.max(eff > 0 ? 1 : 0, Math.round(raw * (a.types.includes(m.t) ? 1.5 : 1) * eff * (a.status === 'burn' ? 0.75 : 1) * (b.open[who === 0 ? 1 : 0] ? 1.5 : 1) * (who === 1 && b.setup.rule?.id === 'ground' && m.t === b.setup.rule.type ? GROUND_MULT : 1) * (eff > 1 && a.gear === 'expert-belt' ? BELT : 1) * (who === 1 && b.setup.rule?.id === 'awe' && a.hp * 2 <= a.max ? AWE.hits : 1))) }
 }
 
 /** What the foe does next. It is decided before you choose, so you can see it coming. */
@@ -189,7 +191,7 @@ export function catchChance(b: Battle, ball: string): number {
     'great-ball': 1.5, 'ultra-ball': 2, 'quick-ball': b.turn === 1 ? 4 : 1, 'timer-ball': Math.min(3, 1 + 0.35 * (b.turn - 1)), 'repeat-ball': b.setup.owned ? 2.5 : 1,
     'net-ball': f.types.some((t) => t === 'Water' || t === 'Bug') ? 2.5 : 1, 'dusk-ball': b.setup.dark ? 2.5 : 1, 'heavy-ball': baseOf(f.form)[2] >= 90 ? 2 : 1, 'fast-ball': baseOf(f.form)[3] >= 90 ? 2.5 : 1, 'moon-ball': b.setup.dark ? 2 : 1,
   }
-  return Math.min(0.97, CATCH_BASE[b.setup.rarity ?? 'C'] * (k[ball] ?? 1) * (1 + 2.2 * (1 - f.hp / f.max)) * (f.status === 'slp' ? 1.8 : f.status ? 1.4 : 1) * b.calm)
+  return Math.min(0.97, CATCH_BASE[b.setup.rarity ?? 'C'] * (k[ball] ?? 1) * (1 + 2.2 * (1 - f.hp / f.max)) * (f.status === 'slp' ? 1.8 : f.status ? 1.4 : 1) * b.calm * (b.setup.rule?.id !== 'awe' ? 1 : f.hp * 2 <= f.max ? AWE.below : AWE.above))
 }
 
 const clampStep = (n: number): number => Math.max(-3, Math.min(3, n))

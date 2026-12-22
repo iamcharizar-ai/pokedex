@@ -29,7 +29,7 @@ import { addDays, mondayOf } from '../../core/facts.ts'
 import { GAME_START, START_SPECIES, tagOf } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
 
-export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge', 'kit'] as const
+export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge', 'kit', 'lair'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 export interface Fixture {
   name: FixtureName
@@ -145,7 +145,14 @@ function kit(): Fixture {
   events.push(...day(today, 3, true, 0.8))
   return { name: 'kit', today, note: 'Seven months in, with things to hold, stones and candies in the Bag.', config: config(), events }
 }
-const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge, kit }
+/** `kit`, on the trail of a legend: its three signs found and one try made, so it stands wounded in its lair. */
+function lair(): Fixture {
+  const f = kit(), eve = addDays(f.today, -1), uid = `${START_SPECIES}.${GAME_START}`, squad = [{ uid, form: 'charizard', lv: 50 }]
+  const trip = (n: number, foe: string, lv: number, acts: string[], hour: number, more: object = {}) => ({ ...use(eve, 'trip', ''), at: at(eve, hour), payload: { uid: '', what: 'trip', to: JSON.stringify({ v: 1, n, place: 'shore', way: 0, squad, foes: [{ uid: 'wild', form: foe, lv }], edges: [], acts, ...more }), n: `lair${hour}` } })
+  const events = [...f.events, { ...use(eve, 'quest', 'blue-orb', 'kyogre', 10), payload: { item: 'blue-orb', uid: '', what: 'quest', to: 'kyogre', n: 'lair' } }, ...[0, 1, 2].map((n) => trip(n, 'krabby', 12, ['run'], 11 + n)), trip(20_000_000_000, 'kyogre', 53, ['m0', 'm1', 'm0', 'run'], 15, { hp: 1 })]
+  return { ...f, name: 'lair', events, note: 'Three signs of a legend found, and one try at it made.' }
+}
+const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge, kit, lair }
 export const isFixture = (x: string | null | undefined): x is FixtureName => typeof x === 'string' && (FIXTURES as readonly string[]).includes(x)
 /** Fourteen nights a band measured, the last (this morning's) scoring `last`: Sleep becomes a pillar paid by the score, and the Last night section has something to show. */
 function withBand(f: Fixture, last: number | null): Fixture {

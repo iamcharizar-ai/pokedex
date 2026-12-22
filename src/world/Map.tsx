@@ -8,6 +8,8 @@ import { ItemIcon } from '../Item.tsx'
 import { still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
 import { Boots } from './Home.tsx'
+import { placeState } from '../../core/quests.ts'
+import { legendKeys } from './Quests.tsx'
 import { AT, MAP_H, MAP_W, regionPixels, SPOTS } from './region.ts'
 import type { Nav } from './Shell.tsx'
 
@@ -32,9 +34,11 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
   useEffect(() => { const el = box.current; if (el) el.scrollTop = AT[here][1] * k - el.clientHeight * 0.42 }, [k])
   const r = ROUTES[sel], isOpen = open.includes(sel), isNear = near.includes(sel), done = trips.at[sel] ?? 0
   const folk = placeFolk(sel).filter((id) => (SPECIES[id].g ?? 9) <= game.regions), met = folk.filter((id) => game.dex[id])
-  const leader = leaderOf(game.league.index, game.league.slot)
+  const leader = leaderOf(game.league.index, game.league.slot), quest = trips.quests.now, keys = legendKeys(game).length
+  const at = trips.log.filter((l) => l.place === sel && !l.gym && !l.arena && !l.lair && l.kind !== 'here'), asks = placeState(sel, at.length, at.filter((l) => l.kind === 'trainer' && l.how === 'won').length, folk, (id) => Boolean(game.dex[id]))
   return (
     <div className="maptab">
+      {(quest || keys > 0 || trips.quests.done.length > 0) && <button type="button" className="map-quest" onClick={() => nav.open({ k: 'room', id: 'quests' })}><ItemIcon id={quest?.key ?? 'journal'} size={32} />{quest ? (quest.signs >= quest.need ? 'The lair' : `${quest.signs} of ${quest.need} signs`) : keys ? `${keys} ${keys === 1 ? 'rumour' : 'rumours'}` : 'Rumours'}</button>}
       <div className="map-scroll" ref={box}>
         <div className="map-sheet" style={{ width: MAP_W * k, height: MAP_H * k }}>
           <canvas ref={canvas} width={MAP_W} height={MAP_H} aria-hidden />
@@ -43,7 +47,8 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
             return (
               <button key={b} type="button" className={`pin s-${st} ${sel === b ? 'on' : ''} ${b === here ? 'here' : ''}`} style={{ left: x * k, top: y * k }} onClick={() => { setSel(b); play('tap') }} aria-label={st === 'far' ? 'Under the mist' : `${ROUTES[b].name}${b === here ? ', you are here' : ''}`} aria-pressed={sel === b}>
                 <i>{b === here && <img src="/trainers/red.png" alt="" className="pix" width={80} height={80} />}</i>
-                {st !== 'far' && <b>{ROUTES[b].name}</b>}
+                {quest?.place === b && <span className="legend-at"><ItemIcon id={quest.key} size={32} /></span>}
+                {st !== 'far' && <b>{ROUTES[b].name}{trips.done[b] ? ' ✓' : ''}</b>}
               </button>
             )
           })}
@@ -64,6 +69,7 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
             <small><b>{met.length}</b>/{folk.length}</small>
           </div>
         )}
+        {isOpen && !trips.done[sel] && <ul className="asks" aria-label="What is left to do here">{asks.map((a) => <li key={a.id} className={a.have >= a.need ? 'on' : ''}><i aria-hidden>{a.have >= a.need ? '✓' : a.have}</i><span>{a.id === 'walk' ? `${a.need} trips` : a.id === 'duel' ? 'Beat a trainer' : `Meet ${a.need} kinds`}</span></li>)}</ul>}
         {isNear && <div className="scout" role="img" aria-label={`${scouted(sel, trips.reach)} of ${SCOUT}`}>{Array.from({ length: SCOUT }, (_, i) => <i key={i} className={i < scouted(sel, trips.reach) ? 'on' : ''} />)}<span>{PLACE_INFO[sel].kin}</span></div>}
         <div className="map-go">
           <Boots n={trips.bank} wind={trips.wind.bank} />

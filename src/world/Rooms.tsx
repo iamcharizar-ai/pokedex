@@ -22,17 +22,18 @@ import { TopLine } from './bits.tsx'
 import { Workshop } from './forge/Workshop.tsx'
 import { Frontier } from './Frontier.tsx'
 import { Gym } from './Gym.tsx'
+import { Quests } from './Quests.tsx'
 import type { Nav } from './Shell.tsx'
 
-export type RoomId = 'garden' | 'nursery' | 'forge' | 'lab' | 'mart' | 'gym' | 'boss' | 'trainer' | 'day' | 'frontier'
+export type RoomId = 'garden' | 'nursery' | 'forge' | 'lab' | 'mart' | 'gym' | 'boss' | 'trainer' | 'day' | 'frontier' | 'quests'
 const NAME: Record<RoomId, [string, string]> = {
   garden: ['Berry Garden', 'Water you log grows it'], nursery: ['Nursery', 'Kept warm by your steps'], forge: ['The Forge', 'Three shards, one stone'], lab: ['Professor’s Lab', 'Everyone in storage helps here'],
-  mart: ['Poké Mart', 'Everything for the road'], gym: ['The Gym', 'Your pillars fight this one'], boss: ['The Den', 'Something large, until Sunday'], trainer: ['Trainer Card', 'How far you have come'], day: ['Today', 'What your day has done'], frontier: ['Battle Frontier', 'For the long run'],
+  mart: ['Poké Mart', 'Everything for the road'], gym: ['The Gym', 'Your pillars fight this one'], boss: ['The Den', 'Something large, until Sunday'], trainer: ['Trainer Card', 'How far you have come'], day: ['Today', 'What your day has done'], quests: ['Rumours', 'Legends, and where they were seen'], frontier: ['Battle Frontier', 'For the long run'],
 }
 
 export function Room({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   // the Forge and the Gym are rooms of their own making
-  return id === 'forge' ? <Workshop game={view.game} nav={nav} /> : id === 'frontier' && view.game.trips.on ? <Frontier game={view.game} nav={nav} /> : id === 'gym' && view.game.league.fight ? <Gym game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
+  return id === 'quests' ? <Quests game={view.game} nav={nav} /> : id === 'forge' ? <Workshop game={view.game} nav={nav} /> : id === 'frontier' && view.game.trips.on ? <Frontier game={view.game} nav={nav} /> : id === 'gym' && view.game.league.fight ? <Gym game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
 }
 function Panel({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   const { game } = view

@@ -1,0 +1,73 @@
+// Rumours: the search for a legend. Above, the place it is said to be in, at night, and as much of it as you have found; below, the story and the next step.
+import { useState } from 'react'
+import { itemName, LEGEND_KEYS } from '../../core/economy.ts'
+import { nameOf, type Game } from '../../core/fold.ts'
+import { keyForms, lairLevel, lairNumber, RUMOUR, signText, type Quest } from '../../core/quests.ts'
+import { ROUTES, type TripRecord } from '../../core/trips.ts'
+import { ItemIcon } from '../Item.tsx'
+import { fmtDay, still } from '../lib/art.ts'
+import { play } from '../lib/sfx.ts'
+import { useItem } from '../lib/store.ts'
+import { TopLine, TypeSign, typesOf } from './bits.tsx'
+import { entrant, formNow, hitsHard, keepTrip, monOf, squadOf } from './outing.ts'
+import { Place, Stand } from './Place.tsx'
+import { Squad } from './Squad.tsx'
+import type { Nav } from './Shell.tsx'
+
+/** Into the lair with these three. */
+const lairTrip = (g: Game, q: Quest, squad: string[]): TripRecord => ({
+  v: 1, n: lairNumber(q.id, q.tries), place: q.place, way: 0, hp: q.hp, squad: squad.map((id) => { const m = monOf(g, id)!; return entrant(m, formNow(g, m)) }),
+  foes: [{ uid: 'wild', form: q.form, lv: lairLevel(g.trips.best) }], edges: g.trips.edges, acts: [], ...(g.dex[q.form]?.own ? { owned: true } : {}),
+})
+export const legendKeys = (g: Game): string[] => Object.keys(LEGEND_KEYS).filter((k) => (g.inv[k] ?? 0) > 0)
+
+export function Quests({ game, nav }: { game: Game; nav: Nav }) {
+  const { now: q, done } = game.trips.quests, keys = legendKeys(game)
+  const [open, setOpen] = useState<string | null>(null), [sure, setSure] = useState(false), [squad, setSquad] = useState(() => squadOf(game))
+  const found = q ? q.signs >= q.need : false, met = q ? Boolean(game.dex[q.form]) : false, reached = q ? game.trips.open.includes(q.place) : false
+  const begin = (key: string, form: string) => { if (useItem(key, '', 'quest', form)) { play('collect'); setOpen(null) } }
+  return (
+    <div className="quest24">
+      {q ? (
+        <>
+          <Place place={q.place} horizon={0.46} seed={`lair${q.id}`} className="lair">{(v) => <>
+            <Stand key={q.form} className={`lair-mon ${found ? 'near' : ''} ${q.tries > 0 ? 'seen' : ''}`} x={v.w * v.k * 0.5} y={v.h * v.k * (found ? 0.93 : 0.8)} form={q.form} size={found ? Math.min(200, v.h * v.k * 0.6) : 92} label={met ? nameOf(q.form) : 'Something, far off'} />
+          </>}</Place>
+          <TopLine title={found && met ? nameOf(q.form) : itemName(q.key)} sub={ROUTES[q.place].name} onBack={nav.back} dark><span className="quest-key"><ItemIcon id={q.key} size={48} /></span></TopLine>
+          <section className="quest-panel">
+            <p className="quest-tale">{RUMOUR[q.key]}</p>
+            {!found ? (
+              <>
+                <ol className="signs" aria-label={`${q.signs} of ${q.need} signs found`}>{Array.from({ length: q.need }, (_, i) => <li key={i} className={i < q.signs ? 'on' : ''}><i aria-hidden /><span>{i < q.signs ? signText(q.place, i + 1) : i === q.signs ? 'Go there and look.' : ''}</span></li>)}</ol>
+                {reached ? <button type="button" className="big b-amber" disabled={game.trips.bank < 1} onClick={() => nav.swap({ k: 'trail', place: q.place })}><b>{game.trips.bank < 1 ? 'No trips left' : 'Go and look'}</b><small>Any trip there finds the next sign</small></button>
+                  : <button type="button" className="big b-calm" onClick={() => { nav.back(); nav.go('map') }}><b>Find the way there</b><small>{ROUTES[q.place].name} is not open yet</small></button>}
+              </>
+            ) : (
+              <>
+                <div className="lair-hp"><b>{q.tries ? `Strength left` : 'Untouched'}</b><i role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(q.hp * 100)} aria-label="Strength left"><u style={{ width: `${q.hp * 100}%` }} /></i><span>{typesOf(q.form).map((t) => <TypeSign key={t} t={t} small />)}<em>Lv {lairLevel(game.trips.best)}</em></span></div>
+                <p className="quest-how">Below half it hits harder, and a ball will hold it. What you take off it stays off.</p>
+                <Squad game={game} squad={squad} strong={(uid) => { const m = monOf(game, uid); return Boolean(m && hitsHard(m, typesOf(q.form))) }} onChange={setSquad} />
+                <button type="button" className="big b-crystal" disabled={game.trips.bank < 1} onClick={() => { const t = lairTrip(game, q, squad); keepTrip(t); play('throw'); nav.open({ k: 'battle', trip: t }) }}><b>{game.trips.bank < 1 ? 'No trips left' : q.tries ? 'Face it again' : 'Go in'}</b><small>{game.trips.bank < 1 ? 'It will still be here' : `Uses 1 of ${game.trips.bank} trips`}</small></button>
+              </>
+            )}
+            <button type="button" className="quest-drop" onClick={() => { if (!sure) { setSure(true); play('tap'); return } if (useItem('', '', 'quest')) { play('click'); setSure(false) } }}>{sure ? `Tap again: the ${itemName(q.key)} comes back, the ${q.tries ? 'wounds' : 'signs'} are lost` : 'Give up this search'}</button>
+          </section>
+        </>
+      ) : (
+        <>
+          <TopLine title="Rumours" sub={keys.length ? 'Each of these belongs to somebody' : 'Legends, and where they were seen'} onBack={nav.back} dark />
+          <div className="w-scroll quest-list">
+            {keys.map((k) => (
+              <section key={k} className={`rumour ${open === k ? 'on' : ''}`}>
+                <button type="button" aria-expanded={open === k} onClick={() => { setOpen(open === k ? null : k); play('tap') }}><ItemIcon id={k} size={48} /><span><b>{itemName(k)}</b><small>{RUMOUR[k]}</small></span></button>
+                {open === k && <div className="rumour-go">{keyForms(k).map((f) => <button key={f} type="button" className="mini" onClick={() => begin(k, f)}><img src={still(f)} alt="" width={48} height={48} className={`pix ${game.dex[f] ? '' : 'dim'}`} />{game.dex[f] ? `Look for ${nameOf(f)}` : 'Follow it'}</button>)}</div>}
+              </section>
+            ))}
+            {keys.length === 0 && <p className="quest-none">No key to follow yet. Champions, Frontier Symbols and the longest streaks each hand one over.</p>}
+            {done.length > 0 && <><h2>Found</h2><div className="photos">{[...done].reverse().map((d) => { const m = monOf(game, d.uid); return <button key={d.id} type="button" onClick={() => m && nav.open({ k: 'mon', uid: m.uid })}><span className={`photo p-${d.place}`}><img src={still(d.form, m?.shiny)} alt="" width={96} height={96} className="pix" /></span><b>{nameOf(d.form)}</b><small>{ROUTES[d.place].name}, {fmtDay(d.day)}</small></button> })}</div></>}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
