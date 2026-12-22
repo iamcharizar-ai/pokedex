@@ -1,10 +1,12 @@
 // A made-up player for the odds tools: decent, never brilliant.
-import { askOdds, begin, canAsk, expected, step, usesLeft } from '../core/battle.ts'
+import { asMega, askOdds, begin, canAsk, canMega, expected, step, usesLeft } from '../core/battle.ts'
 import { MOVE_LIST } from '../core/moves.ts'
 
 /** `wise`: sees a bad match and changes, and hits an opening; else it only hits hardest and blocks what it sees coming. */
 /** With `list`, what it chose instead of how it ended. */
-export function play(setup, wise, list) {
+/** `mega`, for those who carry a stone: undefined or 'none' leaves it, 'now' uses it with the first attack, 'timed' keeps it for a foe worth it: one it can finish
+ *  as a Mega and could not before, the last two, or when it is in trouble. */
+export function play(setup, wise, list, mega = 'none') {
   let b = begin(setup)
   const did = []
   for (let i = 0; i < 90 && !b.over; i++) {
@@ -19,6 +21,10 @@ export function play(setup, wise, list) {
     } else if (b.mustSwitch) a = 's' + (wise ? rank[0] : up[0])
     else if (wise && b.setup.rule?.id !== 'judge' && b.turn > 1 && rank[0] !== b.ti && worth(rank[0]) - worth(b.ti) > 0.9) a = 's' + rank[0]
     else { const guard = b.team[b.ti].kit.indexOf('protect'); a = MOVE_LIST[b.plan].kind === 'heavy' && guard >= 0 && !b.guardedLast[0] ? 'm' + guard : 'm' + best(b)[0] }
+    if (mega !== 'none' && a[0] === 'm' && a !== 'm' + b.team[b.ti].kit.indexOf('protect') && canMega(b)) {
+      const x = asMega(b), [k, dmg] = best(x), foe = b.foes[b.fi], me = b.team[b.ti]
+      if (mega === 'now' || (dmg >= foe.hp && best(b)[1] < foe.hp) || b.fi >= b.foes.length - 2 || me.hp * 2 < me.max) a = 'g' + k
+    }
     let s = step(b, a)
     if (!s.ok) s = step(b, a = b.setup.rule?.id === 'mood' ? 'o' + canAsk(b).indexOf(true) : 'm' + best(b)[0])
     if (!s.ok) s = step(b, a = 'run')

@@ -1,13 +1,14 @@
-// How far a decent made-up player gets in the Dome and the four halls after it.   node tools/hall-odds.mjs [dome|arena|palace|pike|pyramid] [tier]   (nothing read or written)
+// How far a decent made-up player gets in the Dome and the four halls after it.   node tools/hall-odds.mjs [dome|arena|palace|pike|pyramid] [tier] [none|now|timed: Mega Evolution]   (nothing read or written)
 import { ARENA_LV, ARENAS, arenaFoes, arenaNumber, DOME_FIGHTS, potOf, quietRoom, roomOf, ROUNDS, wornBy } from '../core/arena.ts'
 import { applyFind, doorsOf, moodOf, PACK_MAX, POT_KEPT } from '../core/halls.ts'
 import { kitOf } from '../core/moves.ts'
 import { setupOf } from '../core/trips.ts'
 import { play } from './player.mjs'
-const only = process.argv[2], tier = Number(process.argv[3] ?? 0), runs = 40
+import { SPECIES } from '../core/species.ts'
+const only = process.argv[2], tier = Number(process.argv[3] ?? 0), mega = process.argv[4] ?? 'none', runs = Number(process.argv[5] ?? 40)
 const TEAMS = { small: ['charmander', 'pidgey', 'oddish', 'abra', 'geodude', 'poliwag'], middling: ['pidgeot', 'clefable', 'persian', 'raichu', 'sandslash', 'vileplume'], good: ['charizard', 'gengar', 'slowbro', 'alakazam', 'machamp', 'golem'] }
-const at50 = (id, form, i) => ({ uid: String(i), form, lv: ARENA_LV, kit: kitOf(form, ARENA_LV), ...(id === 'palace' ? { mood: moodOf(`${form}${i}`) } : {}) })
-const fight = (id, k, squad, foes, way, wise) => play(setupOf({ v: 1, n: arenaNumber(k), place: ARENAS[id].place, way, squad, foes, edges: [], acts: [] }, true), wise)
+const at50 = (id, form, i) => ({ uid: String(i), form, lv: ARENA_LV, kit: kitOf(form, ARENA_LV), ...(id === 'palace' ? { mood: moodOf(`${form}${i}`) } : {}), ...(mega !== 'none' && SPECIES[form].m ? { megas: SPECIES[form].m } : {}) })
+const fight = (id, k, squad, foes, way, wise) => play(setupOf({ v: 1, n: arenaNumber(k), place: ARENAS[id].place, way, squad, foes, edges: [], acts: [] }, true), wise, false, mega)
 /** One run, as far as it goes: floors, and in the Pyramid what it paid. */
 function run(id, n, forms, wise) {
   const all = forms.map((f, i) => at50(id, f, i)), used = {}
