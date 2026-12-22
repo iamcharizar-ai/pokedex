@@ -3,7 +3,7 @@
 import { FEATS_LIVE, ITEMS, featReward, itemName, type Feat } from '../core/economy.ts'
 import type { Game } from '../core/fold.ts'
 import { featShown } from './lib/shelved.ts'
-import { Win, plural } from './App.tsx'
+import { Win, plural } from './Common.tsx'
 import { Gem, ItemIcon } from './Item.tsx'
 import { KMedal } from './Kit.tsx'
 import { Meter } from './Meter.tsx'

@@ -2,6 +2,7 @@
 // throwing a ball, feeding a berry, holding an item, TMs, lures, the Smithy, the
 // team, the Professor, quests. Every one is written to the ledger as one small
 // event (store.useItem), so the game is still recomputed from the ledger alone.
+import { TAG_NAME, plural, badgesWon, Win, GymBadge, Count, STONE, SCENE_DEFAULT, SCENE_MEADOW, forgedStones, stoneOrder, keepsakePerks, perkOf, bagCounts } from './Common.tsx'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { LabV22 } from './screens/LabV22.tsx'
 import { canCandy, isShelved, nameOf, type Game, type Mon, type Quest } from '../core/fold.ts'
@@ -11,7 +12,6 @@ import {
 } from '../core/economy.ts'
 import { DESK_BONUS, DAILY_PAY, DAY_COINS, MAX_LEVEL, REPEL_DAYS, RESEARCH_SLOTS, TEAM_BONUS, TEAM_NATURE, TEAM_SIZE, levelOf, studyPoints, type Rarity } from '../core/rules.ts'
 import { SPECIES } from '../core/species.ts'
-import { GymBadge, TAG_NAME, Win, badgesWon, plural } from './App.tsx'
 import { Ball, BallItem, MegaStone, megaStoneName } from './Ball.tsx'
 import { MEGASTONE_ART } from './lib/megastone-art.ts'
 import { Summon } from './screens/Special.tsx'
@@ -20,7 +20,6 @@ import { Sheet } from './screens/Sheet.tsx'
 import { MiniScene } from './screens/Stage.tsx'
 import { sleepFor, useClock } from './screens/Sky.tsx'
 import { biomeOfForm } from './screens/stage.ts'
-import { FREE_PLACE, sceneItem } from '../core/places.ts'
 import { typeColor } from './screens/types.ts'
 import { tabTodo } from './screens/Today.tsx'
 import { useItemNews, type ItemNews } from './lib/newitems.ts'
@@ -42,7 +41,7 @@ import { play } from './lib/sfx.ts'
 import { useItem } from './lib/store.ts'
 import { aim } from './lib/aim.ts'
 import { OPEN_COUNTER } from './lib/deeplink.ts'
-import { BondPerks, BpIcon, CollectorWin, LabWin, MonExtras, PERKS22, evolutionsFor } from './Champion.tsx'
+import { BondPerks, BpIcon, CollectorWin, LabWin, MonExtras, evolutionsFor } from './Champion.tsx'
 import { FeedSheet, treatsIn } from './Feed.tsx'
 import { FeedBlock, RoleControl, TeamScreen, monCardOf } from './Team.tsx'
 import { HoloTilt } from './fx/Holo.tsx'
@@ -59,28 +58,6 @@ const hitOf = (game: Game, id: string): number => {
   return Math.min(w.hp, throwHp(id, { types: [r.t, r.t2], from: w.from, owned: Boolean(game.dex[w.form]?.own) }, game.today.day))
 }
 
-/** A number that counts to its new value instead of jumping. */
-export function Count({ value }: { value: number }) {
-  const [shown, setShown] = useState(value)
-  const from = useRef(value)
-  useEffect(() => {
-    const start = from.current, t0 = performance.now()
-    if (start === value || matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(value); from.current = value; return }
-    let raf = 0
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / 600)
-      const v = Math.round(start + (value - start) * (1 - Math.pow(1 - k, 3)))
-      setShown(v)
-      if (k < 1) raf = requestAnimationFrame(step)
-      else from.current = value
-    }
-    raf = requestAnimationFrame(step)
-    // a hidden tab draws no frames: land on the number anyway
-    const land = setTimeout(() => { setShown(value); from.current = value }, 800)
-    return () => { cancelAnimationFrame(raf); clearTimeout(land); from.current = value }
-  }, [value])
-  return <>{shown.toLocaleString('en-IN')}</>
-}
 
 export const Price = ({ coins, gems, marks, tag, bp }: { coins?: number; gems?: number; marks?: number; tag?: MarkTag; bp?: boolean }) => (
   <span className="price">
@@ -621,51 +598,11 @@ const GROUPS: [string, (id: string) => boolean][] = [
 /** A count as a slot shows it: 1.2k, 16k. */
 const short = (n: number): string => (n < 1000 ? String(n) : n < 10000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : `${Math.floor(n / 1000)}k`)
 
-/** A forged Mega Stone lies in the Bag as a thing of its own: `megastone:<Mega form>`, like a badge (it is not in `game.inv`). */
-export const STONE = 'megastone:'
-/** The rotating scene (no scene locked) lies in the Bag too, as the first of the Scenes: it is what "Let it rotate" goes back to. */
-export const SCENE_DEFAULT = 'scene:default'
-/** The Meadow's scene is always yours: it is not in `inv`, but it lies in the Scenes (once scenes are on) and can be locked like any other. */
-export const SCENE_MEADOW = sceneItem(FREE_PLACE)
 /** Its picture: the sky split between day and night over the meadow, because it follows the clock. */
 const DEFAULT_SCENE_ART = 'linear-gradient(#5aa84a 0 0) bottom / 100% 40% no-repeat, linear-gradient(115deg, #7fcdf0 0 50%, #1b2650 50%)'
 const DefaultSceneIcon = ({ size = 32 }: { size?: number }) => <span className="swatch" aria-hidden style={{ width: size, height: size, background: DEFAULT_SCENE_ART }} />
-/**
- * Every Mega Stone forged so far, by Mega form, with the Pokemon each is registered to. A stone is kept for good: it is read from the
- * Pokemon that hold it (the ledger's forge events), so it is in the Bag from the moment it is forged and cannot be spent or lost.
- * Two Pokemon of one species that each forged the same stone give two of it.
- */
-export function forgedStones(game: Game): Record<string, Mon[]> {
-  const seen = new Set<string>()
-  const out: Record<string, Mon[]> = {}
-  for (const m of [game.partner, ...game.queue, ...game.graduates]) {
-    if (seen.has(m.uid)) continue
-    seen.add(m.uid)
-    for (const f of m.megas ?? []) (out[f] ??= []).push(m)
-  }
-  return out
-}
-/** The stones in the order the Pokedex numbers them (X before Y). */
-export const stoneOrder = (stones: Record<string, Mon[]>): string[] =>
-  Object.keys(stones).sort((a, b) => (SPECIES[a.replace(/-mega[xy]?$/, '')]?.d ?? 9999) - (SPECIES[b.replace(/-mega[xy]?$/, '')]?.d ?? 9999) || a.localeCompare(b))
 
-/** A Trainer perk once earned lies in the Bag as a keepsake: `perk:<hearts>`, like a badge (it is not in `game.inv`: it cannot be used or spent). */
-const PERK = 'perk:'
-export const keepsakePerks = (game: Game): string[] => (game.v22 ? PERKS22.filter((p) => game.trainer.hearts >= p.at).map((p) => PERK + p.at) : [])
-export const perkOf = (id: string | null) => PERKS22.find((p) => PERK + p.at === id)
 
-/** What the Bag holds, thing by thing (badges, Mega Stones and perks too), for what is new in it. A thing on the partner counts: taking it off is not finding it. */
-export function bagCounts(game: Game): Record<string, number> {
-  const out: Record<string, number> = {}
-  for (const id of Object.keys(game.inv)) if ((game.inv[id] ?? 0) > 0 && ITEMS[id]) out[id] = game.inv[id]
-  const h = game.partner.held
-  if (h && ITEMS[h]) out[h] = (out[h] ?? 0) + 1
-  LEAGUES.forEach((l, li) => l.gyms.forEach((_, gi) => { if (badgeWon(game.league, li, gi)) out[`badge:${li}:${gi}`] = 1 }))
-  const stones = forgedStones(game)
-  for (const f of Object.keys(stones)) out[STONE + f] = stones[f].length
-  for (const id of keepsakePerks(game)) out[id] = 1
-  return out
-}
 
 export function Bag({ game, news }: { game: Game; news: ItemNews }) {
   const [open, setOpen] = useState<string | null>(null)

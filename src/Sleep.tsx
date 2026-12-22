@@ -4,7 +4,7 @@
 import type { SleepNight } from '../core/events.ts'
 import type { Game } from '../core/fold.ts'
 import { DEEP_SLEEP_FROM, DEEP_SLEEP_MIN, SLEEP_DEEP, SLEEP_DONE, TIER_XP } from '../core/rules.ts'
-import { Win } from './App.tsx'
+import { Win } from './Common.tsx'
 import { MarkIcon } from './Item.tsx'
 
 const hm = (m: number) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`

@@ -1,3 +1,4 @@
+import { TAG_NAME, plural, badgesWon, Win, regionOf, GymBadge, Count } from './Common.tsx'
 import { DOORS } from '../core/doors.ts'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { OPEN_COUNTER } from './lib/deeplink.ts'
@@ -25,7 +26,7 @@ import { SleepWin } from './Sleep.tsx'
 import type { SleepNight } from '../core/events.ts'
 import { ItemIcon } from './Item.tsx'
 import { KClose, KPill } from './Kit.tsx'
-import { Actions, Coin, Count, Gem, Pop, Quests, ShopTab, TeamTab } from './Play.tsx'
+import { Actions, Coin, Gem, Pop, Quests, ShopTab, TeamTab } from './Play.tsx'
 import { Recap } from './Recap.tsx'
 import { BossLog, BossTile } from './Boss.tsx'
 import { fitOf, useBoxes } from './Fit.tsx'
@@ -48,7 +49,7 @@ import { CollectButton } from './Claim.tsx'
 import { Toasts } from './Toasts.tsx'
 import { PartyAutoFill } from './Team.tsx'
 import { FeedSheet, treatsIn } from './Feed.tsx'
-import { leaderArt, aBall, badgeArt, badgeWon, badgeName, fmtDay, leagueName, still } from './lib/art.ts'
+import { leaderArt, aBall, badgeArt, badgeName, fmtDay, leagueName, still } from './lib/art.ts'
 import { play, setSoundOn, soundOn } from './lib/sfx.ts'
 import { LIFEOS_URL, start, useItem, useView } from './lib/store.ts'
 import { FIXTURE } from './lib/fixture-boot.ts'
@@ -68,16 +69,11 @@ type Tab = 'partner' | 'team' | 'shop' | 'dex' | 'trainer'
 /** Space between two screens while one slides in beside the other. */
 const SLIDE_GAP = 24
 const TABS: [Tab, string][] = [['shop', 'Shop'], ['team', 'Party'], ['partner', 'Today'], ['dex', 'Pokedex'], ['trainer', 'Journey']]
-export const TAG_NAME: Record<string, string> = { code: 'Code', fitness: 'Gym', guitar: 'Guitar', arbor: 'Arbor', sleep: 'Sleep', routine: 'Routine', balanced: 'Balance', health: 'Health tracker' }
 const weekday = (day: string, len: 1 | 3 = 1) => new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: len === 1 ? 'narrow' : 'short' })
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
-export const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`
 const dexNo = (n: number) => String(n).padStart(3, '0')
 const itemName = (item: string): string => econName(item)
 const RARITY: Record<string, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', L: 'Legendary' }
-/** Badges won so far, across every league. */
-export const badgesWon = (game: Game): number =>
-  LEAGUES.reduce((n, l, i) => n + l.gyms.filter((_, s) => badgeWon(game.league, i, s)).length, 0)
 
 /** The size of an element in screen pixels, kept up to date. */
 function useBox(ref: { current: HTMLElement | null }): [number, number] {
@@ -99,26 +95,6 @@ function Sprite({ form, shiny, size, up, upMax, className = '' }: { form: string
   return <PixelSprite src={spritePath(form, shiny)} box={size} up={up} upMax={upMax} className={className} />
 }
 
-export type Tone = '' | 'blue' | 'green' | 'gold' | 'dark' | 'red' | 'purple'
-/** A section of a tab: a heading on the page (a coloured mark, the title, a note on the right) and its content under it.
-    No frame: the content stands on the page, and only the things you press look like objects. */
-export function Win({ title, aside, tone = '', fold, children }: { title: string; aside?: ReactNode; tone?: Tone; fold?: boolean; children: ReactNode }) {
-  // `fold`: shut until tapped, for a store that grows (the Bag, My Pokemon) so the tab around it stays short
-  if (fold) {
-    return (
-      <details className="sec drawer" data-tone={tone || 'dark'}>
-        <summary className="sec-h"><i className="sec-mark" aria-hidden /><h2>{title}</h2>{aside !== undefined && <span className="sec-aside">{aside}</span>}<i className="chev" aria-hidden /></summary>
-        <div className="sec-b">{children}</div>
-      </details>
-    )
-  }
-  return (
-    <section className="sec" data-tone={tone || 'dark'}>
-      <header className="sec-h"><i className="sec-mark" aria-hidden /><h2>{title}</h2>{aside !== undefined && <span className="sec-aside">{aside}</span>}</header>
-      <div className="sec-b">{children}</div>
-    </section>
-  )
-}
 
 /** An egg, drawn here pixel by pixel (no artwork is borrowed for it). */
 function Egg() {
@@ -672,7 +648,6 @@ export function Choices({ game }: { game: Game }) {
 
 // ── Pokedex ─────────────────────────────────────────────────────────────────
 type Show = 'all' | 'own' | 'seen' | 'unseen'
-export const regionOf = (id: string): number => SPECIES[SPECIES[id].b ?? '']?.g ?? SPECIES[id].g ?? 0
 
 /** What it was raised on, as its nature says it. */
 const natureLine = (m: Mon): string =>
@@ -1202,12 +1177,6 @@ export function RulesTab({ onTour, game }: { onTour: () => void; game: Game }) {
 
 // ── the frame every tab shares ──────────────────────────────────────────────
 /** Tab icons, drawn here as plain shapes. */
-/** A gym badge: the sprite itself, nothing behind it. One that is not won yet is its dark outline; a region with no sprite yet is an empty numbered place. */
-export function GymBadge({ art, on, title, n, size = 48 }: { art: string | null; on: boolean; title: string; n: number; size?: number }) {
-  return art
-    ? <img src={art} alt={title} title={title} width={size} height={size} className={`gymbadge pix ${on ? '' : 'off'}`} draggable={false} />
-    : <span className={`badgeslot ${on ? 'on' : ''}`} title={title} style={{ width: size, height: size }}>{n}</span>
-}
 /** The bottom bar: sprites from the item sheet, nothing drawn. */
 const TAB_SPRITE: Record<Tab, string> = { partner: 'poke-ball', team: 'tm-case', shop: 'coin-case', dex: 'journal', trainer: 'member-card' }
 const ICON: Record<Tab, ReactNode> = Object.fromEntries(

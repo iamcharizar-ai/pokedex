@@ -47,7 +47,7 @@ export function tripTo(g: Game, squad: string[], place: Biome, way: 0 | 1 | 2 | 
   const foes = way === 'here' ? [{ uid: 'wild', form: w!.form, lv: campLevel(g), ...(w!.shiny ? { shiny: true } : {}) }] : lead!.foes
   return {
     v: 1, n: g.trips.n, place, way, squad: squad.map((id) => entrant(g, monOf(g, id)!)), foes, edges: g.trips.edges, acts: [],
-    ...(way === 'here' ? { hp: w!.hp / w!.max, since: w!.from } : pace ? { pace } : {}), ...(foes[0] && g.dex[foes[0].form]?.own ? { owned: true } : {}), ...(everyone(g).length === 1 ? { alone: true as const } : {}), ...(lead?.kind === 'trainer' ? { fair: true as const } : {}),
+    ...(way === 'here' ? { hp: w!.hp / w!.max, since: w!.from } : pace ? { pace } : {}), ...(foes[0] && g.dex[foes[0].form]?.own ? { owned: true } : {}), ...(everyone(g).length === 1 ? { alone: true as const } : {}), fair: true,
   }
 }
 /** A gym leader's challenge: the same team at every try. */

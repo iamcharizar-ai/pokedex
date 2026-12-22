@@ -13,7 +13,7 @@ import { isShelved, nameOf, spritePath, type BossView, type Game } from '../core
 import { SPECIES } from '../core/species.ts'
 import { addDays, mondayOf } from '../core/facts.ts'
 import { PLAN_BY } from './lib/boss.ts'
-import { TAG_NAME, Win } from './App.tsx'
+import { TAG_NAME, Win } from './Common.tsx'
 import { BallItem } from './Ball.tsx'
 import { ItemIcon } from './Item.tsx'
 import { Meter } from './Meter.tsx'

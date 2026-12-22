@@ -1,9 +1,6 @@
 // The rooms you go into from the map or the camp. Each is a place of its own with a way back. The old panels are only for a game whose journey
 // has not begun, which has no trips, dens or arenas yet.
-import { LeaderCard } from '../App.tsx'
-import { BossLog, BossTile } from '../Boss.tsx'
-import { FrontierWin, LegendWin } from '../Champion.tsx'
-import { ShopTab } from '../Play.tsx'
+import { lazy, Suspense } from 'react'
 import type { View as Store } from '../lib/store.ts'
 import { TopLine } from './bits.tsx'
 import { Workshop } from './forge/Workshop.tsx'
@@ -19,6 +16,8 @@ import { Den } from './Raid.tsx'
 import { Today } from './Today.tsx'
 import { TrialsRoom } from './Trials.tsx'
 import type { Nav } from './Shell.tsx'
+
+const OldPanel = lazy(() => import('./OldPanel.tsx'))
 
 export type RoomId = 'garden' | 'nursery' | 'forge' | 'lab' | 'mart' | 'gym' | 'boss' | 'trainer' | 'day' | 'frontier' | 'quests' | 'trials'
 const NAME: Record<RoomId, [string, string]> = {
@@ -36,10 +35,7 @@ function Panel({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
     <div className={`room r-${id}`}>
       <TopLine title={NAME[id][0]} sub={NAME[id][1]} onBack={nav.back} dark></TopLine>
       <main className="w-scroll legacy room-in">
-        {id === 'mart' && <ShopTab game={game} />}
-        {id === 'gym' && <LeaderCard game={game} />}
-        {id === 'boss' && <><BossTile game={game} /><BossLog game={game} /></>}
-        {id === 'frontier' && <><FrontierWin game={game} /><LegendWin game={game} /></>}
+        <Suspense fallback={null}><OldPanel id={id} game={game} /></Suspense>
       </main>
     </div>
   )

@@ -3,9 +3,10 @@ import { trainerOptions } from '../../core/economy.ts'
 import type { Game } from '../../core/fold.ts'
 import { TRAINER_HEARTS, POWER_TRAINER } from '../../core/rules.ts'
 import { PLACE_IDS } from '../../core/trips.ts'
-import { PERKS22 } from '../Champion.tsx'
+import { PERKS22 } from '../Common.tsx'
 import { ItemIcon } from '../Item.tsx'
 import { play } from '../lib/sfx.ts'
+import { youArt } from './you.ts'
 import { MAP_H, MAP_W, regionPixels } from './region.ts'
 
 const xs = [92, 132, 65, 118, 68, 128, 78]
@@ -55,7 +56,7 @@ export function HeartRoad({ game }: {game: Game}) {
   return <div className="heart-road">
     <div className="road-pan" data-noswipe="true"><div className="road-land">
       <canvas ref={map} width={MAP_W} height={MAP_H} aria-hidden />
-      <span className="road-me" style={{left:xs[0]/MAP_W*100+'%',top:y(0)/MAP_H*100+'%'}}><img src="/trainers/red.png" className="pix" alt="" width={80} height={80}/><b>{hearts} ♥</b></span>
+      <span className="road-me" style={{left:xs[0]/MAP_W*100+'%',top:y(0)/MAP_H*100+'%'}}><img src={youArt(game)} className="pix" alt="" width={80} height={80}/><b>{hearts} ♥</b></span>
       {stops.map((n,j)=><button type="button" key={n} aria-pressed={i===j} style={{left:xs[j+1]/MAP_W*100+'%',top:y(j+1)/MAP_H*100+'%'}} onClick={()=>{play('tap');pick(j)}}>
         <ItemIcon id={PERKS22.find(p=>p.at===n)?.icon ?? 'loot-sack'} size={32}/><b>{label(n)} · {n} ♥</b>
       </button>)}

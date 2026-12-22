@@ -173,3 +173,12 @@ button.stand { cursor: pointer; }
 .threshold { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); max-width: 440px; margin: auto; display: flex; align-items: center; gap: 12px; padding: 10px 16px 11px 12px; text-align: left; color: #3a2a18; background: linear-gradient(#fff6df, #f1deb4); border: 3px solid #7a4f24; border-radius: 16px; box-shadow: 0 5px 0 #4b2f14, 0 14px 24px rgba(0, 0, 0, 0.4); }
 button.threshold { width: calc(100% - 24px); cursor: pointer; } .threshold p { margin: 0; font-size: 14px; line-height: 1.32; } .threshold b { display: block; font: 400 19px/1.15 var(--k-face); }
 .threshold-ask { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(8, 10, 28, 0.76); } .threshold-ask > div { width: min(100%, 380px); max-height: 100%; overflow-y: auto; display: grid; justify-items: center; gap: 12px; padding: 20px 20px 18px; color: #3a2a18; background: linear-gradient(#fff8e6, #f1deb4); border: 3px solid #7a4f24; border-radius: 22px; box-shadow: 0 7px 0 #4b2f14; } .threshold-ask h2 { margin: 0; font: 400 28px var(--k-face); } .threshold-ask ul { margin: 0; padding-left: 20px; display: grid; gap: 7px; font-size: 15px; line-height: 1.35; } .threshold-ask .big, .threshold-ask .mini { width: 100%; }
+
+/* two of the others, at rest: each breathes in its own time */
+.st-mate .stand-fig { animation-duration: 4.6s; animation-delay: -1.7s; } .st-mate.m1 .stand-fig { animation-duration: 5.3s; animation-delay: -3s; }
+
+/* the stone you are working towards, hung under the purse: a third of it lights with each shard */
+.aim24 { position: absolute; z-index: 4; right: 12px; top: calc(74px + env(safe-area-inset-top)); min-width: 48px; min-height: 48px; display: grid; justify-items: center; gap: 3px; padding: 4px 6px; background: none; border: 0; cursor: pointer; }
+.aim24 .pix, .aim24 .megastone { filter: drop-shadow(0 2px 0 rgba(12, 18, 48, 0.55)); }
+.aim24 span { display: flex; gap: 3px; padding: 3px 5px; background: var(--w-navy, #16223f); border: 2px solid #0c1430; border-radius: 6px; }
+.aim24 i { width: 7px; height: 7px; background: #44527c; rotate: 45deg; } .aim24 i.on { background: #8ff0d0; }

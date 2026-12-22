@@ -3,7 +3,7 @@
 // bar chart of XP per day, which showed the same thing less readably.
 import { useMemo } from 'react'
 import type { Game } from '../../core/fold.ts'
-import { Win } from '../App.tsx'
+import { Win } from '../Common.tsx'
 import { fmtDay } from '../lib/art.ts'
 import { calendarOf } from './calendar.ts'
 

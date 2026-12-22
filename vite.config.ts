@@ -28,7 +28,15 @@ const sprites = (): Plugin => ({
   configurePreviewServer: (s) => { s.middlewares.use(serveSprites) },
 })
 
+// Every script and style of the build, named in the page. The worker keeps what the page names (public/sw.js), all of it or none, so the parts
+// fetched later (src/lib/later.ts) are there offline too, and always from the same version.
+const named = (): Plugin => ({
+  name: 'name-build-files',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: (html, ctx) => html.replace('</head>', `  <meta name="build-files" content="${Object.keys(ctx.bundle ?? {}).filter((f) => /\.(js|css)$/.test(f)).map((f) => '/' + f).join(' ')}" />\n  </head>`) },
+})
+
 export default defineConfig({
-  plugins: [react(), sprites()],
+  plugins: [react(), sprites(), named()],
   server: { port: 5190 },
 })

@@ -94,7 +94,7 @@ export function playLong(rows, config, day, id = FIRST, memory = {}) {
       if (can.length) { const [x, l] = can[t.trials.tries % can.length], trip = trialTrip(g, x, l); trip.acts = fight(setupOf(trip, true), false, true, 'timed'); go(trip); continue }
     }
     if (!focus && !done.raid && t.doors?.boss.open !== false && t.raid.stars < STARS && three.length === 3) {
-      done.raid = true; const key = { week: t.raid.week, star: t.raid.stars }, foe = raidFoe(key, t.best), trip = { v: 1, n: raidNumber(day, t.raid.stars, t.raid.tries), place: denPlace(foe.form), way: 0, squad: three.map((u) => entrant(g, monOf(g, u))), foes: [foe], edges: t.edges, acts: [] }
+      done.raid = true; const key = { week: t.raid.week, star: t.raid.stars }, foe = raidFoe(key, t.best), trip = { v: 1, n: raidNumber(day, t.raid.stars, t.raid.tries), place: denPlace(foe.form), way: 0, squad: three.map((u) => entrant(g, monOf(g, u))), foes: [foe], edges: t.edges, acts: [], fair: true }
       trip.acts = raidActs(setupOf(trip, true)); go(trip); continue
     }
     const of = (type) => everyone(g).filter((m) => [SPECIES[m.form].t, SPECIES[m.form].t2].includes(type)).sort((a, b) => b.xp - a.xp)[0]

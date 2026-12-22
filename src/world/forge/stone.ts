@@ -45,8 +45,10 @@ export interface Look {
   whole?: boolean
 }
 /** Every pixel of the stone as it stands, on a SIDE x SIDE grid. What is set is the finished stone's own art; what is missing is a hollow with the outline of the shard it waits for. */
-export function stonePixels(art: StoneArt, look: Look): { x: number; y: number; c: Rgba }[] {
-  const out: { x: number; y: number; c: Rgba }[] = [], full = look.set.every(Boolean)
+/** `f` is the facet a pixel belongs to, `cut` whether it lies along a break. */
+export interface StonePixel { x: number; y: number; c: Rgba; f: number; cut: boolean }
+export function stonePixels(art: StoneArt, look: Look): StonePixel[] {
+  const out: StonePixel[] = [], full = look.set.every(Boolean)
   for (let y = 0; y < ART; y++) for (let x = 0; x < ART; x++) {
     if (!inside(art, x, y)) continue
     const f = facetAt(x, y), c = art[y * ART + x], has = look.set[f]
@@ -54,15 +56,15 @@ export function stonePixels(art: StoneArt, look: Look): { x: number; y: number; 
     const [dx, dy] = full || look.whole || !has ? [0, 0] : DRIFT[f]
     const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => (inside(art, x + i, y + j) ? facetAt(x + i, y + j) : -1))
     const cut = near.some((n) => n >= 0 && n !== f), rim = near.includes(-1)
-    if (look.whole) out.push({ x: x + PAD, y: y + PAD, c })
-    else if (has) out.push({ x: x + PAD + dx, y: y + PAD + dy, c: cut ? mix(c, full ? [255, 255, 255] : hexRgb(has), full ? 0.42 : 0.5) : !full && rim ? mix(c, hexRgb(has), 0.32) : c })
+    if (look.whole) out.push({ x: x + PAD, y: y + PAD, c, f, cut })
+    else if (has) out.push({ x: x + PAD + dx, y: y + PAD + dy, f, cut, c: cut ? mix(c, full ? [255, 255, 255] : hexRgb(has), full ? 0.42 : 0.5) : !full && rim ? mix(c, hexRgb(has), 0.32) : c })
     else {
       const w = hexRgb(look.want[f])
-      if (cut || rim) out.push({ x: x + PAD, y: y + PAD, c: [w[0], w[1], w[2], rim ? 235 : 120] })
+      if (cut || rim) out.push({ x: x + PAD, y: y + PAD, f, cut, c: [w[0], w[1], w[2], rim ? 235 : 120] })
       else {
         // Empty sockets are dark cut glass. Reserve the actual stone art for set shards.
         const bevel = x + y < 8 ? .36 : x + y < 13 ? .21 : x > 8 ? .07 : .12
-        out.push({ x: x + PAD, y: y + PAD, c: mix([17, 13, 37, 245], w, bevel) })
+        out.push({ x: x + PAD, y: y + PAD, f, cut, c: mix([17, 13, 37, 245], w, bevel) })
       }
     }
   }

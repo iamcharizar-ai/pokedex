@@ -5,7 +5,7 @@
 // from, and with two kinds waiting it asks which goes in first. Version 19 also
 // has the Trail Egg, found by walking: how far the next one is shows here.
 import { type CSSProperties } from 'react'
-import { Win } from '../App.tsx'
+import { Win } from '../Common.tsx'
 import { Gem, ItemIcon } from '../Item.tsx'
 import { EGG_KINDS, MARKS, NURSERY_IDS, NURSERY_PLACE, EGG_IDS, FOSSILS, FOSSIL_STEPS, itemName } from '../../core/economy.ts'
 import type { Game } from '../../core/fold.ts'

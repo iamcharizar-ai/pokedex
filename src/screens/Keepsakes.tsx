@@ -6,7 +6,7 @@ import { FACILITIES } from '../../core/frontier.ts'
 import { SPECIES } from '../../core/species.ts'
 import { MegaStone, megaStoneName } from '../Ball.tsx'
 import { ItemIcon } from '../Item.tsx'
-import { PERKS22 } from '../Champion.tsx'
+import { PERKS22 } from '../Common.tsx'
 
 const key = 'pokedex.display-title'
 function subscribe(fn:()=>void) {

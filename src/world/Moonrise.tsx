@@ -1,51 +1,35 @@
-import { useEffect, useRef } from 'react'
-import { rng } from '../../core/economy.ts'
-import { mix, type Ctx } from '../screens/stage.ts'
+// Where rumours are kept: the old observatory, open to the moon, with whatever is being asked about held in the brass rings; and the lights that mark how
+// far a search has come, in the place itself.
+import { useMemo, type ReactNode } from 'react'
+import { observatory, roomView } from './listart.ts'
+import type { View } from './Place.tsx'
+import { Scene } from './Scene.tsx'
+import { sceneryOf } from './scenes/index.ts'
+import type { Biome } from '../../core/places.ts'
+import type { Ctx } from '../screens/stage.ts'
+import type { Painter } from './scenes/kit.ts'
 
-// Moon over the ruins. The key list remains ordinary scrolling content.
-export function moonrise(g:Ctx,w:number,h:number,t:number) {
-  const random=rng('silver-pass')
-  const r=(x:number,y:number,a:number,b:number,c:string)=>{
-    g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),Math.ceil(a),Math.ceil(b))
-  }
-  const disc=(x:number,y:number,a:number,col:string)=>{
-    for(let j=-a;j<=a;j++){const d=Math.round(Math.sqrt(a*a-j*j));r(x-d,y+j,d*2+1,1,col)}
-  }
-  for(let j=0;j<18;j++)r(0,j*h/18,w,h/18+1,mix('#171335','#985ca4',j/17))
-  for(let j=0;j<98;j++){
-    const x=random()*w,y=random()*.76*h
-    r(x,y,1,1,'#d8ceff')
-    if((j*13+t)%97<4){r(x-1,y,3,1,'#fffce7');r(x,y-1,1,3,'#fffce7')}
-  }
-  const x=w*.71, y=h*.4
-  for(let i=5;i>0;i--)disc(x,y,13+4*i,'#e9dbff10')
-  disc(x,y,13,'#f1ceab');disc(x,y,12,'#fff4cd')
-  disc(x+4,y-6,3,'#efdbbc');disc(x+7,y-2,2,'#efdbbc')
-  for(let i=0;i<12;i++)r((i*47+Math.floor(t/3))%(w+50)-45,h*.44+i*2,15+i,1+i%2,'#eab8e755')
-  for(let j=0;j<w;j++){
-    const p=h*.73+Math.sin(j*.08)*4+Math.sin(j*.175)*2+random()*3
-    r(j,p,1,h,'#564383');r(j,p+6+Math.cos(j*.14)*4,1,h,'#382867')
-    r(j,h*.91+Math.sin(j*.11)*2+random()*3,1,h,'#151735')
-  }
-  for(const [a,b] of [[.02,.48],[.12,.65],[.25,.53],[.8,.64],[.91,.32],[.99,.21]]){
-    const u=w*a,v=h*b
-    r(u,v,7,h,'#181637');r(u+5,v,2,h,'#312156')
-    r(u-2,v,11,3,'#221846');r(u-2,v,11,1,'#ae7db0')
-    for(let i=0;i<4;i++)r(u,v+i*8,7,1,'#100f2d')
-    if(a>.8)r(u+2,v+8,2,3,'#ffdfbc')
-  }
-  for(let i=0;i<22;i++)r(i*13,h-6+random()*5,15,5,'#100f2d')
+/** The light each key gives; a pale gold for any other. */
+const LIGHT: Record<string, string> = {
+  'red-orb': '#ff6a52', 'blue-orb': '#5aa6ff', 'jade-orb': '#5ff0a0', 'adamant-orb': '#9fd0ff', 'lustrous-orb': '#ff9fd8', 'griseous-orb': '#d6b45a', 'soul-dew': '#8fc8ff', 'rainbow-wing': '#ffb35a', 'tidal-bell': '#8fdcff',
+  gracidea: '#ff9ec4', meteorite: '#d79aff', 'azure-flute': '#8fe4ff', 'magma-stone': '#ff7a3a', 'red-chain': '#ff5a5a', 'dark-stone': '#a08cff', 'secret-key': '#9fe0ff',
 }
-export function Moonrise(){
-  const canvas=useRef<HTMLCanvasElement>(null)
-  useEffect(()=>{
-    const g=canvas.current?.getContext('2d')
-    if(!g)return
-    let t=0
-    moonrise(g,200,66,t)
-    const motion=matchMedia('(prefers-reduced-motion: reduce)')
-    const id=setInterval(()=>{if(!document.hidden&&!motion.matches)moonrise(g,200,66,++t)},180)
-    return ()=>clearInterval(id)
-  },[])
-  return <canvas className="moonrise" ref={canvas} width={200} height={66} aria-hidden/>
+export const lightOf = (key?: string): string => (key && LIGHT[key]) || '#ffe39a'
+export function Moonrise({ of, children }: { /** the key held in the rings */ of?: string; children?: ReactNode }) {
+  const tint = lightOf(of), paint = useMemo(() => observatory(tint), [tint])
+  return <Scene className="moonrise" keyed={tint} paint={(g, w, h, t) => paint(g, roomView(w, h, 0), t)}>{({ h, k }) => <div className="obs-at" style={{ top: (h - 6 - Math.round(Math.min(56, h * 0.44))) * k }}>{children}</div>}</Scene>
+}
+
+/** The same place, always by night: that is when it is looked for. */
+export const byNight = (place: Biome): Painter | undefined => { const p = sceneryOf(place); return p && ((g, v, t) => p(g, { ...v, dark: 1, warm: 0 }, t)) }
+/** A lantern for each sign, from your feet to where it is: lit as they are found, the next one waiting. */
+export const lanterns = (signs: number, need: number) => (g: Ctx, v: View, t: number): void => {
+  const r = (x: number, y: number, w: number, h: number, c: string, a = 1) => { g.globalAlpha = a; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); g.globalAlpha = 1 }
+  const foot = v.h * 0.95, far = v.lay.horizon + (v.h - v.lay.horizon) * 0.3
+  for (let i = need - 1; i >= 0; i--) {
+    const f = need > 1 ? i / (need - 1) : 0, s = 1 - f * 0.45, y = foot + (far - foot) * f, x = v.w * (0.5 + (i % 2 ? 0.3 : -0.32) * (1 - f * 0.4)), H = 20 * s, on = i < signs, next = i === signs, blink = 1 + Math.sin(t * 0.5 + i) * 0.14
+    if (on) for (const [d, a] of [[17, 0.1], [11, 0.16], [6, 0.26]]) for (let j = -d; j <= d; j += 1) { const q = Math.sqrt(d * d - j * j) * s * blink; r(x - q, y - H + j * s, q * 2, 1, '#ffcf6a', a) }
+    r(x - 5 * s, y, 10 * s, 1, '#05060f', 0.5); r(x - 0.5, y - H, 2, H, on ? '#8a5c38' : '#8d84c4'); r(x - 3 * s, y - H - 7 * s, 7 * s, 7 * s, on ? '#6a4230' : '#a79fd8'); r(x - 2 * s, y - H - 6 * s, 5 * s, 5 * s, on ? '#ffe9a0' : '#1a1838'); if (on) r(x - s, y - H - 4 * s, 2 * s, 3 * s, '#ffffff'); r(x - 4 * s, y - H - 8 * s, 9 * s, 2 * s, on ? '#d9a441' : '#c4bdec')
+    if (next && t % 12 < 9) for (const [a, b, w, h] of [[-6, -9, 2, 1], [6, -9, 2, 1], [0, -13, 1, 2]]) r(x + a * s, y - H + b * s, w, h, '#fff0b0')
+  }
 }

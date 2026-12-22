@@ -15,7 +15,7 @@ import { move } from '../Team.tsx'
 import { TypeSign, typesOf } from './bits.tsx'
 import { sceneryOf } from './scenes/index.ts'
 import { paintFireflies, paintPath } from './camp.ts'
-import { readyToGrow, soilOf } from './Home.tsx'
+import { readyToGrow, soilOf, trodden } from './Home.tsx'
 import { partyLayout } from './layout.ts'
 import { bondOf, stonesFor } from './care.ts'
 import { called, everyone, kitNow } from './outing.ts'
@@ -66,7 +66,7 @@ export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: 
   return (
     <div className="w-scroll partytab">
       <div className="formation" ref={scene} style={{ height: lay.h }}>
-        <Place place={place} scenery={sceneryOf(place)} horizon={lay.horizon} paint={(g, v, t) => { if (place !== 'cliff') paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }); paintFireflies(g, v.w, v.h, v.lay.horizon, t, v.dark) }}>
+        <Place place={place} scenery={sceneryOf(place)} horizon={lay.horizon} paint={(g, v, t) => { if (trodden(place)) paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, warm: v.warm, t, soil: soilOf(place) }); paintFireflies(g, v.w, v.h, v.lay.horizon, t, v.dark) }}>
           {() => six.map((m, i) => {
             const { x, y: Y, size } = lay.stands[i], X = x + mid
             if (!m) return !arrange || !held ? null : <button key={i} type="button" className={`stand hole ${held ? 'can' : ''}`} style={{ left: X, top: Y }} onClick={() => tap(null, i)} aria-label="An open place">＋</button>

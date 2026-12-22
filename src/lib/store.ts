@@ -333,7 +333,7 @@ const digest = (g: Game): string => JSON.stringify({ ...g, days: g.days.length }
 const digests = new WeakMap<Game, string>()
 const digestOf = (g: Game): string => { let d = digests.get(g); if (d === undefined) { d = digest(g); digests.set(g, d) } return d }
 /** Actions that only arrange or choose: one that leaves things as they are is dropped without a word. */
-const QUIET = new Set(['kit', 'nick', 'team', 'study', 'aim', 'theme', 'show', 'next', 'move', 'hold'])
+const QUIET = new Set(['kit', 'nick', 'team', 'study', 'aim', 'theme', 'show', 'next', 'move', 'hold', 'room'])
 /** Why the rules ignored it, in the player's words. */
 const REFUSED: Record<string, string> = {
   candy: 'That Pokemon cannot take a Rare Candy: it has no level left to gain.',

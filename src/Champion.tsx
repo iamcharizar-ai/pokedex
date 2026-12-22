@@ -4,6 +4,7 @@
 //
 // Every action here is one small ledger event (store.useItem), the same as a
 // ball thrown or a berry fed; the game is still the ledger, folded.
+import { TAG_NAME, Win, Count } from './Common.tsx'
 import { useState, type ReactNode } from 'react'
 import { PERKS_V21, hasPerkV21, type PerkV21, STAR_ENDURE_MIN, STAR_EVERY, STAR_FOCUS, STAR_FRIENDS, STAR_MAX, STAR_PICKUP, STAR_SHARE, TRAINER_LEVELS, rankName } from '../core/bond.ts'
 import { canCandy, isShelved, nameOf, type Game, type Mon } from '../core/fold.ts'
@@ -12,7 +13,6 @@ import { LEGEND_DEEDS, BOOST, DIRE_HIT, EVO_ITEMS, FOSSILS, ITEMS, LEGEND_KEYS, 
 import { FACILITIES, type Facility } from '../core/frontier.ts'
 import { BOUNTY, DAY_HIT_MULT, HEART_CAP, TEAM_SIZE, BOND_PERKS, CRIT_BASE, DYNAMAX, ENDURE_DAYS, FRIENDS_XP, GIGANTAMAX, HEART_LEVELS, PICKUP_BASE, PICKUP_STEP, SHARE_XP, V13_START, bondLevel, hasPerk, levelOf, type BondPerk } from '../core/rules.ts'
 import { SPECIES } from '../core/species.ts'
-import { TAG_NAME, Win } from './App.tsx'
 import { Coin, ItemIcon } from './Item.tsx'
 import { Meter } from './Meter.tsx'
 import { Slot } from './Slot.tsx'
@@ -25,7 +25,6 @@ import { play } from './lib/sfx.ts'
 import { FrontierBoard, LegendAtlas } from './screens/Special.tsx'
 import { useItem } from './lib/store.ts'
 import { heartsOf } from './Feed.tsx'
-import { Count } from './Play.tsx'
 
 /** Battle Points: the Frontier's own currency, drawn as a Point Card. */
 export const BpIcon = ({ size = 20 }: { size?: number }) => <ItemIcon id="point-card" size={size} />
@@ -83,13 +82,6 @@ function PerksV21({ game }: { game: Game }) {
   )
 }
 
-/** Version 22 (8): the three perks on the Trainer's hearts. The level road shows them coming (Road.tsx); once earned they lie in the Bag
- *  as keepsakes (Play.tsx). Their pictures are not those of anything you can hold, so one is never taken for an item. */
-export const PERKS22: { name: string; icon: string; at: number; text: string }[] = [
-  { name: 'Pickup', icon: 'itemfinder', at: 10, text: 'On a day with a pillar your partner may find something: coins, a berry, a ball, a Rare Candy, a stone or a fossil.' },
-  { name: 'Endure', icon: 'ring-target', at: 100, text: 'One empty day in seven costs nothing.' },
-  { name: 'Close bond', icon: 'oaks-letter', at: 300, text: '+10% XP every day.' },
-]
 /** The partner's hearts as five steps, each unlocking something. */
 export function BondPerks({ game }: { game: Game }) {
   if (game.tier.v21) return <PerksV21 game={game} />

@@ -1,7 +1,7 @@
 // Version 24's frame: five places to be, and whatever is open over them. No page of cards anywhere: Home is a scene that fills the screen, and
 // everything reached from it opens as a place of its own with a way back (the phone's Back button works too).
 import { mine } from '../lib/mine.ts'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Biome } from '../../core/places.ts'
 import type { TripRecord } from '../../core/trips.ts'
 import { ChestOpener } from '../Reveal.tsx'
@@ -14,24 +14,18 @@ import { play } from '../lib/sfx.ts'
 import { FIXTURE } from '../lib/fixture-boot.ts'
 import { start, useView } from '../lib/store.ts'
 import { useBusy } from '../screens/overlay.ts'
-import { Battle } from './Battle.tsx'
 import { Home } from './Home.tsx'
 import { DexTab } from './Dex.tsx'
 import { MapTab } from './Map.tsx'
-import { MonProfile } from './Mon.tsx'
-import { HatchShow } from './Nursery.tsx'
 import { PartyTab } from './Party.tsx'
 import { BagTab } from './Bag.tsx'
-import { Room, type RoomId } from './Rooms.tsx'
-import { Raid } from './Raid.tsx'
-import { Trail } from './Trail.tsx'
+import type { RoomId } from './Rooms.tsx'
+import { Arena, Battle, HatchShow, MonProfile, Raid, Room, Town, Trail, fetchFar } from './near.ts'
 import { isRaidTrip } from '../../core/raid.ts'
 import { note, onNote, type Note } from '../lib/toast.ts'
 import { readArenaNumber, type ArenaId } from '../../core/arena.ts'
-import { Arena } from './Frontier.tsx'
 import { keptTrip } from './outing.ts'
 import { TOWNS, type TownId } from '../../core/towns.ts'
-import { Town } from './Town.tsx'
 import { Closed, Resting } from './Adventures.tsx'
 import { FixtureTag } from './FixtureTag.tsx'
 import { isShut } from '../../core/doors.ts'
@@ -60,6 +54,8 @@ export function Shell() {
   const { game } = view
   const boxes = useBoxes()
   useEffect(() => start(), [])
+  // what the camp leads to comes in once it has been drawn
+  useEffect(() => { const id = setTimeout(fetchFar, 400); return () => clearTimeout(id) }, [])
   const first = useRef(asked()).current
   const [tab, setTab] = useState<Tab>(typeof first === 'string' ? first : 'home')
   const [over, setOver] = useState<readonly Over[]>(first && typeof first !== 'string' ? [first] : [])
@@ -133,12 +129,12 @@ export function Shell() {
           </button>
         ))}
       </nav>
-      {over.map((o, i) => <div key={i + o.k} className={`w-over o-${o.k}`} inert={o !== top || undefined}>{draw(o)}</div>)}
+      {over.map((o, i) => <div key={i + o.k} className={`w-over o-${o.k}`} inert={o !== top || undefined}><Suspense fallback={null}>{draw(o)}</Suspense></div>)}
       {/* news waits until you are back at the camp: it never comes between you and what you are doing */}
       {over.length === 0 && tab === 'home' && !view.play.resting && <>
         <Toasts game={game} today={view.today} toldKeys={view.told} />
         <ChestOpener game={game} toldKeys={view.told} />
-        <HatchShow game={game} />
+        <Suspense fallback={null}><HatchShow game={game} /></Suspense>
         <Recap game={game} today={view.today} toldKeys={view.told} />
       </>}
       {(over.length > 0 || tab !== 'home' || view.play.resting) && <Notes />}

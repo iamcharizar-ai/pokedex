@@ -1,6 +1,7 @@
 // The region map: where you are, where you have been, and what is still under the mist. Tap a place to look at it, and set out from there.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { nameOf, type Game } from '../../core/fold.ts'
+import { youArt } from './you.ts'
 import { SPECIES } from '../../core/species.ts'
 import { PLACE_INFO, placeFolk } from '../../core/places.ts'
 import { PLACE_IDS, reachable, ROUTES, SCOUT, scouted, type Biome } from '../../core/trips.ts'
@@ -60,7 +61,7 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
             const [x, y] = AT[b], st = open.includes(b) ? 'open' : near.includes(b) ? 'near' : 'far'
             return (
               <button key={b} type="button" className={`pin s-${st} ${sel === b ? 'on' : ''} ${b === here ? 'here' : ''}`} style={{ left: x * k, top: y * k }} onClick={() => { setSel(b); play('tap') }} aria-label={st === 'far' ? 'Under the mist' : `${ROUTES[b].name}${b === here ? ', you are here' : ''}`} aria-pressed={sel === b}>
-                <i>{b === here && <img src="/trainers/red.png" alt="" className="pix" width={80} height={80} />}</i>
+                <i>{b === here && <img src={youArt(game)} alt="" className="pix" width={80} height={80} />}</i>
                 {quest?.place === b && <span className="legend-at"><ItemIcon id={quest.key} size={32} /></span>}
                 {st !== 'far' && <b>{ROUTES[b].name}{trips.done[b] ? ' ✓' : ''}</b>}
               </button>

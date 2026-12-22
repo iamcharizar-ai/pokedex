@@ -9,8 +9,10 @@ import type { Biome } from '../../core/places.ts'
 import { ROUTES, STEPS_PER_TRIP, STEP_TRIPS, sumTrips } from '../../core/trips.ts'
 import { rhythmOf } from '../../core/fitness.ts'
 import { CollectButton } from '../Claim.tsx'
+import { MegaStone } from '../Ball.tsx'
+import { useForgeGoal } from './forge/goal.ts'
 import { ItemIcon } from '../Item.tsx'
-import { Count } from '../Play.tsx'
+import { Count } from '../Common.tsx'
 import { dropIn, react } from '../lib/fx.ts'
 import { play } from '../lib/sfx.ts'
 import { markTold, type View as Store } from '../lib/store.ts'
@@ -25,13 +27,16 @@ import { called, everyone } from './outing.ts'
 import { Place, Stand, type View } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
 import { Morning, nightKey } from './Morning.tsx'
+import { faceAt, youArt, youOf } from './you.ts'
 
-const SOIL: Partial<Record<Biome, string>> = { shore: '#e2c98c', snow: '#cfd9ec', volcano: '#6a5450', ruins: '#a39db4', steel: '#9aa2b0', cave: '#7a6b5c', canyon: '#c98a55', marsh: '#7d7a4c', plain: '#c9ab62' }
+const SOIL: Partial<Record<Biome, string>> = { shore: '#efcf93', snow: '#cfd9ec', volcano: '#6a5450', ruins: '#a39db4', steel: '#8a7a68', cave: '#8a7fae', canyon: '#c98a55', pass: '#b8a08c', marsh: '#7d7a4c', plain: '#c9ab62' }
+/** Is there a dirt path? The cliffs have a chalk one of their own, and the ruins are paved. */
+export const trodden = (b: Biome): boolean => b !== 'cliff' && b !== 'ruins'
 export const soilOf = (b: Biome): string => SOIL[b] ?? '#c79a63'
 
 export const paintCamp = (place: Biome, at?: (w: number, h: number) => Pick<CampLayout, 'tent' | 'post' | 'fire'>) => (g: Parameters<typeof paintFire>[0], v: View, t: number): void => {
-  const s = { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }
-  if (place !== 'cliff') paintPath(g, s)
+  const s = { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, warm: v.warm, t, soil: soilOf(place) }
+  if (trodden(place)) paintPath(g, s)
   const c = (at ?? campLayout)(v.w * v.k, v.h * v.k), px = (n: number) => Math.round(n / v.k)
   paintTent(g, px(c.tent.x), px(c.tent.y), v.dark, v.dark > 0.35)
   if (c.post) paintPost(g, px(c.post.x), px(c.post.y), v.dark)
@@ -89,7 +94,9 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
     : trips.bank > 0 && leader && game.league.fight && !game.league.waiting && trips.best >= (game.league.level ?? 0) && trips.doors?.gym.open !== false && !trips.log.some((x) => x.gym && x.day === game.today.day) ? { word: 'Challenge', note: `${leader.name} · Lv ${game.league.level}`, tone: 'red', go: () => nav.open({ k: 'room', id: 'gym' }) }
     : trips.bank > 0 ? { word: 'Explore', note: ROUTES[place].name, tone: 'amber', go: () => nav.open({ k: 'trail', place }) }
     : { word: 'Rest', note: nextTrip(steps, trips.from.steps ?? 0), tone: 'calm', go: () => nav.open({ k: 'room', id: 'day' }) }
-  const egg = game.egg
+  const egg = game.egg, goal = useForgeGoal(game)
+  // two of the others rest by the fire: the ones who were out with it last, then whoever is next in the party
+  const out = trips.log[trips.log.length - 1]?.squad ?? [], mates = everyone(game).filter((m) => m.uid !== partner.uid).sort((a, b) => Number(out.includes(b.uid)) - Number(out.includes(a.uid))).slice(0, 2)
   return (
     <div className="home24" ref={stage}>
       {seeing && <Ceremony change={seeing} onDone={() => setSeeing(null)} />}
@@ -104,6 +111,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
                   <span className={`wild-tag r-${standing.rarity}`}><b>{nameOf(standing.form)}</b><i><u style={{ width: `${(standing.hp / standing.max) * 100}%` }} /></i></span>
                 </Stand>
               )}
+              {mates.map((m, i) => c.mates[i] && <Stand key={m.uid} className={`st-mate m${i}`} x={c.mates[i].x} y={c.mates[i].y} z={2} form={m.form} shiny={m.shiny} size={c.mates[i].size} label={called(m, nameOf(m.form))} onClick={() => nav.open({ k: 'mon', uid: m.uid })} />)}
               <Stand className="st-partner" x={c.partner.x} y={c.partner.y} z={3} form={game.display} shiny={partner.shiny} size={c.partner.size} asleep={game.asleep} label={`Say hello to ${name}`} onClick={(el) => { play('tap'); react(el.querySelector('img.sprite'), el, taps.current++, { shiny: partner.shiny, asleep: game.asleep }); setSaid(true) }}>
                 {said && <span className="bubble aside" role="status" style={{ ['--bx' as string]: `${c.bubble.l - c.partner.x}px`, maxWidth: c.bubble.w } as CSSProperties}>{greeting(game, name, steps)}</span>}
               </Stand>
@@ -124,6 +132,11 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
       </Place>
       <Hud view={view} nav={nav} />
       <h1 className="placard"><span>{ROUTES[place].name}</span></h1>
+      {goal && (
+        <button type="button" className="aim24" onClick={() => { play('tap'); nav.open({ k: 'room', id: 'forge' }) }} aria-label={`The stone you are working towards: ${nameOf(goal.form)}, ${goal.have} of ${goal.need} shards set${goal.next ? `. ${goal.next.what}, ${goal.next.how}` : ''}`}>
+          <MegaStone mega={goal.form} size={32} /><span>{Array.from({ length: goal.need }, (_, i) => <i key={i} className={i < goal.have ? 'on' : ''} />)}</span>
+        </button>
+      )}
       <div className="cdeck">
         <Dial name="Strength" icon="muscle-band" tone="red" share={rhythm.strength.share} word={rhythm.strength.word} onClick={() => nav.open({ k: 'room', id: 'day' })} />
         <div className="cdeck-mid">
@@ -166,7 +179,7 @@ export function Hud({ view, nav }: { view: Store; nav: Nav }) {
   return (
     <header className="hud">
       <button type="button" className="hud-me" onClick={() => nav.open({ k: 'room', id: 'trainer' })} aria-label={`Your trainer card, level ${level}`}>
-        <span className="hud-face"><img src="/trainers/red.png" alt="" width={80} height={80} className="pix" /></span>
+        <span className="hud-face"><img src={youArt(game)} alt="" width={160} height={160} className="pix" style={{ ...faceAt(youOf(game), 160, 52), translate: 'none' }} /></span>
         <b className="hud-lv">{level}</b>
       </button>
       <span className="hud-gap" />

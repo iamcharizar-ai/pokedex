@@ -8,6 +8,7 @@ import { buildFacts } from '../core/facts.ts'
 import { foldGame } from '../core/fold.ts'
 import { gymNumber, readGymNumber } from '../core/gymfight.ts'
 import { lairLevel, lairNumber, readLairNumber } from '../core/quests.ts'
+import { denPlace, raidFoe, raidNumber } from '../core/raid.ts'
 import { levelOf } from '../core/rules.ts'
 import { leadsOf, LOSS_PART, PLACE_IDS, readTrip, setupOf, xpWon } from '../core/trips.ts'
 import { fixture } from '../src/lib/fixtures.ts'
@@ -44,11 +45,12 @@ const duel = (lv) => {
 }
 const before = ({ fair, ...t }) => t, paid = (g, was, uid = three[0]) => xpOf(g, uid) - xpOf(was, uid)
 
+/** The next wild one on the meadow, at a level of our choosing. */
+const road = (lv, foe = 24) => { const leads = leadsOf('meadow', L0.trips.n, { regions: L0.regions, badges: L0.trips.badges, own: () => false, best: L0.trips.best }), way = leads.findIndex((l) => l.kind !== 'trainer' && l.foes.length), t = tripTo(L0, three, 'meadow', way, leads[way]); return { ...t, foes: [{ uid: 'wild', form: 'tauros', lv: foe }], squad: t.squad.map((e) => ({ ...e, lv })) } }
 test('a trainer’s record says which rule it was made under, and reads back so', () => {
   const t = duel(); assert.equal(t.fair, true); assert.equal(readTrip(JSON.stringify(t)).fair, true); assert.equal('fair' in readTrip(JSON.stringify(before(t))), false)
   assert.equal(readTrip(JSON.stringify({ ...t, fair: 'yes' })), null)
-  const wild = [0, 1, 2].map((way) => leadsOf('meadow', L0.trips.n, { regions: 1, badges: 0, own: () => false, best: 30 })[way]).findIndex((l) => l.kind !== 'trainer')
-  assert.equal(tripTo(L0, three, 'meadow', wild, leadsOf('meadow', L0.trips.n, { regions: 1, badges: 0, own: () => false, best: 30 })[wild]).fair, undefined, 'only a trainer’s')
+  assert.equal(road(24).fair, true, 'and so does a wild one’s')
 })
 test('a trainer: a win pays as ever, a rout next to nothing, a close loss by the damage, walking out nothing', () => {
   const w = played({ ...duel(), squad: duel().squad.map((e) => ({ ...e, lv: 100 })) }, true), full = xpWon(w.b.foes); assert.equal(w.b.over, 'won')
@@ -63,6 +65,21 @@ test('a trainer: a win pays as ever, a rout next to nothing, a close loss by the
     assert.equal(g.trips.log.at(-1).xp, 0); for (const u of three) assert.equal(paid(g, L0, u), 0, 'nobody learns by leaving'); assert.equal(g.trips.bank, L0.trips.bank - 1)
     assert.equal(late.fold(before(p.t)).trips.log.at(-1).xp, leave < 1 ? 0 : Math.round(full * 0.5), 'one from before pays what it paid')
   }
+})
+
+test('a wild one: leaving teaches nothing, being beaten what was worn off it, and one that goes off by itself half, as ever', () => {
+  const half = Math.round(xpWon([{ lv: 24 }]) * 0.5)
+  const gone = played(road(24), false, { weak: true }); if (gone.b.over === 'fled') assert.equal(late.fold(gone.t).trips.log.at(-1).xp, half, 'the usual pay when it was seen through')
+  const p = played(road(24), false, { leave: 2 }); assert.equal(p.b.over, 'left'); assert.equal(late.fold(p.t).trips.log.at(-1).xp, 0); assert.equal(late.fold(before(p.t)).trips.log.at(-1).xp, half, 'one from before pays what it paid')
+  const far = played(road(1, 60), false, { weak: true }), now = late.fold(far.t).trips.log.at(-1).xp, was = late.fold(before(far.t)).trips.log.at(-1).xp
+  assert.equal(was, Math.round(xpWon([{ lv: 60 }]) * 0.5)); assert.ok(now <= Math.round(xpWon([{ lv: 11 }]) * 0.5), `nobody learns from one far over its head: ${now}`)
+})
+test('a raid: by the damage, nothing for leaving, and a win and an old record as before', () => {
+  const r = L0.trips.raid, foe = raidFoe({ week: r.week, star: r.stars }, L0.trips.best), t = (lv, more = {}) => ({ v: 1, n: raidNumber(late.facts([]).at(-1).day, r.stars, r.tries), place: denPlace(foe.form), way: 0, squad: three.map((u) => { const m = all(L0).find((x) => x.uid === u); return { uid: u, form: m.form, lv } }), foes: [foe], edges: [], acts: [], fair: true, ...more })
+  const full = xpWon([foe]), xp = (x) => { const l = late.fold(x).trips.log.at(-1); assert.ok(l.raid, 'it was the raid'); return l.xp }
+  const rout = played(t(1), true); assert.notEqual(rout.b.over, 'won'); assert.ok(xp(rout.t) <= 6, `${xp(rout.t)}`); assert.equal(xp(before(rout.t)), Math.round(full * 0.5))
+  const out = played(t(50), true, { leave: 3 }); assert.equal(out.b.over, 'left'); assert.equal(xp(out.t), 0)
+  const won = played(t(100), true); assert.equal(won.b.over, 'won'); assert.equal(xp(won.t), full); assert.equal(xp(before(won.t)), full)
 })
 
 const den = game('lair'), D0 = den.fold(), q0 = D0.trips.quests.now, went = all(D0).sort((a, b) => b.xp - a.xp).slice(0, 3)

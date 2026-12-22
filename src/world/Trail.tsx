@@ -14,7 +14,7 @@ import { play } from '../lib/sfx.ts'
 import { useItem, type View as Store } from '../lib/store.ts'
 import { TopLine, TypeSign, typesOf } from './bits.tsx'
 import { paintPath } from './camp.ts'
-import { soilOf } from './Home.tsx'
+import { soilOf, trodden } from './Home.tsx'
 import { campLevel, hitsHard, keepTrip, monOf, squadOf, tripTo } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import { Squad } from './Squad.tsx'
@@ -62,7 +62,7 @@ export function Trail({ view, place, here, nav, onArrive }: { view: Store; place
   const strong = (uid: string): boolean => { const m = monOf(game, uid); return Boolean(m && hitsHard(m, foeTypes)) }
   return (
     <div className="trail">
-      <Place place={place} scenery={sceneryOf(place)} horizon={0.3} seed={`${place}${trips.n}${pace === 'far' ? 'far' : ''}`} className={pace === 'far' ? 'far-side' : ''} paint={(g, v, t) => { if (place !== 'cliff') paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }) }}>
+      <Place place={place} scenery={sceneryOf(place)} horizon={0.3} seed={`${place}${trips.n}${pace === 'far' ? 'far' : ''}`} className={pace === 'far' ? 'far-side' : ''} paint={(g, v, t) => { if (trodden(place)) paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, warm: v.warm, t, soil: soilOf(place) }) }}>
         {(v) => leads.map((l, i) => {
           const [x, y] = here ? [0.5, 0.78] : i === 1 && v.h * v.k < 290 ? [0.53, 0.64] : SPOTS[i], X = v.w * v.k * x, Y = v.h * v.k * y
           const cls = `lead ${i === way ? 'on' : ''} ${!here && l.foes.length && !seen(l) && l.kind !== 'trainer' ? 'unknown' : ''}`
