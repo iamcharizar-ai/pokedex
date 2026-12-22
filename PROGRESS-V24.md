@@ -10,8 +10,8 @@ The rules themselves are in `RULES-V24.md`. `src/world/Battle.tsx` and `tools/ba
 | 1 | Endurance: Google Health cardio through Life OS to a second wind (§4–9, 49–51, 65–72, 80) | `a3bf4af` | `6dd2a97`, `e20ebdc` |
 | 2 | Camp, party, profile and navigation polish | `a3bf4af` | |
 | 3 | Forge as a workshop: facets that stay, a final ritual, replay (§31–33, 83) | `2506235` | `77346c3` |
-| 4 | Gyms won in battle, eight lessons, 129 leader teams, Megas in battle (§35, part of 84) | `cd02bbd` | `0119854` |
-| 5 | Battle Tower and Battle Factory (§36, part of 85) | the commit with this file | the core copy beside it |
+| 4 | Gyms won in battle, eight lessons, 122 leader teams, Megas in battle (§35, part of 84) | `cd02bbd` | `0119854` |
+| 5 | Battle Tower and Battle Factory (§36, part of 85) | `4d805b4` | `3c3a953` |
 
 ## Checked
 
@@ -27,6 +27,11 @@ The rules themselves are in `RULES-V24.md`. `src/world/Battle.tsx` and `tools/ba
 3. **Difficulty** was set with a simple simulated player (`gym-odds.mjs`, `arena-odds.mjs`), never a person.
 4. **Battle.tsx, yours**: after a Tower or Factory fight its button says "Back to camp" but returns to the run; and it could show a gym's rule (`setup.rule`) and use `campStands(game, trip)` before committing a camp fight.
 5. **Cardio judgement calls**: field and court sports count as cardio, circuits and HIIT count as neither; 15 minutes a day, three a week, two banked.
+
+## Before any release
+
+- **Set `V24_START` (`core/trips.ts`) to the release day.** It is 22 Dec 2026. The live app still beats leaders by work alone, so a badge won there after that date would be taken back when these rules replay the same days.
+- Release Pokédex and Life OS together: they share the core.
 
 ## Not verified
 
