@@ -68,13 +68,35 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 - A Pokemon whose Mega Stone is on the Momentum row that day goes into every battle as its Mega.
 - `node tools/gym-odds.mjs` prints how they come out. In Kanto, a player who only hits hardest with a middling team mostly loses to a full guard and mostly wins with it down.
 
-## The Battle Tower and the Battle Factory (`core/arena.ts`, `src/world/Frontier.tsx`)
+## The Battle Tower, Factory and Dome (`core/arena.ts`, `src/world/Frontier.tsx`)
 
 - Seven fights in a row, everyone at level 50, healed between fights. A run costs one trip, at its first fight, and waits for you between floors on any device.
 - **Tower** (3 badges): your own three, the same three to the end, one legend at most. **Factory** (5 badges): rent three of six; after each win one may be traded for one you beat.
-- A win pays 45 coins. Three, five and seven in a row pay a prize once ever each: 2 Rare Candies, 5 Ultra Balls, a Comet Shard, with 10, 15 and 30 gems.
-- No XP, no hearts, no edges from today's work: it is won by playing. The Symbols and legend keys that real days earn are as they were, below the two doors.
-- `node tools/arena-odds.mjs` prints how far a player who only hits hardest gets.
+- **Dome** (7 badges): you see this round's three and the next round's, and send any three of yours; nobody may fight more than four times in a run.
+- A win pays 45 coins. In the Tower and Factory, three, five and seven in a row pay a prize once ever each: 2 Rare Candies, 5 Ultra Balls, a Comet Shard, with 10, 15 and 30 gems.
+- No XP, no hearts, no edges from today's work: it is won by playing. The Symbols, and the one key a week they allow, still come from real days (`src/world/Symbols.tsx`).
+
+## Things to hold, and teams (`core/gear.ts`)
+
+- There is one of each held item, so who holds it is the choice. It works in every fight of a journey day; what it does through the day for the partner is as it was.
+- Five teams can be kept with a name. A Pokémon sent away drops out of them.
+
+## Legends (`core/quests.ts`)
+
+- A Legend key starts a search instead of calling its legend to the camp. Any trip to the place where it lives finds one sign; with all of them found, it is in its lair.
+- What a fight takes off it stays off. Above half it hardly looks at a ball; below, it hits a fifth harder and a ball holds twice as well. A search given up returns the key.
+- Each place keeps marks: five trips, a trainer beaten, and the ones who live there met. All three pay 10 gems once; every place of a region pays 50.
+
+## The Max Den (`core/raid.ts`, `core/dynamax.ts`)
+
+- A new giant every Monday, three stars, each paid once a week. A loss costs the trip and nothing else.
+- Twice its HP, a wall at two thirds and at one third, fifteen turns. A heavy hit splashes the bench unless it is blocked. One of yours may Dynamax once, for three turns.
+- The week's quest, worked at with real tasks, stands beside it unchanged.
+
+## Home (`src/world/{Nursery,Garden,Lab,Mart,Trainer}.tsx`)
+
+- What pays has not changed: steps warm eggs, the first water of a day ripens one harvest, the first logged meal opens one picnic. More pays nothing more, and nothing dies.
+- The journal and the shelf store nothing: both are read from the game's history. Watching an evolution or a hatch again writes nothing.
 
 ## The Forge (`core/facets.ts`, `src/world/forge/`)
 
@@ -104,13 +126,10 @@ Pokemon held, half the rare. The first numbers caught every one in 3.5 turns; th
 
 Bag, Party, Camp, Map, Dex, with the trainer card behind the portrait. `?classic` opens the screens from before.
 
-| Rebuilt | Still the old panel inside a new room |
-|---|---|
-| Camp, trail, battle, result, map, party and storage, one Pokemon (about, moves, growth, story) | Bag contents, Mart, Forge, Lab, Nursery, Garden, Gym, Den, Frontier, Dex, trainer card |
+Every screen of a begun journey is new. The old Gym, Den, Frontier and Mart panels are only reached by a game whose journey has not begun, and by `?classic`.
 
-`?go=<room or tab>` opens one directly (garden, nursery, forge, lab, mart, gym, boss, trainer, day, frontier, map, party, bag, dex), for links from Life OS.
+`?go=<room or tab>` opens one directly (garden, nursery, forge, lab, mart, gym, boss, trainer, day, frontier, quests, map, party, bag, dex), for links from Life OS.
 
 ## Not built yet
 
-The Forge workshop with shards placed one at a time,
-real gym and raid battles, the Frontier's own challenges, the nursery and garden as places, overnight reports, keepsakes room.
+The Battle Arena, Palace, Pike and Pyramid as places to fight; towns as scenes (their services are pins on the map); a morning report of overnight finds; a chosen moment to Mega Evolve inside a battle.
