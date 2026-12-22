@@ -177,7 +177,7 @@ function Growth({ game, m, lv, evoAt, into, ready, partner, busy, onEvolve, onRe
         return (
           <section key={f} className={`mega24 ${forged ? 'has' : ''}`}>
             <span className="mega-art"><img src={still(f, m.shiny)} alt="" width={96} height={96} className={`pix ${forged || game.dex[f] ? '' : 'dim'}`} /><MegaStone mega={f} size={48} /></span>
-            <div><h3>{megaStoneName(f)}</h3>{forged ? <><p>Forged, and yours for good.</p>{partner && <button type="button" className="mini" onClick={() => { useItem('', m.uid, 'show', m.show === 'base' ? f : 'base'); play('click') }}>{m.show === 'base' ? 'Show it as a Mega' : 'Show its ordinary self'}</button>}</> : <ul>
+            <div><h3>{megaStoneName(f)}</h3>{forged ? <><p>Forged, and yours for good. Use it once in any battle.</p>{partner && <button type="button" className="mini" onClick={() => { useItem('', m.uid, 'show', m.show === 'base' ? f : 'base'); play('click') }}>{m.show === 'base' ? 'Show it as a Mega' : 'Show its ordinary self'}</button>}</> : <ul>
               <li className={game.keyStone ? 'ok' : ''}>Key Stone</li><li className={facetsSet(m.facets?.[f]) === FACETS ? 'ok' : ''}>Facets <em>{facetsSet(m.facets?.[f])}/{FACETS}</em></li><li className={m.graduated ? 'ok' : ''}>Fully trained</li><li className={bondOf(m).level >= 5 ? 'ok' : ''}>Best friends</li></ul>}
               {!forged && <button type="button" className="mini" onClick={() => nav.open({ k: 'room', id: 'forge' })}>To the Forge</button>}</div>
           </section>

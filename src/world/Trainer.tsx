@@ -108,9 +108,12 @@ function Rules() {
     ['scope-lens', 'Your day helps', 'The gym, a long walk, code, Arbor, guitar and good sleep each give your team one small edge for the day.'],
     ['key-stone', 'Gyms', 'Your work wears a leader’s guard down. The badge is won by beating them, and a loss can be tried again.'],
     ['red-shard', 'The Forge', 'Three shards finish a Mega Stone. Each stays where you set it, and can be taken back until you place the Key Stone.'],
+    ['comet-shard', 'Mega Evolution', 'Once in any battle, for three turns on the field: other types, more strength, and it moves first. On a day its stone shines on the Momentum row, it lasts the whole battle.'],
     ['soul-dew', 'Legends', 'A Legend key starts a search. Find its signs where it lives, then face it. What you take off it stays off.'],
     ['power-band', 'Raids', 'A new giant every Monday. Break its walls, block its heavy hits, and Dynamax once when it counts.'],
-    ['rainbow-pass', 'The Frontier', 'Everyone fights at level 50. One trip buys a whole run.'],
+    ['rainbow-pass', 'The Frontier', 'Seven halls, everyone at level 50, and one trip buys a whole run. Win a hall for silver; it is harder then, and winning it again is gold.'],
+    ['town-map', 'Towns', 'Somebody in each would like a favour. Your trips do it by themselves, there is no hurry, and the next is asked in the morning.'],
+    ['lunar-wing', 'The night', 'Something small is left by the camp every night, however you slept. A good night adds a berry.'],
     ['mystery-egg', 'Home', 'Steps warm the eggs. Water ripens the garden. A logged meal opens a picnic. More than enough of any of them pays nothing more.'],
   ]
   return <ul className="rules24">{R.map(([icon, name, text]) => <li key={name}><ItemIcon id={icon} size={48} /><div><b>{name}</b><p>{text}</p></div></li>)}</ul>

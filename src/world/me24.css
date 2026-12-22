@@ -20,3 +20,6 @@
 @media (max-height: 640px) { .me-stage { height: 78px; } .me-stage > img:first-child { width: 128px; height: 128px; } }
 
 @media (max-width: 345px) { .me-mon { width: 72px; height: 72px; } .me-stage dd { font-size: 16px; } }
+/* three figures and more still fit beside the two of you */
+.me-stage { min-width: 0; } .me-stage dl { min-width: 0; margin-right: 12px; gap: 6px 10px; } .me-stage dd { font-size: 17px; } .me-stage dt { font-size: 13px; } @media (max-width: 400px) { .me-stage .me-mon { width: 72px; height: 72px; } .me-stage > img:first-child { width: 130px; height: 130px; object-fit: contain; object-position: bottom; } }
+@media (max-width: 345px) { .me-stage { padding: 0 8px 0 12px; } .me-stage .me-mon { width: 60px; height: 60px; margin-left: -6px; } .me-stage dl { padding-left: 4px; margin-right: 0; gap: 5px 8px; } .me-stage dl div { gap: 3px; } .me-stage dd { font-size: 15px; } .me-stage dt { font-size: 12px; } }

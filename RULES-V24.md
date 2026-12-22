@@ -58,6 +58,15 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 - A trip trains the three who go: 18 + 3 x the foe's level XP, half for whoever did not fight, half for a fight not won, nothing for one never begun. Anyone but the partner stops
   one short of fully trained. They evolve when you say so.
 
+## Mega Evolution in a battle (`core/battle.ts` MEGA_TURNS, `src/world/MegaChoice.tsx`)
+
+- Once a battle, with the move you make that turn (`g0` to `g3`; `g0.1` for the second of two stones). Any forged stone works on any day.
+- It moves first that turn, shakes off a status and anything lowered, and keeps what was built up. Types and strength change; the moves and the health do not.
+- It lasts three turns, counted only while it stands in the fight, so it can be called back with turns kept. On a day its stone is on the Momentum row it lasts the whole battle.
+- Before you say so, the screen shows its new types, each strength as a bar, and what every move would now do.
+- A record from before this holds the Mega as the form that walked in, and plays exactly as it did.
+- In the den it is Mega Evolution or Dynamax for one Pokemon, never both. The Palace allows neither.
+
 ## Gyms (`core/gymfight.ts`, `src/world/Gym.tsx`)
 
 - Each day's pillars lower the leader's **guard** exactly as they used to take HP. The guard is levels: untouched, their team is 6 levels over their mark; worn to nothing, it is at it.
@@ -65,16 +74,38 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 - Losing takes nothing but the trip, and wears the guard by 15%. There is no waiting to try again. The gym says how near the last try was and what the one left standing is weak to.
 - Each of a league's eight gyms teaches one thing: types, cover, speed, conditions, home ground, teamwork, a giant or Mega at the end, everything. The Elite Four and Champions reuse them.
 - Every league has its own teams: a signature Pokemon each, the others picked once from the leader's type.
-- A Pokemon whose Mega Stone is on the Momentum row that day goes into every battle as its Mega.
 - `node tools/gym-odds.mjs` prints how they come out. In Kanto, a player who only hits hardest with a middling team mostly loses to a full guard and mostly wins with it down.
 
-## The Battle Tower, Factory and Dome (`core/arena.ts`, `src/world/Frontier.tsx`)
+## The Battle Frontier (`core/arena.ts`, `core/halls.ts`, `src/world/{Frontier,Halls,HallBits}.tsx`)
 
-- Seven fights in a row, everyone at level 50, healed between fights. A run costs one trip, at its first fight, and waits for you between floors on any device.
-- **Tower** (3 badges): your own three, the same three to the end, one legend at most. **Factory** (5 badges): rent three of six; after each win one may be traded for one you beat.
-- **Dome** (7 badges): you see this round's three and the next round's, and send any three of yours; nobody may fight more than four times in a run.
-- A win pays 45 coins. In the Tower and Factory, three, five and seven in a row pay a prize once ever each: 2 Rare Candies, 5 Ultra Balls, a Comet Shard, with 10, 15 and 30 gems.
-- No XP, no hearts, no edges from today's work: it is won by playing. The Symbols, and the one key a week they allow, still come from real days (`src/world/Symbols.tsx`).
+An island with seven halls. Everyone is at level 50. A run is seven steps, costs one trip at the first, and waits for you on any device. No XP, no hearts, no edges from today's work.
+
+| Hall | Badges | What it asks |
+|---|---|---|
+| Tower | 3 | The same three, seven floors, healed between |
+| Factory | 5 | Rent three of six; after a win, trade one for one you beat |
+| Dome | 7 | You see the next round too. Any three each time, nobody more than four times |
+| Arena | 9 | Three turns to a pair, then judges: who attacked, how well it landed, who is less hurt. No switching |
+| Palace | 11 | You ask for an attack, care or a trick; each answers by its temper (from its nature), which being hurt changes. The odds are on the buttons |
+| Pike | 13 | Three doors in each hall, with a true but incomplete hint at each. Nothing heals unless you find a rest |
+| Pyramid | 16 | Three ways down, darker ones holding more foes and more finds. Health and finds carry on. Climb out with the pot, or go on; falling costs half of it |
+
+- Three, five and seven in a run pay once ever. The seventh is each hall's own: Comet Shard, Amulet Coin, Lucky Punch, Expert Belt, Soothe Bell, Old Charm, Rocky Helmet.
+- Winning a hall is **silver**, and from then on everybody in it is stronger. Winning it again is **gold**: 40 gems and a Comet Shard, once.
+- A win pays 45 coins (Pyramid: only what its pot holds, up to 780).
+- The Symbols, and the one key a week they allow, still come from real days (`src/world/Symbols.tsx`).
+
+## Towns and favours (`core/towns.ts`, `src/world/Town.tsx`)
+
+- Dewfall Village (Mart, Lab, Nursery, Garden), Redstep Halt (Gym, Den), Cinder Gate (Forge, Frontier). They replace the eight pins on the map.
+- Somebody in each asks for one thing: go somewhere, win, win with a type, meet who lives there, or hand over berries. Trips are counted by themselves; only handing over is a tap.
+- There is no deadline. Thanks (90 to 150 coins and a few balls or a Rare Candy) wait in Collect, and the next is asked the morning after. The fifth in a town gives 10 gems, 3 Rare Candies and a keepsake.
+
+## The night (`core/towns.ts` nightFind, `src/world/Morning.tsx`)
+
+- Every morning but the first: a berry or two, 30 to 60 coins, a ball, or a stranger who passed by and is now in the Dex as seen.
+- It never asks how you slept. A sleep score of 75 or more adds one berry; a poor or missing one takes nothing.
+- The report shows once a day across devices, with the egg and, when there is one, something worth remembering from a week to a year ago today.
 
 ## Things to hold, and teams (`core/gear.ts`)
 
@@ -92,11 +123,15 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 - A new giant every Monday, three stars, each paid once a week. A loss costs the trip and nothing else.
 - Twice its HP, a wall at two thirds and at one third, fifteen turns. A heavy hit splashes the bench unless it is blocked. One of yours may Dynamax once, for three turns.
 - The week's quest, worked at with real tasks, stands beside it unchanged.
+- A Pokemon's own Gigantamax form does one thing growing alone cannot: keeps hurting for three turns, takes four pieces off a wall, heals everyone a sixth, always lands its status,
+  goes through a wall undimmed, or stops the next heavy hit (`GMAX`, one for every form that has one).
+- The last turn is written to the ledger before it is played, as in every other battle.
 
 ## Home (`src/world/{Nursery,Garden,Lab,Mart,Trainer}.tsx`)
 
 - What pays has not changed: steps warm eggs, the first water of a day ripens one harvest, the first logged meal opens one picnic. More pays nothing more, and nothing dies.
-- The journal and the shelf store nothing: both are read from the game's history. Watching an evolution or a hatch again writes nothing.
+- A harvest is one berry. Each bed names its berry and grows its own plant; the number of that berry in your Bag is shown when you choose the bed.
+- The journal and the shelf store nothing: both are read from the game's history and from what Arbor's and Woodshed's evidence adds up to (`core/deeds.ts` in each). Those milestones pay nothing. Watching an evolution or a hatch again writes nothing.
 
 ## The Forge (`core/facets.ts`, `src/world/forge/`)
 
@@ -111,6 +146,7 @@ deleted later (it has to be missing from two reads six hours apart), the trip it
 - The levels are written down because a habit ticked later the same day raises them and must not rewrite a fight already fought.
 - Trips are numbered. The same number twice (sent twice, or two devices) counts once, the first one.
 - A ball or berry that was not in the Bag when the trip is replayed is passed over: it catches nothing and is not paid for. Three plain balls come with a trip, never a fourth.
+- Rows sent up together share the server's stamp, so the device's clock and then the row's id decide between them (`core/order.ts`): an open phone and a fresh one now read the same order.
 - A trip whose number is ahead of the count still stands (a correction to an earlier day can void one, and must not strand the ones after it).
 - A fight with the Pokemon by the camp names the day it came. If it has gone since, nothing is caught twice and its successor is not touched.
 - A tick taken back never takes a trip or a catch away: the count goes below nothing and the next trips pay it back.
@@ -128,8 +164,8 @@ Bag, Party, Camp, Map, Dex, with the trainer card behind the portrait. `?classic
 
 Every screen of a begun journey is new. The old Gym, Den, Frontier and Mart panels are only reached by a game whose journey has not begun, and by `?classic`.
 
-`?go=<room or tab>` opens one directly (garden, nursery, forge, lab, mart, gym, boss, trainer, day, frontier, quests, map, party, bag, dex), for links from Life OS.
+`?go=<room or tab>` opens one directly (garden, nursery, forge, lab, mart, gym, boss, trainer, day, frontier, quests, dewfall, halt, gate, map, party, bag, dex), for links from Life OS.
 
 ## Not built yet
 
-The Battle Arena, Palace, Pike and Pyramid as places to fight; towns as scenes (their services are pins on the map); a morning report of overnight finds; a chosen moment to Mega Evolve inside a battle.
+An illustrated Level Road and a trainer's room to arrange keepsakes in. The shelf holds them for now.
