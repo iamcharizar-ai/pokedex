@@ -1,7 +1,7 @@
 // The head of a trail: three ways on, who goes with you, and set out. Also the one place you meet the wild Pokemon standing by your camp.
 // What can be seen of a way is a shape in the grass, its types and its level: enough to choose a team for, not enough to be told the answer.
-import { meadow } from './Meadow.ts'
-import { useMemo, useState } from 'react'
+import { sceneryOf } from './scenes/index.ts'
+import { useState } from 'react'
 import { nameOf } from '../../core/fold.ts'
 import { itemName } from '../../core/economy.ts'
 import { SPECIES } from '../../core/species.ts'
@@ -24,7 +24,6 @@ const SPOTS: [number, number][] = [[0.22, 0.73], [0.53, 0.535], [0.82, 0.75]]
 const RARE: Record<string, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', L: 'Legendary' }
 
 export function Trail({ view, place, here, nav, onArrive }: { view: Store; place: Biome; here: boolean; nav: Nav; onArrive: (b: Biome) => void }) {
-  const valley = useMemo(meadow, [])
   const { game } = view, { trips, wild } = game
   // a second wind changes what the trip is for: past the turning, or every road out. Without one there is only the path
   const [pace, setPace] = useState<Pace | null>(null)
@@ -63,7 +62,7 @@ export function Trail({ view, place, here, nav, onArrive }: { view: Store; place
   const strong = (uid: string): boolean => { const m = monOf(game, uid); return Boolean(m && hitsHard(m, foeTypes)) }
   return (
     <div className="trail">
-      <Place place={place} scenery={place === 'meadow' ? valley : undefined} horizon={0.3} seed={`${place}${trips.n}${pace === 'far' ? 'far' : ''}`} className={pace === 'far' ? 'far-side' : ''} paint={(g, v, t) => { if (place !== 'cliff') paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }) }}>
+      <Place place={place} scenery={sceneryOf(place)} horizon={0.3} seed={`${place}${trips.n}${pace === 'far' ? 'far' : ''}`} className={pace === 'far' ? 'far-side' : ''} paint={(g, v, t) => { if (place !== 'cliff') paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }) }}>
         {(v) => leads.map((l, i) => {
           const [x, y] = here ? [0.5, 0.78] : i === 1 && v.h * v.k < 290 ? [0.53, 0.64] : SPOTS[i], X = v.w * v.k * x, Y = v.h * v.k * y
           const cls = `lead ${i === way ? 'on' : ''} ${!here && l.foes.length && !seen(l) && l.kind !== 'trainer' ? 'unknown' : ''}`

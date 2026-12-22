@@ -16,6 +16,7 @@ import { Hp, TypeSign, typesOf } from './bits.tsx'
 import { burst, come, faint, flinch, glow, number, shake, strike, throwBall, wait } from './fight.ts'
 import { ARENAS, readArenaNumber, ROUNDS } from '../../core/arena.ts'
 import { lakeside } from './Lakeside.ts'
+import { sceneryOf } from './scenes/index.ts'
 import { stadium } from './Stadium.ts'
 import { isTrialTrip } from '../../core/trials.ts'
 import { gymLeader, readGymNumber, LESSONS } from '../../core/gymfight.ts'
@@ -45,7 +46,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
     const gym = readGymNumber(trip.n)
     return gym || isTrialTrip(trip.n) || readArenaNumber(trip.n)
       ? stadium((gym && gymLeader(gym)?.type) || typesOf(trip.foes[0].form)[0])
-      : trip.place === 'meadow' ? lakeside : undefined
+      : trip.place === 'meadow' ? lakeside : sceneryOf(trip.place)
   }, [trip.n, trip.place])
   const judged = setup.rule?.id === 'judge', moody = setup.rule?.id === 'mood'
   const prompt = judged ? 'Three turns, and then the judges.' : moody ? 'Ask, and it does as its temper lets it.' : setup.rule && setup.rule.id in LESSONS ? LESSONS[setup.rule.id as keyof typeof LESSONS].text : arena ? `${ARENAS[arena.id].name} · Floor ${arena.round + 1} of ${ROUNDS}` : ''

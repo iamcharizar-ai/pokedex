@@ -15,7 +15,7 @@ import { Stage } from '../screens/Stage.tsx'
 import { spriteScale } from './layout.ts'
 import { lightAt, litFilter, lookOf, type Ctx, type Layout, type Spot } from '../screens/stage.ts'
 
-export interface View { w: number; h: number; k: number; lay: Layout; dark: number }
+export interface View { w: number; h: number; k: number; lay: Layout; dark: number; /** 0 to 1 of dawn or dusk */ warm?: number; /** a battle: `lay.foe` and `lay.me` are stood on */ pads?: boolean }
 export interface PlaceProps {
   place: Biome
   /** where the ground begins, as a share of the height (or worked out from the size, in screen pixels) */
@@ -54,7 +54,7 @@ export function Place({ place, horizon = 0.44, foe, me, meType, seed, paint, sce
   const s = { lay, minutes, score: null, theme: sceneItem(place), biome: place, seed: seed ?? place, partnerTc: meType ? typeColor(meType) : undefined, bare: !foe }
   const look = lookOf({ ...s, t: 0 })
   const light = look.cave ? { b: 0.86, s: 0.9, warm: 0 } : lightAt(look.minutes, 0)
-  const v: View = { w, h, k, lay, dark: look.dark }
+  const v: View = { w, h, k, lay, dark: look.dark, warm: light.warm, pads: Boolean(foe) }
   return (
     <div ref={root} className={`wplace ${className}`} data-dark={look.dark > 0.5 || undefined} style={{ ['--lit' as string]: litFilter(light) } as CSSProperties}>
       {cw > 0 && (scenery ? <Paint v={v} paint={scenery} /> : <Stage k={k} s={s} label="" />)}
