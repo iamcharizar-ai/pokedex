@@ -8,8 +8,8 @@ import { ITEMS } from '../linked/woodshed/course.ts'
 import { statsOf, type ShedState } from '../linked/woodshed/model.ts'
 
 /** Pass events oldest first, and the folded Woodshed state. */
-export function marksOf(events: LedgerEvent[], shed: ShedState): Record<string, DayMarks> {
-  const out: Record<string, DayMarks> = strongMarks(events)
+export function marksOf(events: LedgerEvent[], shed: ShedState, journey: string | null = null): Record<string, DayMarks> {
+  const out: Record<string, DayMarks> = strongMarks(events, journey)
   const add = (day: string, k: 'clean' | 'owned', n = 1) => { (out[day] ??= {})[k] = (out[day][k] ?? 0) + n }
 
   // ── Woodshed: a clean day is a log that felt clean at the target tempo; a song part is owned on the day its last clean day fell ──

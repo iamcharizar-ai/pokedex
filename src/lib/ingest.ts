@@ -17,7 +17,9 @@ const SLEEP = 'sleep-before-10'
 const BED_BY = '22:30'
 const EPOCH = '1970-01-01'
 
-export const TYPES = ['tick', 'untick', 'workout', 'workout_clear', 'workout_delete', 'skill', 'plan', 'guitar', 'guitar_plan', BODY_EVENT, USE_EVENT, LIST_EVENT, CARD_EVENT, BOSS_DAY_EVENT, DAY_START_EVENT]
+export const TYPES = ['tick', 'untick', 'workout', 'workout_clear', 'workout_delete', 'skill', 'plan', 'lesson', 'guitar', 'guitar_plan', BODY_EVENT, USE_EVENT, LIST_EVENT, CARD_EVENT, BOSS_DAY_EVENT, DAY_START_EVENT]
+
+const ARBOR = new Set(['skill', 'plan', 'lesson', 'workout', 'workout_delete'])
 
 /** The habit library from the newest `config` event. */
 export function habitsFrom(config: LedgerEvent | undefined): HabitLite[] {
@@ -60,9 +62,9 @@ export function ingest(events: LedgerEvent[], config: LedgerEvent | undefined, t
   return {
     habits: habitsFrom(config),
     ticks,
-    arbor: foldArbor(emptyArbor(), sorted.filter((e) => e.type === 'skill' || e.type === 'plan')),
+    arbor: foldArbor(emptyArbor(), sorted.filter((e) => ARBOR.has(e.type))),
     shed,
-    marks: marksOf(sorted, shed),
+    marks: marksOf(sorted, shed, journeyFrom(events)),
     lists: listsOf(sorted),
     body: bodyOf(sorted),
     uses: usesOf(sorted),
