@@ -29,10 +29,12 @@ import { onNote, type Note } from '../lib/toast.ts'
 import { readArenaNumber, type ArenaId } from '../../core/arena.ts'
 import { Arena } from './Frontier.tsx'
 import { keptTrip } from './outing.ts'
+import { TOWNS, type TownId } from '../../core/towns.ts'
+import { Town } from './Town.tsx'
 import { navStack, type NavStack } from './navstack.ts'
 
 export type Tab = 'bag' | 'party' | 'home' | 'map' | 'dex'
-export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string } | { k: 'room'; id: RoomId } | { k: 'arena'; id: ArenaId }
+export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string } | { k: 'room'; id: RoomId } | { k: 'arena'; id: ArenaId } | { k: 'town'; id: TownId }
 export interface Nav { open: (o: Over) => void; swap: (o: Over) => void; back: () => void; go: (t: Tab) => void }
 
 const TABS: [Tab, string, string][] = [['bag', 'Bag', 'explorer-kit'], ['party', 'Party', ''], ['home', 'Camp', 'poke-ball'], ['map', 'Map', 'town-map'], ['dex', 'Dex', 'journal']]
@@ -42,6 +44,7 @@ const asked = (): Over | Tab | null => {
   const go = new URLSearchParams(location.search).get('go') ?? (location.hash === '#garden' ? 'garden' : null)
   if (!go) return null
   if (TABS.some(([t]) => t === go)) return go as Tab
+  if (go in TOWNS) return { k: 'town', id: go as TownId }
   return ['garden', 'nursery', 'forge', 'lab', 'mart', 'gym', 'boss', 'trainer', 'day', 'frontier', 'quests'].includes(go) ? { k: 'room', id: go as RoomId } : null
 }
 
@@ -94,6 +97,7 @@ export function Shell() {
       case 'trail': return <Trail view={view} place={o.place} here={Boolean(o.here)} nav={nav} onArrive={setPlace} />
       case 'battle': return isRaidTrip(o.trip.n) ? <Raid view={view} trip={o.trip} nav={nav} /> : <Battle view={view} trip={o.trip} nav={nav} />
       case 'mon': return <MonProfile game={game} facts={view.facts} uid={o.uid} nav={nav} />
+      case 'town': return <Town game={game} id={o.id} nav={nav} />
       case 'arena': return <Arena game={game} id={o.id} nav={nav} />
       case 'room': return <Room id={o.id} view={view} nav={nav} />
     }

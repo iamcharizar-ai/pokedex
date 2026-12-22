@@ -23,6 +23,7 @@ import { campLayout, type CampLayout } from './layout.ts'
 import { called, everyone } from './outing.ts'
 import { Place, Stand, type View } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
+import { Morning, nightKey } from './Morning.tsx'
 
 const SOIL: Partial<Record<Biome, string>> = { shore: '#e2c98c', snow: '#cfd9ec', volcano: '#6a5450', ruins: '#a39db4', steel: '#9aa2b0', cave: '#7a6b5c', canyon: '#c98a55', marsh: '#7d7a4c', plain: '#c9ab62' }
 export const soilOf = (b: Biome): string => SOIL[b] ?? '#c79a63'
@@ -77,6 +78,8 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   const [seeing, setSeeing] = useState<Change | null>(null)
   useEffect(() => { if (!covered && !seeing && grew && (grew.kind === 'evolve' || grew.kind === 'itemevo')) { setSeeing({ from: grew.from, to: grew.form, shiny: partner.shiny, lv: levelOf(partner.xp), name: called(partner, nameOf(grew.from)) }); markTold([newsKey(grew)]) } }, [covered, grew && newsKey(grew)])
   const grow = readyToGrow(game)
+  // the first look at the camp this morning
+  const night = trips.night, morning = !covered && !seeing && !grew && night?.day === game.today.day && !view.told.has(nightKey(night.day)) ? night : null
   const standing = wild && !wild.caught ? wild : null
   const leader = leaderOf(game.league.index, game.league.slot)
   const act = grow[0] ? { word: 'Evolve', note: nameOf(grow[0].form), tone: 'crystal', go: () => nav.open({ k: 'mon', uid: grow[0].uid }) }
@@ -89,6 +92,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   return (
     <div className="home24" ref={stage}>
       {seeing && <Ceremony change={seeing} onDone={() => setSeeing(null)} />}
+      {morning && <Morning game={game} facts={facts} deeds={view.deeds} onDone={() => markTold([nightKey(morning.day)])} />}
       <Place place={place} horizon={(w, h) => campLayout(w, h).horizon} paint={paintCamp(place)}>
         {(v) => {
           const c = campLayout(v.w * v.k, v.h * v.k)

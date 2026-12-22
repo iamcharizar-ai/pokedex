@@ -1,6 +1,6 @@
 // The region map: where you are, where you have been, and what is still under the mist. Tap a place to look at it, and set out from there.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { leaderOf, nameOf, type Game } from '../../core/fold.ts'
+import { nameOf, type Game } from '../../core/fold.ts'
 import { SPECIES } from '../../core/species.ts'
 import { PLACE_INFO, placeFolk } from '../../core/places.ts'
 import { PLACE_IDS, reachable, ROUTES, SCOUT, scouted, type Biome } from '../../core/trips.ts'
@@ -10,7 +10,8 @@ import { play } from '../lib/sfx.ts'
 import { Boots } from './Home.tsx'
 import { placeState } from '../../core/quests.ts'
 import { legendKeys } from './Quests.tsx'
-import { AT, MAP_H, MAP_W, regionPixels, SPOTS } from './region.ts'
+import { AT, MAP_H, MAP_W, regionPixels, TOWN_AT } from './region.ts'
+import { TOWN_IDS, TOWNS } from '../../core/towns.ts'
 import type { Nav } from './Shell.tsx'
 
 export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav }) {
@@ -34,7 +35,7 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
   useEffect(() => { const el = box.current; if (el) el.scrollTop = AT[here][1] * k - el.clientHeight * 0.42 }, [k])
   const r = ROUTES[sel], isOpen = open.includes(sel), isNear = near.includes(sel), done = trips.at[sel] ?? 0
   const folk = placeFolk(sel).filter((id) => (SPECIES[id].g ?? 9) <= game.regions), met = folk.filter((id) => game.dex[id])
-  const leader = leaderOf(game.league.index, game.league.slot), quest = trips.quests.now, keys = legendKeys(game).length
+  const quest = trips.quests.now, keys = legendKeys(game).length
   const at = trips.log.filter((l) => l.place === sel && !l.gym && !l.arena && !l.lair && !l.raid && l.kind !== 'here'), asks = placeState(sel, at.length, at.filter((l) => l.kind === 'trainer' && l.how === 'won').length, folk, (id) => Boolean(game.dex[id]))
   return (
     <div className="maptab">
@@ -52,21 +53,18 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
               </button>
             )
           })}
-          {SPOTS.filter((s) => { const i = PLACE_IDS.reduce((a, b) => (Math.hypot(AT[b][0] - s.at[0], AT[b][1] - s.at[1]) < Math.hypot(AT[a][0] - s.at[0], AT[a][1] - s.at[1]) ? b : a), 'meadow' as Biome); return s.id === 'gym' || s.id === 'forge' || s.id === 'boss' || s.id === 'frontier' || open.includes(i) }).map((s) => (
-            <button key={s.id} type="button" className="spot24" style={{ left: s.at[0] * k, top: s.at[1] * k }} onClick={() => nav.open({ k: 'room', id: s.id })}>{s.id === 'gym' && leader ? `${leader.name}’s Gym` : s.name}</button>
-          ))}
+          {TOWN_IDS.map((t) => { const [x, y] = TOWN_AT[t], f = trips.towns[t].now, ready = f?.kind === 'give' && (game.inv[f.item!] ?? 0) >= f.need; return <button key={t} type="button" className="town-pin" style={{ left: x * k, top: y * k }} onClick={() => nav.open({ k: 'town', id: t })} aria-label={`${TOWNS[t].name}${ready ? ', you have what they asked for' : ''}`}><b>{TOWNS[t].name}{ready && <i aria-hidden>!</i>}</b></button> })}
         </div>
       </div>
       <section className={`map-card ${isOpen ? '' : 'shut'}`} aria-live="polite">
         <div className="map-card-h">
           <h2>{isOpen || isNear ? r.name : 'Under the mist'}</h2>
-          {isOpen && <span className="map-lv">{done > 0 ? `${done} ${done === 1 ? 'trip' : 'trips'}` : 'Unexplored'}</span>}
+          {isOpen && <span className="map-lv">{folk.length > 0 && <b>{met.length === folk.length ? `All ${folk.length} met` : `${met.length} of ${folk.length} met`}</b>}{done > 0 ? `${done} ${done === 1 ? 'trip' : 'trips'}` : 'No trips yet'}</span>}
         </div>
         <p>{isOpen ? r.line : isNear ? `Go out beside it ${SCOUT - scouted(sel, trips.reach)} more ${SCOUT - scouted(sel, trips.reach) === 1 ? 'time' : 'times'} and you will find the way in.` : 'No road from here goes that far yet.'}</p>
         {isOpen && folk.length > 0 && (
           <div className="folk" aria-label={`${met.length} of ${folk.length} met here`}>
             {[...met, ...folk.filter((id) => !game.dex[id])].slice(0, 7).map((id) => <img key={id} src={still(id)} alt={game.dex[id] ? nameOf(id) : 'Not met yet'} width={96} height={96} className={`pix ${game.dex[id] ? '' : 'dim'}`} />)}
-            <small><b>{met.length}</b>/{folk.length}</small>
           </div>
         )}
         {isOpen && !trips.done[sel] && <ul className="asks" aria-label="What is left to do here">{asks.map((a) => <li key={a.id} className={a.have >= a.need ? 'on' : ''}><i aria-hidden>{a.have >= a.need ? '✓' : a.have}</i><span>{a.id === 'walk' ? `${a.need} trips` : a.id === 'duel' ? 'Beat a trainer' : `Meet ${a.need} kinds`}</span></li>)}</ul>}

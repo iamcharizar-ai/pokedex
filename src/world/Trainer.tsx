@@ -13,6 +13,7 @@ import { play } from '../lib/sfx.ts'
 import { TopLine } from './bits.tsx'
 import { Ceremony } from './Evolve.tsx'
 import { journalOf, keepsakesOf, search, type Entry, type Keepsake, type Kind } from './journal.ts'
+import type { Deed } from './deeds.ts'
 import { Hatching } from './Nursery.tsx'
 import { called, monOf } from './outing.ts'
 import type { Nav } from './Shell.tsx'
@@ -22,7 +23,7 @@ const PAGES: [Page, string][] = [['shelf', 'Shelf'], ['journal', 'Journal'], ['b
 const long = (day: string) => new Date(day + 'T12:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
 const year = (day: string) => new Date(day + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 
-export function TrainerRoom({ game, facts, nav }: { game: Game; facts: DayFacts[]; nav: Nav }) {
+export function TrainerRoom({ game, facts, deeds, nav }: { game: Game; facts: DayFacts[]; deeds: () => Deed[]; nav: Nav }) {
   const [page, setPage] = useState<Page>('shelf'), [rules, setRules] = useState(false), t = game.trainer
   return (
     <div className="me24">
@@ -34,8 +35,8 @@ export function TrainerRoom({ game, facts, nav }: { game: Game; facts: DayFacts[
         <>
           <div className="me-tabs" role="tablist">{PAGES.map(([id, n]) => <button key={id} type="button" role="tab" aria-selected={page === id} onClick={() => { setPage(id); play('tap') }}>{n}</button>)}</div>
           <main className="w-scroll me-page" key={page} role="tabpanel">
-            {page === 'shelf' && <Shelf game={game} facts={facts} nav={nav} />}
-            {page === 'journal' && <Journal game={game} facts={facts} nav={nav} />}
+            {page === 'shelf' && <Shelf game={game} facts={facts} deeds={deeds} nav={nav} />}
+            {page === 'journal' && <Journal game={game} facts={facts} deeds={deeds} nav={nav} />}
             {page === 'badges' && <Badges game={game} />}
             {page === 'goals' && <Goals game={game} />}
           </main>
@@ -50,8 +51,8 @@ function Thing({ k, size }: { k: Keepsake; size: 48 | 96 }) {
   if (k.art === 'mon' && k.form) return <span className="polaroid" style={{ width: size, height: size }}><img src={still(k.form)} alt="" className="pix" /></span>
   return <ItemIcon id={k.icon} size={size} />
 }
-function Shelf({ game, facts, nav }: { game: Game; facts: DayFacts[]; nav: Nav }) {
-  const all = useMemo(() => keepsakesOf(game, facts), [game, facts]), [sel, setSel] = useState<string | null>(null), k = all.find((x) => x.id === sel) ?? all[all.length - 1], rows = Array.from({ length: Math.max(2, Math.ceil(all.length / 4)) }, (_, i) => all.slice(i * 4, i * 4 + 4)), m = k?.uid ? monOf(game, k.uid) : undefined
+function Shelf({ game, facts, deeds, nav }: { game: Game; facts: DayFacts[]; deeds: () => Deed[]; nav: Nav }) {
+  const all = useMemo(() => keepsakesOf(game, facts, deeds()), [game, facts]), [sel, setSel] = useState<string | null>(null), k = all.find((x) => x.id === sel) ?? all[all.length - 1], rows = Array.from({ length: Math.max(2, Math.ceil(all.length / 4)) }, (_, i) => all.slice(i * 4, i * 4 + 4)), m = k?.uid ? monOf(game, k.uid) : undefined
   return (
     <div className="shelf24">
       <div className="case">{rows.map((r, i) => <div key={i} className="plank">{r.map((x) => <button key={x.id} type="button" className={x.id === k?.id ? 'on' : ''} aria-pressed={x.id === k?.id} onClick={() => { setSel(x.id); play('tap') }} aria-label={x.name}><Thing k={x} size={48} /></button>)}</div>)}</div>
@@ -61,8 +62,8 @@ function Shelf({ game, facts, nav }: { game: Game; facts: DayFacts[]; nav: Nav }
 }
 
 const FILTERS: [Kind | 'big' | null, string][] = [[null, 'Everything'], ['big', 'To remember'], ['you', 'You'], ['mon', 'Pokémon'], ['fight', 'Battles'], ['find', 'Finds']]
-function Journal({ game, facts, nav }: { game: Game; facts: DayFacts[]; nav: Nav }) {
-  const all = useMemo(() => journalOf(game, facts), [game, facts]), [kind, setKind] = useState<Kind | 'big' | null>(null), [words, setWords] = useState(''), [n, setN] = useState(20), [again, setAgain] = useState<Entry | null>(null)
+function Journal({ game, facts, deeds, nav }: { game: Game; facts: DayFacts[]; deeds: () => Deed[]; nav: Nav }) {
+  const all = useMemo(() => journalOf(game, facts, deeds()), [game, facts]), [kind, setKind] = useState<Kind | 'big' | null>(null), [words, setWords] = useState(''), [n, setN] = useState(20), [again, setAgain] = useState<Entry | null>(null)
   const list = useMemo(() => search(all, { kind, words }), [all, kind, words]), a = again?.again
   return (
     <div className="journal24">

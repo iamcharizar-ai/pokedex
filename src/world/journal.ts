@@ -6,9 +6,11 @@ import { itemName } from '../../core/economy.ts'
 import { LEAGUES } from '../../core/gyms.ts'
 import { REGIONS } from '../../core/rules.ts'
 import { ROUTES } from '../../core/trips.ts'
-import { ARENAS } from '../../core/arena.ts'
+import { ARENA_IDS, ARENAS, brainOf, ROUNDS } from '../../core/arena.ts'
 import { SPECIES } from '../../core/species.ts'
 import { FACILITIES } from '../../core/frontier.ts'
+import type { Deed } from './deeds.ts'
+import { TOWNS, TOWN_IDS } from '../../core/towns.ts'
 import { megaStoneName } from '../lib/stone-names.ts'
 
 export type Kind = 'you' | 'mon' | 'fight' | 'find'
@@ -17,7 +19,9 @@ export interface Day { day: string; entries: Entry[] }
 const comma = (n: number) => n.toLocaleString('en-IN')
 const count = (n: number, one: string, many = `${one}s`) => `${n === 1 ? 'a' : n} ${n === 1 ? one : many}`
 
-export function journalOf(g: Game, facts: readonly DayFacts[]): Day[] {
+/** What a floor is called in each hall, and what a room of the Pike or the Pyramid was. */
+const ROOM: Record<string, string> = { rest: 'a warm room', ail: 'spores', gift: 'coins in the dust', skip: 'a way round' }
+export function journalOf(g: Game, facts: readonly DayFacts[], deeds: readonly Deed[] = []): Day[] {
   const days = new Map<string, Entry[]>(), put = (day: string, e: Entry) => { const l = days.get(day); if (l) l.push(e); else days.set(day, [e]) }
   // what you did comes first on a day: it is what the rest came from
   for (const f of facts) {
@@ -28,6 +32,8 @@ export function journalOf(g: Game, facts: readonly DayFacts[]): Day[] {
     if ((b?.cardioMin ?? 0) >= 15) put(f.day, { kind: 'you', icon: 'swift-wing', text: `${b!.cardioMin} minutes of cardio.` })
     if ((b?.steps ?? 0) >= 12000) put(f.day, { kind: 'you', icon: 'float-stone', text: `You walked ${comma(b!.steps!)} steps.` })
   }
+  // what practice added up to, as Arbor and Woodshed tell it
+  for (const d of deeds) put(d.day, { kind: 'you', icon: d.source === 'arbor' ? 'quick-claw' : 'poke-flute', text: `${d.title}. ${d.line}`, ...(d.size >= 3 ? { big: true as const } : {}) })
   for (const d of g.days) if (d.perfect) put(d.day, { kind: 'you', icon: 'star-piece', text: 'A perfect day, start to finish.', big: true })
   for (const m of g.moments) {
     switch (m.kind) {
@@ -51,7 +57,10 @@ export function journalOf(g: Game, facts: readonly DayFacts[]): Day[] {
   }
   for (const l of g.trips.log) {
     const at = l.place ? ROUTES[l.place].name : '', foe = l.form ? nameOf(l.form) : ''
-    if (l.arena) put(l.day, { kind: 'fight', icon: 'rainbow-pass', text: `${ARENAS[l.arena.id].name}, floor ${l.arena.round + 1}: ${l.how === 'won' ? 'won' : 'the run ended'}.` })
+    if (l.arena) {
+      const a = l.arena, name = ARENAS[a.id].name, top = a.round === ROUNDS - 1 && l.how === 'won'
+      put(l.day, top ? { kind: 'fight', icon: 'rainbow-pass', text: `You beat ${brainOf(a.id)}, and the ${name} is yours.`, big: true } : { kind: 'fight', icon: 'rainbow-pass', text: `${name}, ${a.round + 1} of ${ROUNDS}: ${l.how === 'won' ? 'won' : l.how === 'found' ? ROOM[a.room ?? ''] ?? 'nobody there' : a.id === 'pyramid' && l.how === 'left' ? `you climbed out with ${a.out ?? 0} coins` : 'the run ended'}.` })
+    }
     else if (l.raid) put(l.day, { kind: 'fight', icon: 'power-band', text: l.how === 'won' ? `Star ${l.raid.star + 1} from the giant ${foe.replace(/-Gmax$/, '')}.` : `The storm put you out of the den.`, form: l.form, ...(l.how === 'won' ? { big: true as const } : {}) })
     else if (l.gym) { if (l.how !== 'won') put(l.day, { kind: 'fight', icon: 'expert-belt', text: `${leaderOf(l.gym.league, l.gym.slot)?.name ?? 'The leader'} held on. ${l.gym.down} of ${l.gym.of} went down.` }) }
     else if (l.lair) put(l.day, l.how === 'caught' ? { kind: 'mon', icon: 'master-ball', text: `${foe}, in its lair at ${at}. It came with you.`, uid: l.uid, form: l.form, shiny: l.shiny, big: true } : { kind: 'fight', icon: 'soul-dew', text: `You faced ${foe} at ${at}. ${Math.round(l.lair.left * 100)}% of its strength is left.`, form: l.form })
@@ -60,6 +69,8 @@ export function journalOf(g: Game, facts: readonly DayFacts[]): Day[] {
     else if (l.kind === 'find' && l.item) put(l.day, { kind: 'find', icon: l.item, text: `Found at ${at}: ${l.count && l.count > 1 ? `${l.count} × ` : ''}${itemName(l.item)}.` })
     if (l.found?.length) put(l.day, { kind: 'find', icon: 'town-map', text: `You found the way to ${l.found.map((b) => ROUTES[b].name).join(' and ')}.` })
   }
+  if (g.trips.night?.kind === 'visitor') put(g.trips.night.day, { kind: 'find', icon: 'lunar-wing', text: `${nameOf(g.trips.night.form!)} came by the camp in the night.`, form: g.trips.night.form })
+  for (const t of TOWN_IDS) { const s = g.trips.towns[t]; if (s.gift) put(s.gift, { kind: 'find', icon: 'soothe-bell', text: `${TOWNS[t].name} counts you as one of its own.`, big: true }) }
   return [...days].map(([day, entries]) => ({ day, entries })).sort((a, b) => (a.day < b.day ? 1 : -1))
 }
 /** The journal as it is asked for: one kind, words, or only the days to remember. */
@@ -72,7 +83,8 @@ export function search(all: readonly Day[], o: { kind?: Kind | 'big' | null; wor
 // ── the shelf ──
 export interface Keepsake { id: string; name: string; icon: string; art?: 'badge' | 'mon' | 'stone'; form?: string; uid?: string; day: string; text: string }
 /** One thing for each kind of first, and for what lasted. Everything here happened; what has not is not shown as missing. */
-export function keepsakesOf(g: Game, facts: readonly DayFacts[]): Keepsake[] {
+const GIFT = { dewfall: ['A pie dish', 'honey', 'Empty now. It was very good pie.'], halt: ['A good hat', 'choice-scarf', 'Somebody lost a bet on you, and was glad to.'], gate: ['A forge ember', 'charcoal', 'It has never gone cold.'] } as const
+export function keepsakesOf(g: Game, facts: readonly DayFacts[], deeds: readonly Deed[] = []): Keepsake[] {
   const out: Keepsake[] = [], first = <K extends Game['moments'][number]['kind']>(k: K) => g.moments.find((m) => m.kind === k) as Extract<Game['moments'][number], { kind: K }> | undefined
   const all: Mon[] = [g.partner, ...g.queue, ...g.graduates], start = all.find((m) => m.origin === 'starter')
   if (start) out.push({ id: 'start', name: 'The first ball', icon: 'poke-ball', day: start.from, uid: start.uid, form: start.path[0], text: `${nameOf(start.path[0])} came out of it, and everything else came after.` })
@@ -82,6 +94,10 @@ export function keepsakesOf(g: Game, facts: readonly DayFacts[]): Keepsake[] {
   const legend = g.trips.quests.done[0]; if (legend) out.push({ id: 'photo', name: 'A photograph', icon: 'photo-album', art: 'mon', form: legend.form, uid: legend.uid, day: legend.day, text: `${nameOf(legend.form)} at ${ROUTES[legend.place].name}, after ${count(legend.tries, 'try', 'tries')}.` })
   const old = [...all].sort((a, b) => (b.together ?? 0) - (a.together ?? 0))[0]; if (old && (old.together ?? 0) >= 30) out.push({ id: 'ribbon', name: 'A worn ribbon', icon: 'soothe-bell', day: old.from, uid: old.uid, form: old.form, text: `${old.nick ?? nameOf(old.form)} has led on ${old.together} working days, more than anyone.` })
   const lift = facts.find((f) => (f.marks?.records ?? 0) > 0); if (lift) out.push({ id: 'plate', name: 'A small iron plate', icon: 'iron', day: lift.day, text: 'From the day you first lifted more than ever before.' })
+  const arbor = deeds.find((d) => d.source === 'arbor' && d.size >= 3); if (arbor) out.push({ id: 'chalk', name: 'A block of chalk', icon: 'quick-claw', day: arbor.day, text: `${arbor.title}. ${arbor.line}` })
+  const played = deeds.find((d) => d.source === 'woodshed' && d.size >= 3); if (played) out.push({ id: 'flute', name: 'A small carved flute', icon: 'poke-flute', day: played.day, text: `${played.title}. ${played.line}` })
+  for (const id of ARENA_IDS) { const l = g.trips.log.find((x) => x.arena?.id === id && x.arena.round === ROUNDS - 1 && x.how === 'won'); if (l) out.push({ id: `hall-${id}`, name: `${ARENAS[id].name} plaque`, icon: 'rainbow-pass', day: l.day, text: `${brainOf(id)} handed it over without a word, and then smiled.` }) }
+  for (const t of TOWN_IDS) { const s = g.trips.towns[t]; if (s.gift) out.push({ id: `town-${t}`, name: GIFT[t][0], icon: GIFT[t][1], day: s.gift, text: `From ${TOWNS[t].name}. ${GIFT[t][2]}` }) }
   const song = facts.find((f) => (f.marks?.owned ?? 0) > 0); if (song) out.push({ id: 'pick', name: 'A worn-down pick', icon: 'metronome', day: song.day, text: 'From the first part of a song that became yours.' })
   const far = [...facts].sort((a, b) => (b.body?.steps ?? 0) - (a.body?.steps ?? 0))[0]; if ((far?.body?.steps ?? 0) >= 12000) out.push({ id: 'laces', name: 'Old boot laces', icon: 'float-stone', day: far.day, text: `Your longest day on foot: ${comma(far.body!.steps!)} steps.` })
   const run = facts.find((f) => (f.body?.cardioMin ?? 0) >= 15); if (run) out.push({ id: 'feather', name: 'A quick feather', icon: 'swift-wing', day: run.day, text: 'From your first second wind.' })

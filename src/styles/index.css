@@ -60,6 +60,7 @@
 @import '../world/kit24.css' layer(screens);
 @import '../world/quest24.css' layer(screens);
 @import '../world/raid24.css' layer(screens);
+@import '../world/town24.css' layer(screens);
 @import '../world/homes24.css' layer(screens);
 @import '../world/me24.css' layer(screens);
 @import '../world/mart24.css' layer(screens);

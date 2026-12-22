@@ -10,6 +10,7 @@ import { settled } from '../../core/order.ts'
 import { foldGame, type Game, type Moment } from '../../core/fold.ts'
 import { V18_START, V21_START, setScenesStart, setV22Start } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
+import { deedsFrom, type Deed } from '../world/deeds.ts'
 import { DAY_START_EVENT, dayStartsAt, localDate, wakingDay } from '../../core/day.ts'
 import { createLedger, type LedgerStatus } from './ledger.ts'
 import { measure, planCard } from './boss.ts'
@@ -44,6 +45,8 @@ export interface View {
   today: string
   /** the news already told, in this app or in Life OS (core/events.ts): what neither should tell again */
   told: Set<string>
+  /** what Arbor's and Woodshed's evidence adds up to: worked out only when the journal or the morning asks */
+  deeds: () => Deed[]
 }
 
 const events: LedgerEvent[] = FIXTURE ? [...FIXTURE.events] : []
@@ -88,7 +91,9 @@ function compute(extra?: LedgerEvent): View {
     for (const e of vit) if (e.day === last) for (const k of ['sleepMin', 'steps', 'weightKg'] as const) if (typeof e.payload[k] === 'number') body[k] = e.payload[k] as number
   }
   // until the habit library has been asked for, the game is still loading: nothing is drawn, told or auto-filled from a game without it
-  return { nights: sleepOf(settled(vit)), body, game: foldGame(facts), facts, status: status === 'live' && !configAsked ? 'connecting' : status, today, told: toldOf(input.uses ?? []) }
+  const from = input
+  let deeds: Deed[] | null = null
+  return { deeds: () => (deeds ??= deedsFrom(from)), nights: sleepOf(settled(vit)), body, game: foldGame(facts), facts, status: status === 'live' && !configAsked ? 'connecting' : status, today, told: toldOf(input.uses ?? []) }
 }
 function refresh(): void {
   view = compute()

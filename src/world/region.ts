@@ -2,6 +2,7 @@
 // mist over what you cannot reach yet. Everything here is drawn by these few lines; no tiles are borrowed.
 import { rng } from '../../core/economy.ts'
 import { PLACE_IDS, ROUTES, type Biome } from '../../core/trips.ts'
+import { TOWN_IDS, type TownId } from '../../core/towns.ts'
 import { mix, type Ctx } from '../screens/stage.ts'
 
 export const MAP_W = 195, MAP_H = 560
@@ -9,13 +10,11 @@ export const AT: Record<Biome, [number, number]> = {
   meadow: [100, 446], flowers: [58, 392], shore: [150, 500], plain: [128, 372], marsh: [40, 482], canyon: [104, 292], cliff: [172, 330], steel: [152, 268], ruins: [28, 324],
   cave: [56, 246], volcano: [116, 206], snow: [52, 158], pass: [122, 104],
 }
-/** What stands in the region besides its places: each opens a room. */
-export const SPOTS: { id: 'mart' | 'nursery' | 'garden' | 'lab' | 'forge' | 'gym' | 'boss' | 'frontier'; name: string; at: [number, number]; roof: string }[] = [
-  { id: 'mart', name: 'Poké Mart', at: [62, 446], roof: '#3f7fe0' }, { id: 'lab', name: 'Lab', at: [136, 440], roof: '#8fa3b8' },
-  { id: 'nursery', name: 'Nursery', at: [82, 488], roof: '#e58ab8' }, { id: 'garden', name: 'Garden', at: [116, 484], roof: '#57b05c' },
-  { id: 'gym', name: 'Gym', at: [92, 336], roof: '#d8452f' }, { id: 'boss', name: 'Den', at: [84, 252], roof: '#6b4a9a' },
-  { id: 'forge', name: 'Forge', at: [146, 226], roof: '#4a4550' }, { id: 'frontier', name: 'Frontier', at: [160, 120], roof: '#e0b040' },
-]
+/** The three towns (core/towns.ts), and the roofs each shows from up here. */
+export const TOWN_AT: Record<TownId, [number, number]> = { dewfall: [86, 486], halt: [74, 296], gate: [150, 158] }
+const ROOFS: Record<TownId, [number, number, string][]> = {
+  dewfall: [[-13, -9, '#8fa3b8'], [9, -11, '#3f7fe0'], [-6, 3, '#e58ab8'], [14, 2, '#57b05c']], halt: [[-8, -4, '#d8452f'], [10, 0, '#7a4aa8']], gate: [[-9, 0, '#4a4550'], [9, -3, '#e0b040']],
+}
 const GROUND: Record<Biome, [string, string]> = {
   meadow: ['#6fbf58', '#63b04e'], flowers: ['#86cc74', '#78bf69'], shore: ['#ecd79c', '#dfc888'], plain: ['#c9bf62', '#bcb058'], marsh: ['#66804e', '#5a7346'], canyon: ['#d29a60', '#c38a52'],
   cliff: ['#8fc07a', '#80b06d'], steel: ['#98a1af', '#8a93a2'], ruins: ['#9d97b2', '#8f89a5'], cave: ['#8b7a6b', '#7d6d5f'], volcano: ['#6a5552', '#5c4946'], snow: ['#eaf1fb', '#dbe5f4'], pass: ['#a2a590', '#939782'],
@@ -112,7 +111,7 @@ export function paintRegion(g: Ctx, open: readonly Biome[], near: readonly Biome
     }
   }
   // what grows, top to bottom so nearer things stand in front
-  const clear = (x: number, y: number) => PLACE_IDS.every((b) => Math.hypot(x - AT[b][0], (y - AT[b][1]) * 1.3) > 15) && SPOTS.every((s) => Math.hypot(x - s.at[0], y - s.at[1] + 5) > 13)
+  const clear = (x: number, y: number) => PLACE_IDS.every((b) => Math.hypot(x - AT[b][0], (y - AT[b][1]) * 1.3) > 15) && TOWN_IDS.every((t) => ROOFS[t].every(([dx, dy]) => Math.hypot(x - TOWN_AT[t][0] - dx, y - TOWN_AT[t][1] - dy + 5) > 13))
   const things: [number, number, Biome][] = []
   for (let i = 0; i < 1500; i++) { const x = 6 + r() * (MAP_W - 12), y = 14 + r() * (MAP_H - 24), b = on(x, y); if (b && seaAt(x, y) < 0.72 && clear(x, y)) things.push([Math.round(x), Math.round(y), b]) }
   const taken = new Set<string>()
@@ -139,7 +138,7 @@ export function paintRegion(g: Ctx, open: readonly Biome[], near: readonly Biome
   }
   // the mountain the volcano is
   mountain(g, 100, 190, 22, '#5a4442', null); px(g, 96, 168, 9, 3, '#ff7a2a'); px(g, 98, 171, 2, 9, '#ffb04a'); px(g, 102, 171, 1, 6, '#ff8a2a')
-  for (const s of SPOTS) house(g, s.at[0], s.at[1], s.roof)
+  for (const t of TOWN_IDS) for (const [dx, dy, roof] of ROOFS[t]) house(g, TOWN_AT[t][0] + dx, TOWN_AT[t][1] + dy, roof)
   // mist: thick over what no road from an open place leads to, thin over what one does
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const b = on(x, y)
