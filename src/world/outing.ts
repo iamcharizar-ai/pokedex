@@ -13,6 +13,7 @@ import { isGear } from '../../core/gear.ts'
 import { SPECIES } from '../../core/species.ts'
 import { lairNumber } from '../../core/quests.ts'
 import { isRaidTrip, raidNumber } from '../../core/raid.ts'
+import { isTrialTrip, readTrialNumber, trialFoes, trialNumber, TRIALS, type TrialId, type TrialMon } from '../../core/trials.ts'
 
 export const everyone = (g: Game): Mon[] => [g.partner, ...g.queue, ...g.graduates]
 export const monOf = (g: Game, uid: string): Mon | undefined => everyone(g).find((m) => m.uid === uid)
@@ -65,6 +66,9 @@ export const temper = (m: Mon) => moodOf(m.uid, m.nature?.up)
 export const roomTrip = (g: Game, id: ArenaId, squad: Entrant[], way: 0 | 1 | 2, use: [string, string][] = []): TripRecord => { const k = arenaKey(g, id); return { v: 1, n: arenaNumber(k), place: ARENAS[id].place, way, squad, foes: roomOf(k, way, hallTier(g.trips.arena[id]))?.foes ?? [], edges: [], acts: [], ...(use.length ? { use } : {}) } }
 /** The one standing by the camp grows with you: a little under your strongest, a legendary a little over. */
 export const campLevel = (g: Game): number => Math.max(2, Math.min(70, g.trips.best + (g.wild?.rarity === 'L' ? 2 : -3)))
+/** A Pokemon as the leaders' challenges judge it. */
+export const trialMon = (m: Mon): TrialMon => ({ uid: m.uid, form: m.form, base: m.base, origin: m.origin, hearts: (m.together ?? 0) + (m.fed ?? 0) })
+export const trialTrip = (g: Game, id: TrialId, squad: string[]): TripRecord => ({ v: 1, n: trialNumber(id, g.trips.trials.tries), place: TRIALS[id].place, way: 0, squad: squad.map((u) => levelled(monOf(g, u)!)), foes: trialFoes(id), edges: [], acts: [] })
 export const keepTrip = (t: TripRecord | null): void => { try { if (t) localStorage.setItem(mine(TRIP_KEY), JSON.stringify(t)); else localStorage.removeItem(mine(TRIP_KEY)) } catch { /* it cannot be picked up again */ } }
 /** Is the one this fight is with still by the camp? It may have been caught on another device, or have moved on with the day. */
 export const campStands = (g: Game, t: TripRecord): boolean =>
@@ -78,6 +82,7 @@ export function stillHeld(g: Game, acts: readonly string[]): string[] {
 export function keptTrip(g: Game): TripRecord | null {
   try {
     const t = readTrip(localStorage.getItem(mine(TRIP_KEY)) ?? undefined)
+    if (t && isTrialTrip(t.n)) { const k = readTrialNumber(t.n); if (k && t.n === trialNumber(k.id, g.trips.trials.tries) && !g.trips.trials.won[k.id] && t.squad.every((e) => monOf(g, e.uid))) return t; localStorage.removeItem(mine(TRIP_KEY)); return null }
     // a Frontier fight: its squad may be rented, and it is only the next one of its run
     if (t && ARENA_IDS.some((id) => t.n === arenaNumber(arenaKey(g, id)))) return t
     if (t && isRaidTrip(t.n)) { if (t.n === raidNumber(g.today.day, g.trips.raid.stars, g.trips.raid.tries) && t.squad.every((e) => monOf(g, e.uid))) return t; localStorage.removeItem(mine(TRIP_KEY)); return null }

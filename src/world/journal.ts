@@ -1,6 +1,7 @@
 // The adventure journal and the shelf of keepsakes. Nothing is stored for either: both are read from the game's own history and what the other apps recorded, so
 // they reach back to the first day, and looking at them (or watching something again) can never pay or change anything. Pure.
 import { DOORS } from '../../core/doors.ts'
+import { TRIALS } from '../../core/trials.ts'
 import { isGym, leaderOf, nameOf, type Game, type Mon } from '../../core/fold.ts'
 import type { DayFacts } from '../../core/facts.ts'
 import { itemName } from '../../core/economy.ts'
@@ -64,6 +65,7 @@ export function journalOf(g: Game, facts: readonly DayFacts[], deeds: readonly D
       put(l.day, top ? { kind: 'fight', icon: 'rainbow-pass', text: `You beat ${brainOf(a.id)}, and the ${name} is yours.`, big: true } : { kind: 'fight', icon: 'rainbow-pass', text: `${name}, ${a.round + 1} of ${ROUNDS}: ${l.how === 'won' ? 'won' : l.how === 'found' ? ROOM[a.room ?? ''] ?? 'nobody there' : a.id === 'pyramid' && l.how === 'left' ? `you climbed out with ${a.out ?? 0} coins` : 'the run ended'}.` })
     }
     else if (l.raid) put(l.day, { kind: 'fight', icon: 'power-band', text: l.how === 'won' ? `Star ${l.raid.star + 1} from the giant ${foe.replace(/-Gmax$/, '')}.` : `The storm put you out of the den.`, form: l.form, ...(l.how === 'won' ? { big: true as const } : {}) })
+    else if (l.trial) { const t = TRIALS[l.trial]; if (l.how === 'won') put(l.day, { kind: 'fight', icon: 'expert-belt', text: `${t.who.name}’s challenge, “${t.name}”, won.`, big: true }) }
     else if (l.gym) { if (l.how !== 'won') put(l.day, { kind: 'fight', icon: 'expert-belt', text: `${leaderOf(l.gym.league, l.gym.slot)?.name ?? 'The leader'} held on. ${l.gym.down} of ${l.gym.of} went down.` }) }
     else if (l.lair) put(l.day, l.how === 'caught' ? { kind: 'mon', icon: 'master-ball', text: `${foe}, in its lair at ${at}. It came with you.`, uid: l.uid, form: l.form, shiny: l.shiny, big: true } : { kind: 'fight', icon: 'soul-dew', text: `You faced ${foe} at ${at}. ${Math.round(l.lair.left * 100)}% of its strength is left.`, form: l.form })
     else if (l.how === 'caught') put(l.day, { kind: 'mon', icon: 'poke-ball', text: `${l.shiny ? 'A shiny ' : ''}${foe} came with you from ${l.kind === 'here' ? 'the edge of the camp' : at}.`, uid: l.uid, form: l.form, shiny: l.shiny, ...(l.shiny ? { big: true as const } : {}) })

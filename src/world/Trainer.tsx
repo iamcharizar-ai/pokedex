@@ -17,6 +17,7 @@ import type { Deed } from './deeds.ts'
 import { Hatching } from './Nursery.tsx'
 import { called, monOf } from './outing.ts'
 import { Adventures } from './Adventures.tsx'
+import { TRIAL_BADGES, TRIAL_IDS } from '../../core/trials.ts'
 import type { Nav } from './Shell.tsx'
 
 type Page = 'shelf' | 'journal' | 'badges' | 'goals'
@@ -38,7 +39,7 @@ export function TrainerRoom({ game, facts, deeds, nav }: { game: Game; facts: Da
           <main className="w-scroll me-page" key={page} role="tabpanel">
             {page === 'shelf' && <Shelf game={game} facts={facts} deeds={deeds} nav={nav} />}
             {page === 'journal' && <Journal game={game} facts={facts} deeds={deeds} nav={nav} />}
-            {page === 'badges' && <Badges game={game} />}
+            {page === 'badges' && <>{game.trips.badges >= TRIAL_BADGES && <button type="button" className="mini wide" onClick={() => nav.open({ k: 'room', id: 'trials' })}>Leaders’ challenges · {Object.keys(game.trips.trials.won).length} of {TRIAL_IDS.length}</button>}<Badges game={game} /></>}
             {page === 'goals' && <div className="goals24"><Adventures nav={nav} /></div>}
             {page === 'goals' && <Goals game={game} />}
           </main>
@@ -114,6 +115,7 @@ function Rules() {
     ['soul-dew', 'Legends', 'A Legend key starts a search. Find its signs where it lives, then face it. What you take off it stays off.'],
     ['power-band', 'Raids', 'A new giant every Monday. Break its walls, block its heavy hits, and Dynamax once when it counts.'],
     ['rainbow-pass', 'The Frontier', 'Seven halls, everyone at level 50, and one trip buys a whole run. Win a hall for silver; it is harder then, and winning it again is gold.'],
+    ['expert-belt', 'Challenges', 'With eight badges, ten leaders each ask for a team made a certain way. Yours stand at level 50 and theirs a little above. They are on your Badges page.'],
     ['town-map', 'Towns', 'Somebody in each would like a favour. Your trips do it by themselves, there is no hurry, and the next is asked in the morning.'],
     ['lunar-wing', 'The night', 'Something small is left by the camp every night, however you slept. A good night adds a berry.'],
     ['mystery-egg', 'Home', 'Steps warm the eggs. Water ripens the garden. A logged meal opens a picnic. More than enough of any of them pays nothing more.'],
