@@ -26,7 +26,7 @@ import { Raid } from './Raid.tsx'
 import { Trail } from './Trail.tsx'
 import { isRaidTrip } from '../../core/raid.ts'
 import { onNote, type Note } from '../lib/toast.ts'
-import type { ArenaId } from '../../core/arena.ts'
+import { readArenaNumber, type ArenaId } from '../../core/arena.ts'
 import { Arena } from './Frontier.tsx'
 import { keptTrip } from './outing.ts'
 import { navStack, type NavStack } from './navstack.ts'
@@ -77,7 +77,13 @@ export function Shell() {
     if (loading || resumed.current || !game.trips.on) return
     resumed.current = true
     const t = keptTrip(game)
-    if (t) nav.open({ k: 'battle', trip: t })
+    if (t) {
+      // A reload discards the room underneath a fight. Restore the run so
+      // Back still leads to the next floor or the Factory trade.
+      const arena = readArenaNumber(t.n)
+      if (arena) nav.open({ k: 'arena', id: arena.id })
+      nav.open({ k: 'battle', trip: t })
+    }
   }, [loading, game, nav])
   const busy = useBusy()
   const top = over[over.length - 1]

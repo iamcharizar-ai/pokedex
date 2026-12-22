@@ -14,7 +14,9 @@ import { tellNew, useItem, type View as Store } from '../lib/store.ts'
 import { typeColor } from '../screens/types.ts'
 import { Hp, TypeSign, typesOf } from './bits.tsx'
 import { burst, come, faint, flinch, glow, number, shake, strike, throwBall, wait } from './fight.ts'
-import { called, everyone, keepTrip, monOf } from './outing.ts'
+import { ARENAS, readArenaNumber, ROUNDS } from '../../core/arena.ts'
+import { LESSONS } from '../../core/gymfight.ts'
+import { called, campStands, everyone, keepTrip, monOf, stillHeld } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
 
@@ -28,9 +30,11 @@ const ballsOf = (g: Game, b: Fight): [string, number][] => {
 export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav: Nav }) {
   const { game } = view
   const before = useRef(game).current
-  const lead = useMemo(() => (trip.way === 'here' ? null : leadsOf(trip.place, trip.n, { regions: game.regions, badges: 0, own: () => false, best: 1 })[trip.way]), [trip])
+  const lead = useMemo(() => (trip.way === 'here' ? null : leadsOf(trip.place, trip.n, { regions: game.regions, badges: 0, own: () => false, best: 1 }, trip.pace === 'far')[trip.way]), [trip])
   const trainer = lead?.kind === 'trainer' ? lead.trainer! : null
   const setup = useMemo(() => setupOf(trip, Boolean(trainer)), [trip, trainer])
+  const arena = readArenaNumber(trip.n)
+  const prompt = setup.rule ? LESSONS[setup.rule.id].text : arena ? `${ARENAS[arena.id].name} · Floor ${arena.round + 1} of ${ROUNDS}` : ''
   const [b, setB] = useState<Fight>(() => trip.acts.reduce((x, a) => step(x, a).next, begin(setup)))
   const now = useRef(b)
   const acts = useRef([...trip.acts])
@@ -46,8 +50,32 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const mid = (who: 0 | 1) => { const e = fig(who)?.getBoundingClientRect(), h = root.current!.getBoundingClientRect(); return e ? { x: e.left - h.left + e.width / 2, y: e.top - h.top + e.height / 2 } : { x: h.width / 2, y: h.height / 3 } }
   const nm = (who: 0 | 1, x: Fight = now.current) => { const f = who === 0 ? x.team[x.ti] : x.foes[x.fi]; const m = who === 0 ? monOf(before, f.uid) : null; return m ? called(m, nameOf(f.form)) : `${trainer ? '' : 'The wild '}${nameOf(f.form)}` }
 
+  // Record the last turn before playing it. Older clients can leave a completed
+  // fight in storage, so a resumed fight uses the same one-shot commit.
+  const committed = useRef<boolean | null>(null)
+  const [rejected, setRejected] = useState(false)
+  const commitTrip = useCallback(() => {
+    if (committed.current === null) {
+      // A sync can replace the encounter or spend the last item mid-turn.
+      // In that case the local outcome no longer matches what can be saved.
+      if (!campStands(game, trip) || stillHeld(game, acts.current).length !== acts.current.length) {
+        committed.current = false
+        setRejected(true)
+        return false
+      }
+      committed.current = useItem('', '', 'trip', JSON.stringify({ ...trip, acts: acts.current }))
+      if (committed.current) keepTrip(null)
+      else setRejected(true)
+    }
+    return committed.current
+  }, [trip, game])
+
   // walking up
   useEffect(() => {
+    if (now.current.over) {
+      if (commitTrip()) setDone(true)
+      return
+    }
     let live = true
     void (async () => {
       setText(trip.acts.length ? 'Where were we?' : trainer ? `${trainer.name} wants to battle!` : `A wild ${nameOf(b.foes[0].form)} looks up.`)
@@ -57,6 +85,11 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
     })()
     return () => { live = false }
   }, [])
+
+  // Only suppress the separate catch announcement once the result is visible.
+  useEffect(() => {
+    if (done && b.over === 'caught') tellNew(before, ['catch'])
+  }, [done, b.over, before])
 
   const beat = async (x: Beat, next: Fight, prev: Fight) => {
     const who = 'who' in x ? x.who : 1
@@ -125,21 +158,28 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
     acts.current.push(a)
     keepTrip({ ...trip, acts: acts.current })
     now.current = s.next
-    for (const x of s.beats) { if (x.b === 'move') lastMove.current = x.move; await beat(x, s.next, prev) }
+    if (s.next.over && !commitTrip()) return
+    try {
+      for (const x of s.beats) {
+        if (!root.current) return
+        if (x.b === 'move') lastMove.current = x.move
+        await beat(x, s.next, prev)
+      }
+    } catch (error) {
+      // A cancelled animation must never leave the controls locked.
+      if (!root.current) return
+      console.warn('Battle animation interrupted', error)
+    }
     setB(s.next)
     setSeen({ me: s.next.ti, foe: s.next.fi, mine: s.next.team.map((f) => f.hp), theirs: s.next.foes.map((f) => f.hp), st: [s.next.team[s.next.ti].status, s.next.foes[s.next.fi].status] })
     if (s.next.over) {
-      // the one write: the setup and the choices. The fold runs it again and pays
-      useItem('', '', 'trip', JSON.stringify({ ...trip, acts: acts.current }))
-      tellNew(before, ['catch'])
-      keepTrip(null)
       setDone(true)
       return
     }
     busyRef.current = false
     setBusy(false); setText('')
     if (s.next.mustSwitch) setTray('team')
-  }, [trip])
+  }, [trip, commitTrip])
   const busyRef = useRef(false)
   useLayoutEffect(() => { if (b.mustSwitch) setTray('team') }, [])
 
@@ -177,9 +217,14 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
           <span className="team-dots">{b.team.map((_, i) => <i key={i} className={seen.mine[i] > 0 ? '' : 'out'} />)}</span></div>
       </div>
       {!busy && !done && <p className={`intent i-${intent.k}`}><i aria-hidden />{intent.t}{b.open[1] && <em> · open</em>}</p>}
-      {!done && (
+      {rejected && <div className="result" role="alert">
+        <h2 className="result-h">Trip couldn’t be saved</h2>
+        <p className="result-l">Your game may have changed on another device. Check your party before setting out again.</p>
+        <button type="button" className="big b-amber" onClick={nav.back}><b>{arena ? 'Back to ' + ARENAS[arena.id].name : 'Back to camp'}</b></button>
+      </div>}
+      {!done && !rejected && (
         <div className="cmd">
-          <p className="cmd-say" aria-live="polite">{text || (b.mustSwitch ? 'Who goes in?' : b.worn ? 'Throw a ball: it cannot get away.' : `What will ${nm(0, b)} do?`)}</p>
+          <p className="cmd-say" aria-live="polite">{text || (b.mustSwitch ? 'Who goes in?' : b.worn ? 'Throw a ball: it cannot get away.' : prompt || `What will ${nm(0, b)} do?`)}</p>
           {tray === 'team' ? (
             <div className="ftray">
               {b.team.map((f, i) => { const m = monOf(before, f.uid); return (
@@ -230,15 +275,20 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
 
 /** What the trip came to: read from the game after the fold has run the fight again. */
 function Result({ view, before, trip, fight, trainer, nav }: { view: Store; before: Game; trip: TripRecord; fight: Fight; trainer?: string; nav: Nav }) {
-  const { game } = view, log = game.trips.log.find((l) => l.n === trip.n), how = fight.over ?? 'left'
+  const { game } = view, log = game.trips.log.find((l) => l.n === trip.n), how = log?.how ?? fight.over ?? 'left'
+  const arena = log?.arena
   const form = fight.foes[0].form, caught = how === 'caught', won = caught || how === 'won'
   const got = caught && log?.uid ? monOf(game, log.uid) : undefined
   const twin = got && everyone(before).some((m) => m.uid === got.uid)
   const isNew = caught && !before.dex[form]?.own
   const [naming, setNaming] = useState(false), [name, setName] = useState('')
   useEffect(() => { if (won) play('level') }, [])
-  const head = caught ? 'Gotcha!' : how === 'won' ? 'You won!' : how === 'lost' ? 'Back to camp' : how === 'fled' ? 'It got away' : 'You left it be'
-  const line = caught ? (twin ? `Another ${nameOf(form)}. It became 20 hearts for the one you have.` : `${nameOf(form)} joins you at Lv ${got ? levelOf(got.xp) : 5}.`)
+  const head = arena ? (won ? arena.round + 1 === ROUNDS ? 'Run complete!' : 'Floor cleared!' : 'Run ended') : caught ? 'Gotcha!' : how === 'won' ? 'You won!' : how === 'lost' ? 'Back to camp' : how === 'fled' ? 'It got away' : 'You left it be'
+  const line = arena
+    ? `${ARENAS[arena.id].name} · ${arena.round + Number(won)} of ${ROUNDS} floors cleared. ${won && arena.round + 1 < ROUNDS ? 'Your next fight is ready.' : 'Best run: ' + game.trips.arena[arena.id].best + '.'}`
+    : log?.gym && won ? `You defeated ${trainer}. ${game.trips.badges > before.trips.badges ? 'Badge earned!' : 'League progress saved.'}`
+    : log?.gym && how === 'lost' ? `${log.gym.down} of ${log.gym.of} down. The leader’s guard is weaker for your next challenge.`
+    : caught ? (twin ? `Another ${nameOf(form)}. It became 20 hearts for the one you have.` : `${nameOf(form)} joins you at Lv ${got ? levelOf(got.xp) : 5}.`)
     : how === 'won' ? `${trainer} shakes your hand.` : trip.way === 'here' && how !== 'lost' ? 'It still stands by the camp, and the damage stays.' : how === 'lost' ? 'Everyone is tired and nobody is hurt. They learned from it.' : log?.xp ? 'Nothing lost. They learned from it all the same.' : 'You turned back before it began.'
   return (
     <div className={`result ${won ? 'won' : ''}`} role="dialog" aria-label={head}>
@@ -249,18 +299,18 @@ function Result({ view, before, trip, fight, trainer, nav }: { view: Store; befo
       {caught && <div className="result-t">{typesOf(form).map((t) => <TypeSign key={t} t={t} />)}</div>}
       <p className="result-l">{line}</p>
       {log?.coins ? <p className="result-c"><ItemIcon id="coin" size={24} />+{log.coins}</p> : null}
-      <ul className="gains">
+      {!arena && <ul className="gains">
         {trip.squad.map((e) => {
           const was = monOf(before, e.uid), is = monOf(game, e.uid)
           if (!was || !is) return null
           const a = levelOf(was.xp), z = levelOf(is.xp), lo = xpForLevel(z), hi = xpForLevel(z + 1), learnt = knows(is.form, z).filter((id) => !knows(was.form, a).includes(id))
           return <li key={e.uid}><img src={still(is.form, is.shiny)} alt="" width={48} height={48} className="pix" /><span><b>{called(is, nameOf(is.form))}</b><i className="xp"><u style={{ width: `${((is.xp - lo) / (hi - lo)) * 100}%`, ['--from' as string]: a === z ? `${((was.xp - lo) / (hi - lo)) * 100}%` : '0%' }} /></i>{learnt.length > 0 && <small>Can learn {learnt.map((id) => MOVE_LIST[id].n).join(', ')}</small>}</span><em className={z > a ? 'up' : ''}>{z > a ? `Lv ${a} → ${z}` : `+${Math.round(is.xp - was.xp)} XP`}</em></li>
         })}
-      </ul>
+      </ul>}
       {got && !twin && (naming
         ? <form className="namer" onSubmit={(e) => { e.preventDefault(); if (name.trim()) useItem('', got.uid, 'nick', name.trim()); setNaming(false) }}><input autoFocus maxLength={14} value={name} onChange={(e) => setName(e.target.value)} placeholder={nameOf(form)} aria-label="Its name" /><button type="submit">Save</button></form>
         : <div className="result-a"><button type="button" className="mini" onClick={() => setNaming(true)}>{got.nick ? `“${got.nick}”` : 'Give it a name'}</button><button type="button" className="mini" onClick={() => nav.swap({ k: 'mon', uid: got.uid })}>Meet {got.nick ?? nameOf(form)}</button></div>)}
-      <button type="button" className="big b-amber" onClick={nav.back}><b>Back to camp</b></button>
+      <button type="button" className="big b-amber" onClick={nav.back}><b>{arena ? 'Back to ' + ARENAS[arena.id].name : 'Back to camp'}</b></button>
     </div>
   )
 }

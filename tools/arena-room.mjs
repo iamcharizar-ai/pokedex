@@ -18,6 +18,9 @@ await withDevices('late', 'frontier', '.r-frontier', async ({ device, did, sent,
   for (const i of pick) await a.page.locator('.six .acard').nth(i).click()
   const acts = play(setupOf({ v: 1, n: arenaNumber(k), place: ARENAS.factory.place, way: 0, squad: pick.map((i) => shelf[i]), foes: arenaFoes(k), edges: [], acts: [] }, true), false, true)
   await a.page.getByRole('button', { name: /^Go in/ }).click()
+  // The browser has to reconstruct the run beneath a resumed fight.
+  await a.page.locator('.fight').waitFor()
+  await a.reload('.fight')
   for (const x of acts) {
     await a.page.waitForFunction(() => document.querySelector('.fight:not(.busy) .mv, .fight:not(.busy) .tray-m'), null, { timeout: 30000 })
     if (x[0] === 's') { if (!(await a.page.locator('.tray-m').count())) await a.page.locator('.act', { hasText: 'Switch' }).click(); await a.page.locator('.tray-m').nth(+x.slice(1)).click() } else await a.page.locator('.mv').nth(+x.slice(1)).click()
@@ -29,7 +32,8 @@ await withDevices('late', 'frontier', '.r-frontier', async ({ device, did, sent,
   assert.deepEqual([did('trip').length, s.run, s.round, s.best], [1, 0, 1, 1])
   assert.equal(g.trips.bank, was.trips.bank - 1)
   assert.equal(g.queue.length + g.graduates.length, was.queue.length + was.graduates.length, 'nobody rented came home')
-  await a.page.locator('.result .big').click()
+  assert.equal(await a.page.locator('.result .gains').count(), 0)
+  await a.page.getByRole('button', { name: 'Back to Battle Factory' }).click()
   await a.page.getByText('Floor 2 of 7').waitFor()
   console.log('ok rented three, won a floor, and the run goes on from it')
 

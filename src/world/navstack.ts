@@ -1,6 +1,6 @@
 // What is open over the tabs, and the browser's history, kept as one thing. The phone's Back closes the top one; so does the Back on screen.
 //
-// One rule holds it together: every history entry of ours says how many things were open when it was made (`state.over`), so a pop never has
+// One rule holds it together: every history entry of ours says how many browser entries are behind it (`state.steps`), so a pop never has
 // to be counted, only read. Going to a tab closes everything and takes its entries with it: they used to stay behind, and Back then did nothing,
 // once for each. Pure (the history is passed in), tested in tools/navstack.test.mjs.
 export interface HistoryLike { readonly state: unknown; pushState(s: unknown, u: string): void; replaceState(s: unknown, u: string): void; go(n: number): void }
@@ -43,12 +43,13 @@ export function navStack<T>(h: HistoryLike, first: T[], changed: (over: readonly
     begin: () => { const n = left; left = 0; if (n > 0) travel(n) },
     popped: (state) => {
       moving = false
-      const n = depthIn(state)
+      const n = stepsIn(state)
       // forward, to something that is no longer open: come back to where things stand
-      if (n > over.length) return travel(n - over.length)
-      const gone = over.length - n
-      // the entry under a link's own room says nothing is open; that room stays until it is closed itself
-      if (behind > 0) { set(over.slice(0, over.length - Math.min(gone, behind))); behind = Math.max(0, behind - gone) }
+      if (n > behind) return travel(n - behind)
+      // An initial link has no browser entry of its own. Only pop pushed rooms.
+      const gone = behind - n
+      behind = n
+      if (gone > 0) set(over.slice(0, -gone))
       while (!moving && waiting.length) waiting.shift()!()
     },
   }

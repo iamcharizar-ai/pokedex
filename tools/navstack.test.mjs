@@ -76,6 +76,14 @@ test('Forward to something closed comes back by itself', () => {
   b.user(2)
   assert.deepEqual([n.get(), b.at], [[], 0])
 })
+test('Forward after leaving a linked room does not skip past the app', () => {
+  const b = browser(['previous site', null], 1), n = start(b, ['frontier'])
+  n.open('factory'); n.open('battle'); n.clear(); b.settle()
+  b.user(2)
+  assert.deepEqual([n.get(), b.at, b.left], [[], 1, undefined])
+  n.open('party'); n.back(); b.settle()
+  assert.deepEqual([n.get(), b.at], [[], 1])
+})
 test('a long press back over several closes several', () => {
   const b = browser(), n = start(b)
   n.open('a'); n.open('b'); n.open('c'); b.user(-2)
