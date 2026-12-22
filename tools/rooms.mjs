@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-const PARTS = [['adventure-room', '1'], ['adventure-room', '2'], ['arena-room'], ['battle-resume'], ['forge-room'], ['gym-room'], ['halls-room', 'pike'], ['halls-room', 'pyramid'], ['halls-room', 'arena'], ['homes-room', '1'], ['homes-room', '2'],
+const PARTS = [['adventure-room', '1'], ['adventure-room', '2'], ['arena-room'], ['battle-resume'], ['collect-room'], ['forge-room'], ['gym-room'], ['halls-room', 'pike'], ['halls-room', 'pyramid'], ['halls-room', 'arena'], ['homes-room', '1'], ['homes-room', '2'],
   ['kit-room'], ['loss-room', 'fights'], ['loss-room', 'regions'], ['loss-room', 'apps'], ['mega-room', '1'], ['mega-room', '2'], ['quest-room'], ['raid-room'], ['threshold-room'], ['town-room']]
 const at = Number(process.argv[2]) || 3, todo = PARTS.filter((p) => !process.argv[3] || p.join(' ').includes(process.argv[3])), here = fileURLToPath(new URL('.', import.meta.url)), bad = []
 const one = ([name, ...args], slot) => new Promise((done) => {
