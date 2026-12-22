@@ -77,3 +77,10 @@ test('the six effects do what they say', () => {
   const s = own1('snorlax'); s.b.team[1].hp = 10; x = step(s.b, `d${s.k}`); assert.ok(x.next.team[1].hp > 10)
   const d = own1('drednaw'); d.b.raid!.wall = 4; d.b.raid!.raised = 1; x = step(d.b, `d${d.k}`); assert.equal(x.next.raid!.wall, 0)
 })
+test('a turn never changes the battle it came from', () => {
+  for (const rule of [undefined, 'raid', 'judge', 'mood'] as const) {
+    const s = own({ mood: 'steady', giga: SPECIES.charizard.gm }); if (rule) s.rule = { id: rule, type: '' }
+    let b = begin(s)
+    for (const act of ['g0', 'd0', 'm1', 'o0', 's1', 'm0', 'o1', 'm2']) { const was = JSON.stringify(b), n = step(b, act); assert.equal(JSON.stringify(b), was, `${rule} ${act}`); b = n.next }
+  }
+})

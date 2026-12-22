@@ -15,7 +15,7 @@ try {
     const ctx = await browser.newContext({ viewport: size, serviceWorkers: 'block', reducedMotion }), page = await ctx.newPage(), errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.route('**/*', (r) => (new URL(r.request().url()).origin === origin ? r.continue() : r.abort()))
-    const open = (q) => page.goto(`${origin}/?fixture=late&cardio=run${q}`, { timeout: 60000 })
+    const open = async (q) => { await page.goto(`${origin}/?fixture=late&cardio=run${q}`, { timeout: 60000 }); const hello = page.locator('.morning .big'); if (!q && await hello.waitFor({ timeout: 8000 }).then(() => true, () => false)) { await hello.click(); await page.locator('.morning').waitFor({ state: 'detached' }) } }
     const over = async (n) => { await page.waitForFunction((n) => document.querySelectorAll('.w-over').length === n, n, { timeout: 8000 }) }
     const tab = (t) => page.locator('.w-nav button', { hasText: t }).click()
     await f({ page, open, over, tab })
