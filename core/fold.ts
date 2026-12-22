@@ -17,6 +17,7 @@ import { replay, TRIP_BALLS, type Battle } from './battle.ts'
 import { knows } from './moves.ts'
 import { ARENA_COINS, ARENA_PRIZES, ARENAS, arenaFoes, arenaSquadOk, freshArena, isArenaTrip, readArenaNumber, ROUNDS, tradeIn } from './arena.ts'
 import { isLairTrip, keyForms, LAIR_LEAST, noQuests, PLACE_GEMS, placeDone, placeState, readLairNumber, REGION_GEMS, startQuest } from './quests.ts'
+import { giantOf, isRaidTrip, raidFoe, raidPrize, readRaidNumber, weekOfRaid, type RaidState } from './raid.ts'
 import { BELL_HEARTS, COIN_MULT, EGG_XP, readPreset, type Preset } from './gear.ts'
 import { CARRY, GYM_GAP, gymNumber, isGymTrip, leaderTeam, LOSS_WEARS, readGymNumber } from './gymfight.ts'
 import { emptyFacets, facetsFull, facetTakes, readFacet, type Facets, type Forging } from './facets.ts'
@@ -844,6 +845,7 @@ export function foldGame(facts: DayFacts[], opts: { instant?: boolean } = {}): G
   let presets: Preset[] = []
   /** version 24: the search for a legend, and the places finished with */
   const quests = noQuests()
+  const raid: RaidState = { week: 0, stars: 0, tries: 0, known: [] }
   const placesDone: Partial<Record<Biome, string>> = {}
   /** version 24: the Battle Tower and the Battle Factory */
   const arena = { tower: freshArena(), factory: freshArena() }
@@ -1207,10 +1209,33 @@ export function foldGame(facts: DayFacts[], opts: { instant?: boolean } = {}): G
     } else { q.hp = Math.max(LAIR_LEAST, Math.min(q.hp, foe.hp / foe.max)); line.lair!.left = q.hp }
     learn(line, squad, end, day)
   }
+  /** The Max Den (raid.ts): this week's giant at the next star, once for each try. A win pays its star and teaches you that kind's giant form. */
+  const goRaid = (t: TripRecord, squad: Mon[], day: string) => {
+    const k = readRaidNumber(t.n), week = weekOfRaid(day)
+    if (raid.week !== week) { raid.week = week; raid.stars = 0; raid.tries = 0 }
+    if (!k || k.week !== week || k.star !== raid.stars || k.tries < raid.tries || t.way !== 0 || t.pace || t.foes.length !== 1 || t.foes[0].form !== raidFoe(k, 1).form) return
+    // only what has been beaten here, and is fully trained, takes its own giant form
+    if (t.squad.some((e) => e.giga && !(raid.known.includes(e.form) && SPECIES[e.form]?.gm === e.giga && squad.find((m) => m.uid === e.uid)?.graduated))) return
+    trips.bank--
+    raid.tries = k.tries + 1
+    const end = replay(setupOf(t, true), t.acts, () => 0), foe = end.foes[0], won = end.over === 'won'
+    const line: TripLog = { day, n: t.n, place: t.place, kind: 'trainer', how: end.over ?? 'left', squad: t.squad.map((e) => e.uid), form: foe.form, lv: foe.lv, fought: end.team.filter((f) => f.fought).map((f) => f.uid), xp: 0, raid: { week, star: k.star } }
+    trips.log.push(line)
+    bump('trips')
+    for (const m of squad) m.trips = (m.trips ?? 0) + 1
+    see(giantOf(week), day, false, false)
+    if (won) {
+      const p = raidPrize(k)
+      raid.stars++; raid.tries = 0
+      if (!raid.known.includes(giantOf(week))) { raid.known.push(giantOf(week)); see(foe.form, day, false, false) }
+      hold(`raid:${week}:${k.star}`, day, `${nameOf(giantOf(week))}, ${k.star + 1} ${k.star ? 'stars' : 'star'}`, p.coins, p.gems, p.items)
+    }
+    learn(line, squad, end, day)
+  }
   /** What a place asks (quests.ts): walked, a trainer beaten, half of who lives there met. The last of the three pays, once. */
   const askPlace = (b: Biome, day: string) => {
     if (placesDone[b]) return
-    const at = trips.log.filter((l) => l.place === b && !l.gym && !l.arena && !l.lair && l.kind !== 'here'), folk = placeFolk(b).filter((id) => (SPECIES[id].g ?? 9) <= regions)
+    const at = trips.log.filter((l) => l.place === b && !l.gym && !l.arena && !l.lair && !l.raid && l.kind !== 'here'), folk = placeFolk(b).filter((id) => (SPECIES[id].g ?? 9) <= regions)
     if (!placeDone(placeState(b, at.length, at.filter((l) => l.kind === 'trainer' && l.how === 'won').length, folk, (id) => Boolean(dex[id])))) return
     placesDone[b] = day
     hold(`place:${b}`, day, `${ROUTES[b].name}, all of it`, 0, PLACE_GEMS, [[stoneAt(b), 1]])
@@ -1221,13 +1246,14 @@ export function foldGame(facts: DayFacts[], opts: { instant?: boolean } = {}): G
     // a number already used is the same trip again, or two devices at once: the first stands. A number skipped is a trip that a correction to an
     // earlier day has made void: the ones after it still happened, so they are never held up by it
     if (t && isArenaTrip(t.n)) { goArena(t, day); return }
-    if (!t || (!isGymTrip(t.n) && !isLairTrip(t.n) && (t.n < trips.n || t.n > trips.n + TRIP_GAP))) return
+    if (!t || (!isGymTrip(t.n) && !isLairTrip(t.n) && !isRaidTrip(t.n) && (t.n < trips.n || t.n > trips.n + TRIP_GAP))) return
     const all = [partner, ...queue, ...graduates]
     if (new Set(t.squad.map((e) => e.uid)).size !== t.squad.length) return
     const squad = t.squad.flatMap((e) => all.find((m) => m.uid === e.uid) ?? [])
     if (!squad.length) return
     if (isGymTrip(t.n)) { goGym(t, squad, day); return }
     if (isLairTrip(t.n)) { goLair(t, squad, day); return }
+    if (isRaidTrip(t.n)) { goRaid(t, squad, day); return }
     // which kind of way it was depends only on its number and its place, so any world gives the same answer
     const lead = t.way === 'here' ? null : leadsOf(t.place, t.n, { regions, badges: 0, own: () => false, best: 1 }, t.pace === 'far')[t.way]
     const kind = lead?.kind ?? 'here'
@@ -2774,7 +2800,7 @@ export function foldGame(facts: DayFacts[], opts: { instant?: boolean } = {}): G
       arena,
       on: Boolean(last && v24On(last.day)), bank: Math.max(0, trips.bank), n: trips.n, from: trips.from, at: trips.at, reach: trips.reach, wind: { bank: Math.max(0, wind.bank), today: wind.today, week: wind.days.length }, open: PLACE_IDS.filter((b) => placeOpen(b, inv, trips.reach)),
       best: Math.max(...[partner, ...queue, ...graduates].map((m) => levelOf(m.xp))), badges: badgesNow(),
-      edges: edgesOf(facts[facts.length - 1]), log: trips.log, quests, done: placesDone,
+      edges: edgesOf(facts[facts.length - 1]), log: trips.log, quests, done: placesDone, raid: last && weekOfRaid(last.day) !== raid.week ? { ...raid, week: weekOfRaid(last.day), stars: 0, tries: 0 } : raid,
     },
     megas: megasToday,
     presets: presets.map((p) => ({ ...p, uids: p.uids.filter((id) => uids.has(id)) })),

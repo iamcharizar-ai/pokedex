@@ -9,6 +9,7 @@ import { kitOf, MOVE_LIST } from '../../core/moves.ts'
 import { effect } from '../../core/types.ts'
 import { isGear } from '../../core/gear.ts'
 import { lairNumber } from '../../core/quests.ts'
+import { isRaidTrip, raidNumber } from '../../core/raid.ts'
 
 export const everyone = (g: Game): Mon[] => [g.partner, ...g.queue, ...g.graduates]
 export const monOf = (g: Game, uid: string): Mon | undefined => everyone(g).find((m) => m.uid === uid)
@@ -67,6 +68,7 @@ export function keptTrip(g: Game): TripRecord | null {
     const t = readTrip(localStorage.getItem(TRIP_KEY) ?? undefined)
     // a Frontier fight: its squad may be rented, and it is only the next one of its run
     if (t && ARENA_IDS.some((id) => t.n === arenaNumber(arenaKey(g, id)))) return t
+    if (t && isRaidTrip(t.n)) { if (t.n === raidNumber(g.today.day, g.trips.raid.stars, g.trips.raid.tries) && t.squad.every((e) => monOf(g, e.uid))) return t; localStorage.removeItem(TRIP_KEY); return null }
     if (t && (t.n === g.trips.n || t.n === g.league.n || (g.trips.quests.now && t.n === lairNumber(g.trips.quests.now.id, g.trips.quests.now.tries))) && t.foes.length && t.squad.every((e) => monOf(g, e.uid)) && campStands(g, t)) return { ...t, acts: stillHeld(g, t.acts) }
     localStorage.removeItem(TRIP_KEY)
   } catch { /* nothing kept */ }

@@ -35,7 +35,7 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
   const r = ROUTES[sel], isOpen = open.includes(sel), isNear = near.includes(sel), done = trips.at[sel] ?? 0
   const folk = placeFolk(sel).filter((id) => (SPECIES[id].g ?? 9) <= game.regions), met = folk.filter((id) => game.dex[id])
   const leader = leaderOf(game.league.index, game.league.slot), quest = trips.quests.now, keys = legendKeys(game).length
-  const at = trips.log.filter((l) => l.place === sel && !l.gym && !l.arena && !l.lair && l.kind !== 'here'), asks = placeState(sel, at.length, at.filter((l) => l.kind === 'trainer' && l.how === 'won').length, folk, (id) => Boolean(game.dex[id]))
+  const at = trips.log.filter((l) => l.place === sel && !l.gym && !l.arena && !l.lair && !l.raid && l.kind !== 'here'), asks = placeState(sel, at.length, at.filter((l) => l.kind === 'trainer' && l.how === 'won').length, folk, (id) => Boolean(game.dex[id]))
   return (
     <div className="maptab">
       {(quest || keys > 0 || trips.quests.done.length > 0) && <button type="button" className="map-quest" onClick={() => nav.open({ k: 'room', id: 'quests' })}><ItemIcon id={quest?.key ?? 'journal'} size={32} />{quest ? (quest.signs >= quest.need ? 'The lair' : `${quest.signs} of ${quest.need} signs`) : keys ? `${keys} ${keys === 1 ? 'rumour' : 'rumours'}` : 'Rumours'}</button>}

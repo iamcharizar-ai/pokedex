@@ -16,6 +16,8 @@ export interface NavStack<T> {
   /** the browser moved: call from popstate */
   popped: (state: unknown) => void
 }
+/** How many entries of ours are behind this one. A room opened by a link is open without one, so this is not always how many things are. */
+const stepsIn = (s: unknown): number => { const n = (s as { steps?: unknown } | null)?.steps; return typeof n === 'number' && n >= 0 ? n : depthIn(s) }
 const depthIn = (s: unknown): number => { const n = (s as { over?: unknown } | null)?.over; return typeof n === 'number' && n > 0 ? n : 0 }
 
 export function navStack<T>(h: HistoryLike, first: T[], changed: (over: readonly T[]) => void): NavStack<T> {
@@ -29,11 +31,11 @@ export function navStack<T>(h: HistoryLike, first: T[], changed: (over: readonly
   const travel = (n: number) => { moving = true; h.go(-n) }
   const when = (f: () => void) => { if (moving) waiting.push(f); else f() }
   // a reload keeps the entry it was on, and what was open is gone: go back to the one the app began at. Until then everything waits
-  let left = depthIn(h.state)
+  let left = stepsIn(h.state)
   if (left > 0) moving = true
   const nav: NavStack<T> = {
     get: () => over,
-    open: (o) => when(() => { behind++; set([...over, o]); h.pushState({ over: over.length }, '') }),
+    open: (o) => when(() => { behind++; set([...over, o]); h.pushState({ over: over.length, steps: behind }, '') }),
     swap: (o) => when(() => set([...over.slice(0, -1), o])),
     // a second tap while the first is still closing something is the same tap
     back: () => { if (moving || !over.length) return; if (behind > 0) travel(1); else set(over.slice(0, -1)) },

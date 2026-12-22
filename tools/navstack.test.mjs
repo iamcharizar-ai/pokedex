@@ -63,6 +63,13 @@ test('a reload with things open goes back to where the app began', () => {
   assert.deepEqual([n.get(), b.at], [['battle'], 1])
   b.user(-1); assert.equal(b.at, 0)
 })
+test('a reload of a fight in a room that a link opened stays in the app', () => {
+  const b = browser(['before the app', null], 1), n = start(b, ['den'])
+  n.open('battle'); assert.equal(b.at, 2)
+  // the page is loaded again on that entry, with the same link
+  const c = browser(b.entries, b.at), m = start(c, ['den']); m.open('battle'); c.settle()
+  assert.equal(c.at, 2); assert.deepEqual(m.get(), ['den', 'battle']); c.user(-1); assert.deepEqual([m.get(), c.at], [['den'], 1])
+})
 test('Forward to something closed comes back by itself', () => {
   const b = browser(), n = start(b)
   n.open('a'); n.open('b'); b.user(-2); assert.deepEqual(n.get(), [])

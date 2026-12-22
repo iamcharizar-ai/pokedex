@@ -21,7 +21,9 @@ import { MonProfile } from './Mon.tsx'
 import { PartyTab } from './Party.tsx'
 import { BagTab } from './Bag.tsx'
 import { Room, type RoomId } from './Rooms.tsx'
+import { Raid } from './Raid.tsx'
 import { Trail } from './Trail.tsx'
+import { isRaidTrip } from '../../core/raid.ts'
 import { onNote, type Note } from '../lib/toast.ts'
 import type { ArenaId } from '../../core/arena.ts'
 import { Arena } from './Frontier.tsx'
@@ -83,7 +85,7 @@ export function Shell() {
   const draw = (o: Over): ReactNode => {
     switch (o.k) {
       case 'trail': return <Trail view={view} place={o.place} here={Boolean(o.here)} nav={nav} onArrive={setPlace} />
-      case 'battle': return <Battle view={view} trip={o.trip} nav={nav} />
+      case 'battle': return isRaidTrip(o.trip.n) ? <Raid view={view} trip={o.trip} nav={nav} /> : <Battle view={view} trip={o.trip} nav={nav} />
       case 'mon': return <MonProfile game={game} facts={view.facts} uid={o.uid} nav={nav} />
       case 'arena': return <Arena game={game} id={o.id} nav={nav} />
       case 'room': return <Room id={o.id} view={view} nav={nav} />

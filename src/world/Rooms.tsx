@@ -23,6 +23,7 @@ import { Workshop } from './forge/Workshop.tsx'
 import { Frontier } from './Frontier.tsx'
 import { Gym } from './Gym.tsx'
 import { Quests } from './Quests.tsx'
+import { Den } from './Raid.tsx'
 import type { Nav } from './Shell.tsx'
 
 export type RoomId = 'garden' | 'nursery' | 'forge' | 'lab' | 'mart' | 'gym' | 'boss' | 'trainer' | 'day' | 'frontier' | 'quests'
@@ -33,7 +34,7 @@ const NAME: Record<RoomId, [string, string]> = {
 
 export function Room({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   // the Forge and the Gym are rooms of their own making
-  return id === 'quests' ? <Quests game={view.game} nav={nav} /> : id === 'forge' ? <Workshop game={view.game} nav={nav} /> : id === 'frontier' && view.game.trips.on ? <Frontier game={view.game} nav={nav} /> : id === 'gym' && view.game.league.fight ? <Gym game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
+  return id === 'boss' && view.game.trips.on ? <Den game={view.game} nav={nav} /> : id === 'quests' ? <Quests game={view.game} nav={nav} /> : id === 'forge' ? <Workshop game={view.game} nav={nav} /> : id === 'frontier' && view.game.trips.on ? <Frontier game={view.game} nav={nav} /> : id === 'gym' && view.game.league.fight ? <Gym game={view.game} nav={nav} /> : <Panel id={id} view={view} nav={nav} />
 }
 function Panel({ id, view, nav }: { id: RoomId; view: Store; nav: Nav }) {
   const { game } = view
