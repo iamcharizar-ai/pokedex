@@ -88,13 +88,13 @@ export function Hatching({ form, egg, shiny, line, onDone }: { form: string; egg
   const [n, setN] = useState(calm ? 3 : 0), [done, setDone] = useState(calm), hue = typeColor(SPECIES[form]?.t ?? 'Normal'), size = 168
   useEffect(() => {
     const s = shell.current!, m = who.current!, c = air.current!, g = c.getContext('2d')!, box = root.current!
-    if (calm) { s.style.opacity = '0'; m.style.opacity = '1'; play('catch'); return }
+    if (calm) { s.style.opacity = '0'; m.style.opacity = '1'; play('hatch'); return }
     let raf = 0, t0 = 0, was = 0, opened = false
     const frame = (now: number) => {
       t0 ||= now; if (skip.current) t0 = Math.min(t0, now - T.open * 1000)
       const t = (now - t0) / 1000, w = box.clientWidth, h = box.clientHeight
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
-      const k = cracksAt(t); if (k !== was) { was = k; setN(k); play('click', k * 2) }
+      const k = cracksAt(t); if (k !== was) { was = k; setN(k); play('crack', k * 2) }
       const rocking = (t > T.rock && t < T.one) || (t > T.still + 0.35 && t < T.light), hard = t > T.still ? 9 : 5
       s.style.transform = `rotate(${rocking ? Math.sin(t * (t > T.still ? 27 : 17)) * hard : 0}deg) scale(${1 + clamp((t - T.light) / 0.7) * 0.08})`
       const glow = clamp((t - T.one) / 3) * 0.4 + clamp((t - T.light) / 0.7) * 0.6, after = clamp((t - T.open) / 0.9)
@@ -103,7 +103,7 @@ export function Hatching({ form, egg, shiny, line, onDone }: { form: string; egg
       g.clearRect(0, 0, w, h)
       const lamp = g.createRadialGradient(x, y, 6, x, y, 90 + glow * 190); lamp.addColorStop(0, `rgba(255,246,210,${0.7 * glow * (1 - after * 0.55)})`); lamp.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = lamp; g.fillRect(0, 0, w, h)
       if (t >= T.open) {
-        if (!opened) { opened = true; play('catch') }
+        if (!opened) { opened = true; play('hatch') }
         // the shell goes up in pieces, and comes down
         for (let i = 0; i < 26; i++) { const a = -Math.PI * (0.08 + ((i * 0.618) % 1) * 0.84), v = 210 + (i % 7) * 34, q = t - T.open; g.globalAlpha = 1 - after; g.fillStyle = i % 3 ? '#fff6e2' : hue; g.fillRect(Math.round(x + Math.cos(a) * v * q), Math.round(y + Math.sin(a) * v * q + 420 * q * q), 6 + (i % 3) * 4, 6 + (i % 2) * 4) }
         g.globalAlpha = 1

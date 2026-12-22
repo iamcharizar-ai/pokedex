@@ -139,7 +139,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
       <div className="cdeck">
         <Dial name="Strength" icon="muscle-band" tone="red" share={rhythm.strength.share} word={rhythm.strength.word} onClick={() => nav.open({ k: 'room', id: 'day' })} />
         <div className="cdeck-mid">
-          <button type="button" className={`big b-${act.tone}`} onClick={() => { play('click'); act.go() }}><b>{act.word}</b><small>{act.note}</small></button>
+          <button type="button" className={`big b-${act.tone}`} onClick={() => { play('press'); act.go() }}><b>{act.word}</b><small>{act.note}</small></button>
           <Boots n={trips.bank} wind={trips.wind.bank} />
         </div>
         <Dial name="Endurance" icon="swift-wing" tone="blue" share={rhythm.endurance.share} word={rhythm.endurance.word} onClick={() => nav.open({ k: 'room', id: 'day' })} />

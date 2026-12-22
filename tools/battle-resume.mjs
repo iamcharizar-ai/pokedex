@@ -7,7 +7,8 @@ import { createServer } from 'vite'
 
 const server = await createServer({
   root: fileURLToPath(new URL('..', import.meta.url)),
-  server: { host: '127.0.0.1', port: 0 },
+  cacheDir: process.env.ROOM_CACHE || undefined,
+  server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   logLevel: 'error',
 })
 let browser

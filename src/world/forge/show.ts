@@ -309,7 +309,7 @@ export class Show {
       this.look(1 + 0.12 * inOut(t / 0.9) + 0.03 * out((t - ROUND) / 0.1))
       return
     }
-    if (once('hit', HIT)) { forgeSound.snap(after.filter(Boolean).length - 1); play('thud') }
+    if (once('hit', HIT)) { forgeSound.snap(after.filter(Boolean).length - 1); play('forge') }
     if (t < GO) {
       // the blow: it is in, white, and nothing moves
       this.drawStone(a, after, a.want, { gap: 1, lit: [0, 1, 2].map((i) => (i === a.f ? 1.4 : 0.12)), off: { x: -dir.x * px * 0.9, y: -dir.y * px * 0.9 } })
@@ -322,7 +322,7 @@ export class Show {
     if (once('go', GO)) { forgeSound.trickle(); this.fx.spark(H.at.x, H.at.y, 34, hue, 260, 0.6); this.fx.spark(H.at.x, H.at.y, 12, '#ffffff', 190, 0.4); this.fx.ring(H.at.x, H.at.y, px * 2, px * 15, hue, 0.5, 8); this.fx.ring(H.at.x, H.at.y, px * 2, px * 9, '#ffffff', 0.32, 5) }
     // each facet already there answers in turn, in its own colour, and jumps in its seat
     const others = [0, 1, 2].filter((i) => i !== a.f && after[i]), when = (i: number) => (i === a.f ? 0 : 0.14 + others.indexOf(i) * 0.17), knock = shakeAt(s, 70)
-    others.forEach((i) => { if (once(`answer${i}`, GO + when(i))) { play('collect', others.indexOf(i) * 4); const at = this.home({ ...a, f: i }).at; this.fx.spark(at.x, at.y, 10, shardHex(after[i]), 130, 0.4) } })
+    others.forEach((i) => { if (once(`answer${i}`, GO + when(i))) { play('resonance', others.indexOf(i) * 4); const at = this.home({ ...a, f: i }).at; this.fx.spark(at.x, at.y, 10, shardHex(after[i]), 130, 0.4) } })
     if (t < (a.last ? APART : END)) {
       this.drawStone(a, after, a.want, {
         gap: 1, run: clamp(s / 0.55), from: H.at, push: [0, 1, 2].map((i) => (i === a.f ? 0 : 0.9 * flare(s - when(i), 0.04, 0.3))), off: { x: -dir.x * px * 0.9 * spring(s, 0.5), y: -dir.y * px * 0.9 * spring(s, 0.5) },

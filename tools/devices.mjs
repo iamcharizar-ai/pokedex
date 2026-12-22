@@ -31,7 +31,7 @@ const ledger = (f) => {
 export async function withDevices(name, room, ready, run, journey = null, cardio = null) {
   const f = fixture(name, null, null, cardio, journey), L = await ledger(f)
   Object.assign(process.env, { VITE_SUPABASE_URL: L.url, VITE_SUPABASE_ANON_KEY: 'made-up', VITE_SUPABASE_DISABLE: '' })
-  const server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+  const server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), cacheDir: process.env.ROOM_CACHE || undefined, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
   let browser
   try {
     await server.listen()

@@ -1,7 +1,7 @@
 // The first look at the camp in the morning: the sun coming up, what the night left in the paws of whoever found it, and one photograph from your past.
 // Once a day, one tap to put away.
 import { DOORS } from '../../core/doors.ts'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { itemName } from '../../core/economy.ts'
 import { addDays, type DayFacts } from '../../core/facts.ts'
 import { nameOf, type Game } from '../../core/fold.ts'
@@ -39,10 +39,11 @@ export const nightKey = (day: string): string => `night:${day}`
 
 export function Morning({ game, facts, deeds, onDone }: { game: Game; facts: DayFacts[]; deeds: () => Deed[]; onDone: () => void }) {
   const n = game.trips.night!, name = nameFor(game.partner), [out, setOut] = useState(false), past = useMemo(() => memoryOf(game, facts, game.today.day, deeds()), []), egg = game.egg
-  // a new adventure: what opened with this morning
+  // a new adventure: what opened with this morning, in a word. Its own scene comes next (News.tsx)
   const news = game.moments.flatMap((m) => (m.kind === 'door' && m.day === game.today.day && m.id !== 'dewfall' ? [m.id] : []))
   const got: [string, number][] = [...(n.item ? [[n.item, n.n ?? 1] as [string, number]] : []), ...(n.kind === 'coins' ? [['coin', n.n ?? 0] as [string, number]] : []), ...(n.well ? [[n.well, 1] as [string, number]] : [])]
   const more = Boolean(egg || past || news.length)
+  useEffect(() => play('morning'), [])
   const close = () => { if (out) return; play('tap'); setOut(true); window.setTimeout(onDone, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200) }
   return (
     // a tap anywhere will do, the button's own among them: nobody is kept from their camp
@@ -56,7 +57,7 @@ export function Morning({ game, facts, deeds, onDone }: { game: Game; facts: Day
           {got.length > 0 && <div className={`morn-got ${got.length > 1 ? 'two' : ''}`}>{got.map(([id, k], i) => <span key={i}><ItemIcon id={id} size={72} /><b>{id === 'coin' ? `+${k}` : `${k} × ${itemName(id)}`}</b></span>)}</div>}
         </div>
         <p>{nightText(n, name)}{n.well && <small> One more for a night well slept.</small>}</p>
-        {news.map((id) => <div key={id} className="morn-news"><ItemIcon id="town-map" size={48} /><span><b>{DOORS[id].name} is open.</b> {DOORS[id].news}</span></div>)}
+        {news.map((id) => <div key={id} className="morn-news"><ItemIcon id="town-map" size={48} /><span><b>{DOORS[id].name} is open.</b></span></div>)}
         {(egg || past) && <div className="morn-two">
           {past && <figure className="morn-photo"><span><Backdrop place={past.e.form ? biomeOfForm(past.e.form) : 'meadow'} w={48} h={30} />{past.e.form ? <img src={still(past.e.form, past.e.shiny)} alt="" width={96} height={96} className="pix" /> : <ItemIcon id={past.e.icon} size={72} />}</span><figcaption><b>{past.when}</b>{past.e.text}</figcaption></figure>}
           {egg && <div className="morn-egg"><ItemIcon id={egg.kind} size={72} /><b>{Math.round(Math.min(1, egg.have / egg.need) * 100)}% warm</b><small>{egg.have >= egg.need ? 'The egg is ready.' : egg.have / egg.need > 0.75 ? 'The egg moved in the night.' : 'The egg is keeping warm.'}</small></div>}
