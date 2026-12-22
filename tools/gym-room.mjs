@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import { withDevices } from './devices.mjs'
 
-await withDevices('late', 'gym', '.gym24', async ({ device, did, fold }) => {
-  const before = fold(true), a = await device('reduce'), b = await device('reduce', { width: 320, height: 568 })
+await withDevices('late', 'gym', '.gym24', async ({ device, did, sent, fold }) => {
+  const before = fold(true), a = await device('reduce'), b = await device('reduce', { width: 320, height: 568 }, '16:00:00')
   await Promise.all([a.open(), b.open()])
   b.cut = true
   /** Play by hitting hardest, `turns` at most, or until it is over. */
@@ -23,7 +23,7 @@ await withDevices('late', 'gym', '.gym24', async ({ device, did, fold }) => {
   await a.reload('.fight')
   assert.equal(did('trip').length, 0, 'nothing is written half way')
   await play(a)
-  await a.page.waitForTimeout(400)
+  await sent('trip', 1)
   assert.equal(did('trip').length, 1)
   const g = fold(), log = g.trips.log.at(-1)
   assert.ok(log.gym, 'it was the leader’s')
@@ -35,7 +35,7 @@ await withDevices('late', 'gym', '.gym24', async ({ device, did, fold }) => {
   await play(b)
   b.cut = false
   await b.reload('.gym24')
-  await b.page.waitForTimeout(1500)
+  await sent('trip', 2)
   const now = fold()
   assert.equal(did('trip').length, 2, 'it was sent')
   assert.deepEqual([now.league.index, now.league.slot, now.league.tries, now.trips.badges, now.trips.bank], [g.league.index, g.league.slot, g.league.tries, g.trips.badges, g.trips.bank])

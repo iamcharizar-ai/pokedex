@@ -22,11 +22,13 @@ import { PartyTab } from './Party.tsx'
 import { BagTab, Room, type RoomId } from './Rooms.tsx'
 import { Trail } from './Trail.tsx'
 import { onNote, type Note } from '../lib/toast.ts'
+import type { ArenaId } from '../../core/arena.ts'
+import { Arena } from './Frontier.tsx'
 import { keptTrip } from './outing.ts'
 import { navStack, type NavStack } from './navstack.ts'
 
 export type Tab = 'bag' | 'party' | 'home' | 'map' | 'dex'
-export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string } | { k: 'room'; id: RoomId }
+export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string } | { k: 'room'; id: RoomId } | { k: 'arena'; id: ArenaId }
 export interface Nav { open: (o: Over) => void; swap: (o: Over) => void; back: () => void; go: (t: Tab) => void }
 
 const TABS: [Tab, string, string][] = [['bag', 'Bag', 'explorer-kit'], ['party', 'Party', ''], ['home', 'Camp', 'poke-ball'], ['map', 'Map', 'town-map'], ['dex', 'Dex', 'journal']]
@@ -82,6 +84,7 @@ export function Shell() {
       case 'trail': return <Trail view={view} place={o.place} here={Boolean(o.here)} nav={nav} onArrive={setPlace} />
       case 'battle': return <Battle view={view} trip={o.trip} nav={nav} />
       case 'mon': return <MonProfile game={game} facts={view.facts} uid={o.uid} nav={nav} />
+      case 'arena': return <Arena game={game} id={o.id} nav={nav} />
       case 'room': return <Room id={o.id} view={view} nav={nav} />
     }
   }

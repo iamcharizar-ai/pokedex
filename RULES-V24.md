@@ -57,6 +57,14 @@ deleted later, the trip it paid for stands and the next second wind pays it back
 - A Pokemon whose Mega Stone is on the Momentum row that day goes into every battle as its Mega.
 - `node tools/gym-odds.mjs` prints how they come out. In Kanto, a player who only hits hardest with a middling team mostly loses to a full guard and mostly wins with it down.
 
+## The Battle Tower and the Battle Factory (`core/arena.ts`, `src/world/Frontier.tsx`)
+
+- Seven fights in a row, everyone at level 50, healed between fights. A run costs one trip, at its first fight, and waits for you between floors on any device.
+- **Tower** (3 badges): your own three, the same three to the end, one legend at most. **Factory** (5 badges): rent three of six; after each win one may be traded for one you beat.
+- A win pays 45 coins. Three, five and seven in a row pay a prize once ever each: 2 Rare Candies, 5 Ultra Balls, a Comet Shard, with 10, 15 and 30 gems.
+- No XP, no hearts, no edges from today's work: it is won by playing. The Symbols and legend keys that real days earn are as they were, below the two doors.
+- `node tools/arena-odds.mjs` prints how far a player who only hits hardest gets.
+
 ## The Forge (`core/facets.ts`, `src/world/forge/`)
 
 - A shard is set in one named place of one stone and leaves the Bag there and then: a third of the real stone appears and stays, on every device.

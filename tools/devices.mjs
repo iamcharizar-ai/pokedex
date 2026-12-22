@@ -25,7 +25,8 @@ const ledger = (f) => {
   })
   return new Promise((done) => s.listen(0, '127.0.0.1', () => done({ s, rows, url: `http://127.0.0.1:${s.address().port}` })))
 }
-/** `room`: what opens first. `run` gets { device, rows, fold, did }. */
+/** A device's clock starts when its page opens, so one that acts after another needs a later `clock`: the game replays by the time on each row.
+ *  `room`: what opens first. `run` gets { device, rows, fold, did }. */
 export async function withDevices(name, room, ready, run) {
   const f = fixture(name), L = await ledger(f)
   Object.assign(process.env, { VITE_SUPABASE_URL: L.url, VITE_SUPABASE_ANON_KEY: 'made-up', VITE_SUPABASE_DISABLE: '' })
@@ -35,19 +36,22 @@ export async function withDevices(name, room, ready, run) {
     await server.listen()
     const origin = new URL(server.resolvedUrls.local[0]).origin
     browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined })
-    const device = async (reducedMotion = 'no-preference', viewport = { width: 375, height: 812 }) => {
+    const device = async (reducedMotion = 'no-preference', viewport = { width: 375, height: 812 }, clock = '15:00:00') => {
       const ctx = await browser.newContext({ viewport, serviceWorkers: 'block', reducedMotion }), page = await ctx.newPage(), d = { page, ctx, errors: [], cut: false }
-      await page.clock.install({ time: new Date(f.today + 'T15:00:00') })
+      await page.clock.install({ time: new Date(`${f.today}T${clock}`) })
       page.on('pageerror', (e) => d.errors.push(e.message))
       await page.route('**/*', (r) => { const o = new URL(r.request().url()).origin; return o === origin || (o === L.url && !d.cut) ? r.continue() : r.abort() })
       d.open = async (to = room) => { await page.goto(`${origin}/?go=${to}`, { timeout: 60000 }); await page.locator(ready).waitFor({ timeout: 30000 }) }
       d.reload = async (to = ready) => { await page.reload(); await page.locator(to).waitFor({ timeout: 30000 }) }
       return d
     }
+    const did = (what) => L.rows.filter((r) => r.type === 'item_use' && r.payload.what === what && r.device !== 'fixture')
     await run({
       device, rows: L.rows, today: f.today,
       /** what the devices wrote */
-      did: (what) => L.rows.filter((r) => r.type === 'item_use' && r.payload.what === what && r.device !== 'fixture'),
+      did,
+      /** wait until that many have reached the ledger: a screen can be ahead of the network */
+      sent: async (what, n) => { for (let i = 0; i < 100 && did(what).length < n; i++) await new Promise((r) => setTimeout(r, 100)); if (did(what).length < n) throw new Error(`${did(what).length} of ${n} ${what} sent`) },
       /** the game as the ledger has it now, or as it was before any device touched it */
       fold: (before) => foldGame(buildFacts(ingest(L.rows.filter((r) => r.type !== 'config' && (!before || r.device === 'fixture')), f.config, f.today))),
     })

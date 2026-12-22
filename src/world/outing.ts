@@ -3,6 +3,7 @@ import { levelOf } from '../../core/rules.ts'
 import type { Game, Mon } from '../../core/fold.ts'
 import { itemOf, TRIP_BALLS, type Entrant } from '../../core/battle.ts'
 import { readTrip, type Biome, type Lead, type Pace, type TripRecord } from '../../core/trips.ts'
+import { ARENA_IDS, ARENA_LV, arenaFoes, arenaNumber, ARENAS, type ArenaId, type ArenaKey } from '../../core/arena.ts'
 import { gymFoes, gymLeader, gymPlace, readGymNumber } from '../../core/gymfight.ts'
 import { kitOf, MOVE_LIST } from '../../core/moves.ts'
 import { effect } from '../../core/types.ts'
@@ -40,6 +41,11 @@ export function gymTrip(g: Game, squad: string[]): TripRecord {
   const key = readGymNumber(g.league.n)!
   return { v: 1, n: g.league.n, place: gymPlace(gymLeader(key)!), way: 0, squad: squad.map((id) => { const m = monOf(g, id)!; return entrant(m, formNow(g, m)) }), foes: gymFoes(key, g.trips.best, g.league.hp / g.league.max), edges: g.trips.edges, acts: [] }
 }
+/** Yours, as it stands in the Tower: at the level everyone has there. */
+export const levelled = (g: Game, m: Mon): Entrant => { const form = formNow(g, m); return { uid: m.uid, form, lv: ARENA_LV, ...(m.shiny ? { shiny: true } : {}), kit: kitOf(form, ARENA_LV, m.kit) } }
+export const arenaKey = (g: Game, id: ArenaId): ArenaKey => ({ id, run: g.trips.arena[id].run, round: g.trips.arena[id].round })
+/** The next fight of a run. Today's work gives no edge here: everyone starts even. */
+export const arenaTrip = (g: Game, id: ArenaId, squad: Entrant[]): TripRecord => { const k = arenaKey(g, id); return { v: 1, n: arenaNumber(k), place: ARENAS[id].place, way: 0, squad, foes: arenaFoes(k), edges: [], acts: [] } }
 /** The one standing by the camp grows with you: a little under your strongest, a legendary a little over. */
 export const campLevel = (g: Game): number => Math.max(2, Math.min(70, g.trips.best + (g.wild?.rarity === 'L' ? 2 : -3)))
 export const keepTrip = (t: TripRecord | null): void => { try { if (t) localStorage.setItem(TRIP_KEY, JSON.stringify(t)); else localStorage.removeItem(TRIP_KEY) } catch { /* it cannot be picked up again */ } }
@@ -55,6 +61,8 @@ export function stillHeld(g: Game, acts: readonly string[]): string[] {
 export function keptTrip(g: Game): TripRecord | null {
   try {
     const t = readTrip(localStorage.getItem(TRIP_KEY) ?? undefined)
+    // a Frontier fight: its squad may be rented, and it is only the next one of its run
+    if (t && ARENA_IDS.some((id) => t.n === arenaNumber(arenaKey(g, id)))) return t
     if (t && (t.n === g.trips.n || t.n === g.league.n) && t.foes.length && t.squad.every((e) => monOf(g, e.uid)) && campStands(g, t)) return { ...t, acts: stillHeld(g, t.acts) }
     localStorage.removeItem(TRIP_KEY)
   } catch { /* nothing kept */ }

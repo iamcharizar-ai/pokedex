@@ -1,0 +1,32 @@
+// Things too small to tap, without a name, wider than the screen, or cut off, on every screen of the world.   node tools/a11y-world.mjs [url]
+// Needs the fixture server running (npm run dev with ?fixture=). Nothing real is read. Contrast and reading order still want eyes.
+import { chromium } from 'playwright'
+const base = process.argv[2] ?? 'http://localhost:5192', b = await chromium.launch(), found = new Map()
+const SCREENS = [['late', 'home'], ['late', 'party'], ['late', 'map'], ['late', 'bag'], ['late', 'dex'], ['late', 'gym'], ['late', 'frontier'], ['late', 'frontier', '.d-tower'], ['late', 'frontier', '.d-factory'], ['forge', 'forge'], ['late', 'day'], ['late', 'garden'], ['late', 'nursery'], ['late', 'boss'], ['late', 'lab'], ['late', 'mart'], ['late', 'trainer']]
+const look = async (p, [fx, go, click], size) => {
+  await p.goto(`${base}/?fixture=${fx}&go=${go}&screen=${click ?? go}`)
+  await p.waitForFunction(() => document.querySelector('.w-shell') && !document.querySelector('.w-load'), null, { timeout: 20000 })
+  await p.waitForTimeout(500)
+  if (click) { await p.locator(click).click(); await p.waitForTimeout(500) }
+  const bad = await p.evaluate(() => {
+    const out = [], root = [...document.querySelectorAll('.w-over')].at(-1) ?? document.querySelector('.w-shell'), W = innerWidth
+    for (const el of root.querySelectorAll('button, a, input, select, [role=tab], [role=radio]')) {
+      const r = el.getBoundingClientRect(); if (!r.width || el.closest('[inert], .fixturetag') || getComputedStyle(el).visibility === 'hidden') continue
+      const who = `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`
+      // a touch area drawn past the edge (::before, inset below nothing) counts as part of the thing
+      const pad = getComputedStyle(el, '::before'), more = pad.position === 'absolute' && pad.content !== 'none' ? [parseFloat(pad.width) || 0, parseFloat(pad.height) || 0] : [0, 0]
+      if (Math.max(r.width, more[0]) < 43.5 || Math.max(r.height, more[1]) < 43.5) out.push(`small ${who} ${Math.round(r.width)}x${Math.round(r.height)}`)
+      const name = el.getAttribute('aria-label') || el.textContent.trim() || el.getAttribute('title') || [...el.querySelectorAll('img')].map((i) => i.alt).join('')
+      if (!name) out.push(`unnamed ${who}`)
+    }
+    if (root.scrollWidth > W + 1) out.push(`wide ${root.scrollWidth}`)
+    const btn = [...root.querySelectorAll('.big')].at(-1)?.getBoundingClientRect(), scrolls = [...root.querySelectorAll('.w-scroll')].some((e) => e.scrollHeight > e.clientHeight)
+    if (btn && !scrolls && btn.bottom > innerHeight + 1) out.push('main button below the screen')
+    return [...new Set(out)]
+  })
+  for (const x of bad) { const k = `${go}${click ?? ''}`; (found.get(k) ?? found.set(k, new Set()).get(k)).add(`${x} @${size}`) }
+}
+await Promise.all([[320, 568], [375, 667], [375, 812], [430, 932]].map(async ([width, height]) => { const c = await b.newContext({ viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', (e) => (found.get('errors') ?? found.set('errors', new Set()).get('errors')).add(e.message)); for (const s of SCREENS) await look(p, s, `${width}x${height}`) }))
+await b.close()
+for (const [k, v] of found) console.log(k.padEnd(20), [...v].join('\n' + ' '.repeat(21)))
+console.log(found.size ? `${[...found.values()].reduce((n, s) => n + s.size, 0)} found` : 'nothing found')
