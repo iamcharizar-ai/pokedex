@@ -24,19 +24,22 @@ export const LIVES = {
   full: () => ({ p: [1, 2, 3, 4], c: 9, steps: 11000 }),
 }
 const stamp = (day, min) => `${day}T${String(6 + Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00.000Z`
-const row = (type, day, payload, min) => ({ id: `${day}-${type}-${min}`, device: 'newcomer', at: stamp(day, min), inserted_at: stamp(day, min), day, type, payload })
+export const row = (type, day, payload, min) => ({ id: `${day}-${type}-${min}`, device: 'newcomer', at: stamp(day, min), inserted_at: stamp(day, min), day, type, payload })
 /** What really happened on a day, as rows. */
 export function lived(day, l) {
   const at = (id, n) => row('tick', day, { habitId: id, at: stamp(day, 30 + n) }, 30 + n)
   const gym = l.p.includes(2) ? [row('workout', day, { gear: JSON.stringify({ id: `w-${day}`, finishedAt: stamp(day, 20), routineId: 'd1-chest-delts', exercises: [{ exerciseId: 'bench', sets: [{ kg: 60, reps: 8 }] }] }), at: stamp(day, 20) }, 20)] : []
-  return [row('vitals', day, { steps: l.steps, waterMl: 1500, foodLogged: 1 }, 1), ...gym, ...l.p.map((k, n) => at(PILLARS[k - 1], n)), ...CHORES.slice(0, l.c).map((id, n) => at(id, 10 + n))]
+  // `band: false`: the watch was not worn, and there is no reading at all
+  const band = l.band === false ? [] : [row('vitals', day, { steps: l.steps, waterMl: l.water ?? 1500, foodLogged: 1, ...(l.cardio === undefined ? {} : { cardioMin: l.cardio }), ...(l.sleep === undefined ? {} : { sleepScore: l.sleep }) }, 1)]
+  return [...band, ...gym, ...l.p.map((k, n) => at(PILLARS[k - 1], n)), ...CHORES.slice(0, l.c).map((id, n) => at(id, 10 + n))]
 }
 /** A trip against a wild one: hits hardest, blocks what it sees coming, throws when the chance is fair. */
-function hunt(setup, catching) {
+/** `soon`: throws from the second turn on, as somebody small and alone has to. */
+export function hunt(setup, catching, soon = false) {
   let b = begin(setup), balls = 3; const acts = []
   for (let i = 0; i < 60 && !b.over; i++) {
     const kit = b.team[b.ti].kit, best = kit.map((id, k) => [k, usesLeft(b, 0, id) > 0 ? expected(b, 0, id).dmg : -1]).sort((x, y) => y[1] - x[1])[0][0], guard = kit.indexOf('protect')
-    const a = b.mustSwitch ? 's' + b.team.findIndex((f) => f.hp > 0) : catching && balls > 0 && (b.worn || catchChance(b, 'poke-ball') > 0.42 || b.stays <= 2) ? (balls--, 'b:poke-ball') : b.worn ? 'run' : MOVE_LIST[b.plan].kind === 'heavy' && guard >= 0 && !b.guardedLast[0] ? 'm' + guard : 'm' + best
+    const a = b.mustSwitch ? 's' + b.team.findIndex((f) => f.hp > 0) : catching && balls > 0 && ((soon && b.turn >= 1) || b.worn || catchChance(b, 'poke-ball') > 0.42 || b.stays <= 2) ? (balls--, 'b:poke-ball') : b.worn ? 'run' : MOVE_LIST[b.plan].kind === 'heavy' && guard >= 0 && !b.guardedLast[0] ? 'm' + guard : 'm' + best
     const s = step(b, a); if (!s.ok) { acts.push('run'); b = step(b, 'run').next; continue }
     acts.push(a); b = s.next
   }
@@ -67,9 +70,12 @@ export function playDay(rows, config, day, id = FIRST, stop = Infinity) {
   }
   return mine
 }
+/** No past at all, on a day a new adventure could begin: every rules version so far is in force (an `empty` fixture is in October 2026, before several). */
+export const NO_PAST = '2026-12-28'
+export const pastOf = (name) => { const f = fixture(name); if (name === 'empty') return { ...f, today: NO_PAST }; if (f.today < NO_PAST) throw new Error(`${name} ends before today's rules`); return f }
 /** `n` days of a new adventure begun over `past` (a fixture's whole ledger), day by day. */
 export function newcomer({ life = 'steady', starter = 'charmander', n = 14, past = 'late', plays = true } = {}) {
-  const f = fixture(past), eve = f.today, id = 'fresh', rows = [...f.events.map((e, i) => ({ id: `past-${String(i).padStart(5, '0')}`, inserted_at: e.at, ...e })), row('item_use', eve, { uid: '', what: 'adventure', to: 'new', prev: FIRST, item: starter, tz: 0, n: id }, 700)], days = []
+  const f = pastOf(past), eve = f.today, id = 'fresh', rows = [...f.events.map((e, i) => ({ id: `past-${String(i).padStart(5, '0')}`, inserted_at: e.at, ...e })), row('item_use', eve, { uid: '', what: 'adventure', to: 'new', prev: FIRST, item: starter, tz: 0, n: id }, 700)], days = []
   for (let i = 0; i < n; i++) {
     const day = addDays(eve, i + 1)
     rows.push(...lived(day, (typeof life === 'function' ? life : LIVES[life])(i)))

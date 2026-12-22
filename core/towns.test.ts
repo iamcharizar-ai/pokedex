@@ -6,7 +6,8 @@ import { underway } from './journey.ts'
 import { addDays, type DayFacts, type HabitFact, type ItemUse } from './facts.ts'
 import { SPECIES } from './species.ts'
 import { askFor, favourId, favourStep, FRIEND_AT, nightFind, TOWN_IDS, TOWNS, WELL_SLEPT } from './towns.ts'
-import { leadsOf, type TripRecord } from './trips.ts'
+import { placeFolk, type Biome } from './places.ts'
+import { leadsOf, PLACE_IDS, type TripRecord } from './trips.ts'
 
 const D0 = '2026-12-22', START = '2026-10-03', PILLARS: [string, HabitFact['tag']][] = [['leetcode', 'code'], ['gym', 'fitness'], ['guitar', 'guitar'], ['arbor', 'arbor']]
 const full = (day: string, uses: ItemUse[] = [], score?: number): DayFacts => ({ day, uses, marks: {}, habits: PILLARS.map(([id, tag]) => ({ id, tag, worth: 100, pillar: true, frac: 1, done: true })), ...(score === undefined ? {} : { body: { sleepScore: score } as DayFacts['body'] }) })
@@ -50,4 +51,13 @@ test('it stays small, and strangers are ones you have not met', () => {
   const who = [{ form: 'krabby', place: 'shore' as const }], seen = new Map<string, number>(); let coins = 0
   for (let i = 0; i < 400; i++) { const n = nightFind(addDays(D0, i), who, null); seen.set(n.kind, (seen.get(n.kind) ?? 0) + 1); coins += n.kind === 'coins' ? n.n! : 0; assert.deepEqual(n, nightFind(addDays(D0, i), who, null)); if (n.kind === 'visitor') assert.equal(n.form, 'krabby') }
   assert.equal(seen.size, 4); assert.ok(coins / 400 < 25, 'under 25 coins a night'); assert.ok(!Array.from({ length: 400 }, (_, i) => nightFind(addDays(D0, i), [], null)).some((n) => n.kind === 'visitor'))
+})
+
+test('a town only asks for a type that lives where you can already go', () => {
+  const lives = (open: Biome[]) => new Set(open.flatMap((b) => placeFolk(b)).filter((id) => SPECIES[id].g === 1).flatMap((id) => [SPECIES[id].t, SPECIES[id].t2]))
+  for (const open of [['meadow'], ['meadow', 'shore'], ['meadow', 'shore', 'canyon'], ['meadow', 'volcano'], PLACE_IDS] as Biome[][]) for (const town of TOWN_IDS) for (let i = 0; i < 40; i++) {
+    const f = askFor(town, i, open, '2027-01-01'); if (f.kind === 'bring') assert.ok(lives(open).has(f.type!), `${town} ${i} asks for ${f.type} with ${open.join(', ')} open`)
+  }
+  const asked = (open: Biome[]) => new Set(TOWN_IDS.flatMap((t) => Array.from({ length: 80 }, (_, i) => askFor(t, i, open, '2027-01-01'))).filter((f) => f.kind === 'bring').map((f) => f.type))
+  assert.ok(!asked(['meadow']).has('Fire')); assert.ok(asked(PLACE_IDS).has('Fire') && asked(PLACE_IDS).size >= 8, 'and for all sorts once the map is open'); assert.equal(askFor('gate', 0, [], '2027-01-01').type, 'Normal')
 })
