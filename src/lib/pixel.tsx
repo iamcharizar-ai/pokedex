@@ -37,9 +37,10 @@ export function useBig(src: string, on: boolean): string | null {
 
 /** The size a picture is drawn at in its own file, once it has loaded; null before. Give the returned `onLoad` to the <img>. */
 export function useNatural(src: string): { px: [number, number] | null; onLoad: (e: { currentTarget: HTMLImageElement }) => void } {
-  const [px, setPx] = useState<[number, number] | null>(null)
-  useEffect(() => setPx(null), [src])
-  return { px, onLoad: (e) => setPx([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight]) }
+  // the size is kept with the file it belongs to. (It used to be cleared by an effect when the file changed; a picture already in the
+  // browser's cache can load before that effect runs, and was then cleared after it had loaded, and stayed hidden.)
+  const [got, set] = useState<{ src: string; px: [number, number] } | null>(null)
+  return { px: got?.src === src ? got.px : null, onLoad: (e) => set({ src, px: [e.currentTarget.naturalWidth, e.currentTarget.naturalHeight] }) }
 }
 
 /** An <img> at a whole-number scale of its own size, about filling `box` pixels (hidden for the moment before it has loaded). */

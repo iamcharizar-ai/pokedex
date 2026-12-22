@@ -11,17 +11,21 @@ import '@fontsource/pixelify-sans/latin-600.css'
 import '@fontsource/lilita-one/latin-400.css'
 import './styles/index.css'
 import App from './App.tsx'
+import { Shell } from './world/Shell.tsx'
 import { KitPage } from './Kit.tsx'
 import { installSpriteFallback } from './lib/sprite-fallback.ts'
 
 installSpriteFallback()
 
 // ?kit shows the kit page: the pieces of the new look, on stand-in art
-const kit = new URLSearchParams(location.search).has('kit')
+const ask = new URLSearchParams(location.search)
+const kit = ask.has('kit')
+// version 24's world; ?classic opens the screens from before it (the same game, read by the same rules)
+const classic = ask.has('classic')
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {kit ? <KitPage /> : <App />}
+    {kit ? <KitPage /> : classic ? <App /> : <Shell />}
   </StrictMode>,
 )
 

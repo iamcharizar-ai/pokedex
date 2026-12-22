@@ -133,3 +133,19 @@
   --meter-xp: #5aa8ff;  --meter-hearts: var(--k-pink);  --meter-gold: var(--k-gold);
   --meter-ghost-gain: rgba(255, 255, 255, 0.85);  --meter-ghost-loss: rgba(255, 255, 255, 0.9);
 }
+
+/* ── version 24: materials ──────────────────────────────────────────────────
+   Each stands for a kind of thing: enamel is what you steer with, painted metal the trainer's own gear, brass an achievement, parchment
+   what you read, wood the camp, crystal what changes a Pokemon. */
+:root {
+  --e-night: #10203c;      --e-blue: #1d3f73;      --e-blue-hi: #3b6fb5;   --e-blue-lo: #0b1830;
+  --m-red: #e0412f;        --m-red-hi: #ff7a5c;    --m-red-lo: #8f1d16;
+  --m-amber: #ffb51f;      --m-amber-hi: #ffe07a;  --m-amber-lo: #b06a00;
+  --m-brass: #d9a441;      --m-brass-hi: #ffe7a6;  --m-brass-lo: #7c5216;
+  --m-green: #2fb56c;      --m-green-hi: #83eaa8;  --m-green-lo: #126239;
+  --m-crystal: #8f6bff;    --m-crystal-hi: #9ff0ff; --m-crystal-lo: #3b1f94;
+  --p-paper: #f7ebcb;      --p-paper-2: #ead8ab;   --p-ink: #3a2a1c;       --p-ink-2: #7b6247;  --p-line: #cfb887;
+  --w-wood: #8a5a34;       --w-wood-hi: #b98352;   --w-wood-lo: #54331c;   --w-plank: #744a2a;
+  --w-text: #f5f8ff;       --w-text-2: #b9c9e6;
+  --w-gut: 16px;           --w-navh: 74px;
+}

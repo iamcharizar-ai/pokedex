@@ -71,7 +71,7 @@ try {
   if (!only.length || only.includes('sky')) {
     for (const [clock, sleep, label] of SKIES) {
       const page = await ctx.newPage()
-      await page.goto(`http://localhost:${PORT}/?fixture=week&clock=${clock}&sleep=${sleep}&tour=0`)
+      await page.goto(`http://localhost:${PORT}/?classic&fixture=week&clock=${clock}&sleep=${sleep}&tour=0`)
       await page.waitForSelector('.scene .stage-back')
       await page.waitForTimeout(500)
       const scene = page.locator('.scene')
@@ -91,7 +91,7 @@ try {
   if (!only.length || only.includes('overlay')) {
     for (const [fx, q, open, sel, file] of [['late', '&news', null, '.rc-win', 'overlay-news.png'], ['boss', '', '.tb-collect', '.sheet', 'overlay-collect.png']]) {
       const page = await ctx.newPage()
-      await page.goto(`http://localhost:${PORT}/?fixture=${fx}&tour=0${q}`)
+      await page.goto(`http://localhost:${PORT}/?classic&fixture=${fx}&tour=0${q}`)
       await page.waitForSelector('.navbar button')
       await page.waitForTimeout(800)
       if (open) { await page.click(open); await page.waitForTimeout(500) }
@@ -111,7 +111,7 @@ try {
   if (!only.length || only.includes('band')) {
     for (const [score, label] of BANDS) {
       const page = await ctx.newPage()
-      await page.goto(`http://localhost:${PORT}/?fixture=week&band=${score}&clock=10:30&tour=0`)
+      await page.goto(`http://localhost:${PORT}/?classic&fixture=week&band=${score}&clock=10:30&tour=0`)
       await page.waitForSelector('.sec h2')
       await page.waitForTimeout(500)
       const sec = page.locator('.sec', { has: page.locator('h2', { hasText: 'Last night' }) })
@@ -129,7 +129,7 @@ try {
   }
   for (const name of only.length ? fixtures.filter((f) => f !== 'sky') : fixtures) {
     const page = await ctx.newPage()
-    await page.goto(`http://localhost:${PORT}/?fixture=${name}&tour=0`)
+    await page.goto(`http://localhost:${PORT}/?classic&fixture=${name}&tour=0`)
     await page.waitForSelector('.navbar button')
     await page.waitForTimeout(600)
     for (const tab of TABS) {

@@ -32,7 +32,7 @@ try {
     const page = await ctx.newPage()
     let files = 0, bytes = 0
     page.on('response', async (r) => { files++; try { bytes += (await r.body()).length } catch { /* redirects have none */ } })
-    await page.goto(`http://localhost:${PORT}/?fixture=${fx}&tour=0`)
+    await page.goto(`http://localhost:${PORT}/?classic&fixture=${fx}&tour=0`)
     await page.waitForSelector('.navbar button')
     await page.waitForTimeout(700)
     weight.push([`${fx} first load (Today)`, files, bytes])

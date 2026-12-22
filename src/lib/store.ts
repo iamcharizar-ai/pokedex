@@ -4,9 +4,9 @@
 import { useSyncExternalStore } from 'react'
 import { BOSS_CARD_REV, BOSS_CARD_REV_V21, BOSS_DAY_EVENT, CARD_EVENT, bossDayChanged } from '../../core/boss.ts'
 import { addDays, buildFacts, mondayOf, type DayFacts, type FactsInput } from '../../core/facts.ts'
-import { USE_EVENT, sleepOf, toldOf, toldPayload, type SleepNight } from '../../core/events.ts'
+import { newsKey, USE_EVENT, sleepOf, toldOf, toldPayload, type SleepNight } from '../../core/events.ts'
 import { settled } from '../../core/order.ts'
-import { foldGame, type Game } from '../../core/fold.ts'
+import { foldGame, type Game, type Moment } from '../../core/fold.ts'
 import { V18_START, V21_START, setScenesStart, setV22Start } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
 import { DAY_START_EVENT, dayStartsAt, localDate, wakingDay } from '../../core/day.ts'
@@ -75,9 +75,9 @@ let status: LedgerStatus = URL_ && KEY ? 'connecting' : 'off'
 let view: View = compute()
 const listeners = new Set<() => void>()
 
-function compute(): View {
+function compute(extra?: LedgerEvent): View {
   const today = todayISO()
-  input = ingest(events, config, today)
+  input = ingest(extra ? [...events, extra] : events, config, today)
   const facts = buildFacts(input)
   const vit = events.filter((e) => e.type === 'vitals').sort((a, b) => (a.at < b.at ? -1 : 1))
   const last = vit.map((e) => e.day).sort().pop()
@@ -87,7 +87,7 @@ function compute(): View {
     for (const e of vit) if (e.day === last) for (const k of ['sleepMin', 'steps', 'weightKg'] as const) if (typeof e.payload[k] === 'number') body[k] = e.payload[k] as number
   }
   // until the habit library has been asked for, the game is still loading: nothing is drawn, told or auto-filled from a game without it
-  return { nights: sleepOf(settled(events)), body, game: foldGame(facts), facts, status: status === 'live' && !configAsked ? 'connecting' : status, today, told: toldOf(input.uses ?? []) }
+  return { nights: sleepOf(settled(vit)), body, game: foldGame(facts), facts, status: status === 'live' && !configAsked ? 'connecting' : status, today, told: toldOf(input.uses ?? []) }
 }
 function refresh(): void {
   view = compute()
@@ -233,8 +233,9 @@ export function start(): void {
 export function useItem(item: string, uid: string, what: string, to?: string): boolean {
   const payload = { ...(item ? { item } : {}), uid, what, ...(to ? { to } : {}), n: Math.random().toString(36).slice(2, 10) }
   const trial: LedgerEvent = { device: 'trial', at: new Date().toISOString(), day: view.today, type: USE_EVENT, payload }
-  const would = foldGame(buildFacts(ingest([...events, trial], config, view.today)))
-  if (digest(would) === digest(view.game)) {
+  const kept = input, would = compute(trial)
+  if (digestOf(would.game) === digestOf(view.game)) {
+    input = kept
     // arranging the same way again is not worth a word; anything else is
     if (!QUIET.has(what)) note(REFUSED[what] ?? 'Nothing happened: that cannot be done right now.', true)
     return false
@@ -242,7 +243,10 @@ export function useItem(item: string, uid: string, what: string, to?: string): b
   const ev = ledger.emit(USE_EVENT, payload, view.today)
   seen.add(keyOf(ev))
   events.push(ev)
-  refresh()
+  // the game with it done has just been worked out, to ask whether it changes anything: it is the game now, not worked out again
+  view = would
+  syncBoss()
+  listeners.forEach((l) => l())
   return true
 }
 /**
@@ -255,12 +259,24 @@ export function markTold(keys: string[]): void {
   const ev = ledger.emit(USE_EVENT, payload, view.today)
   seen.add(keyOf(ev))
   events.push(ev)
-  refresh()
+  // it changes nothing in the game, so the game is not worked out again for it
+  view = { ...view, told: new Set([...view.told, ...keys]) }
+  listeners.forEach((l) => l())
+}
+/**
+ * News a screen has just played itself (a catch at the end of a fight, an evolution on a Pokemon's page): told, so nothing tells it again.
+ * `was`: the game as it stood before; `kinds`: what the screen showed.
+ */
+export function tellNew(was: Game, kinds: readonly Moment['kind'][]): void {
+  const had = new Set(was.moments.map(newsKey))
+  markTold(view.game.moments.filter((m) => kinds.includes(m.kind)).map(newsKey).filter((k) => !had.has(k)))
 }
 /** What an action can change, as one string: every day but the last is history, which no action today rewrites. */
 const digest = (g: Game): string => JSON.stringify({ ...g, days: g.days.length })
+const digests = new WeakMap<Game, string>()
+const digestOf = (g: Game): string => { let d = digests.get(g); if (d === undefined) { d = digest(g); digests.set(g, d) } return d }
 /** Actions that only arrange or choose: one that leaves things as they are is dropped without a word. */
-const QUIET = new Set(['team', 'study', 'aim', 'theme', 'show', 'next', 'move', 'hold'])
+const QUIET = new Set(['kit', 'nick', 'team', 'study', 'aim', 'theme', 'show', 'next', 'move', 'hold'])
 /** Why the rules ignored it, in the player's words. */
 const REFUSED: Record<string, string> = {
   candy: 'That Pokemon cannot take a Rare Candy: it has no level left to gain.',
@@ -282,6 +298,8 @@ const REFUSED: Record<string, string> = {
   guard: 'A Guard Spec is already standing guard.',
   boost: 'That boost is already on today.',
   warm: 'The Nursery already has an egg.',
+  trip: 'That trip was already made, perhaps on another device.',
+  grow: 'It cannot evolve right now.',
   sell: 'Nothing to sell.',
 }
 

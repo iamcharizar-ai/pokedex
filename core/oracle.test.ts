@@ -6,9 +6,11 @@ import assert from 'node:assert/strict'
 import { FIXTURES, fixture } from '../src/lib/fixtures.ts'
 import { ingest } from '../src/lib/ingest.ts'
 import { buildFacts } from './facts.ts'
+import { setV24Start } from './trips.ts'
 import { foldGame } from './fold.ts'
 import { foldGame as foldLegacy } from './legacy/fold.ts'
 import { V22_START, V23_START, setV22Start, setV23Start } from './rules.ts'
+setV24Start('2099-01-01') // the frozen rules know nothing of trips: what is caught from version 24 joins at a level
 
 const run = (name: string) => {
   const f = fixture(name)!

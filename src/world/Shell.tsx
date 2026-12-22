@@ -1,0 +1,113 @@
+// Version 24's frame: five places to be, and whatever is open over them. No page of cards anywhere: Home is a scene that fills the screen, and
+// everything reached from it opens as a place of its own with a way back (the phone's Back button works too).
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { Biome } from '../../core/places.ts'
+import type { TripRecord } from '../../core/trips.ts'
+import { DexTab } from '../App.tsx'
+import { ChestOpener, HatchOpener } from '../Reveal.tsx'
+import { Recap } from '../Recap.tsx'
+import { Toasts } from '../Toasts.tsx'
+import { PartyAutoFill } from '../Team.tsx'
+import { fitOf, useBoxes } from '../Fit.tsx'
+import { still } from '../lib/art.ts'
+import { play } from '../lib/sfx.ts'
+import { FIXTURE } from '../lib/fixture-boot.ts'
+import { start, useView } from '../lib/store.ts'
+import { useBusy } from '../screens/overlay.ts'
+import { Battle } from './Battle.tsx'
+import { Home } from './Home.tsx'
+import { MapTab } from './Map.tsx'
+import { MonProfile } from './Mon.tsx'
+import { PartyTab } from './Party.tsx'
+import { BagTab, Room, type RoomId } from './Rooms.tsx'
+import { Trail } from './Trail.tsx'
+import { keptTrip } from './outing.ts'
+
+export type Tab = 'bag' | 'party' | 'home' | 'map' | 'dex'
+export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string } | { k: 'room'; id: RoomId }
+export interface Nav { open: (o: Over) => void; swap: (o: Over) => void; back: () => void; go: (t: Tab) => void }
+
+const TABS: [Tab, string, string][] = [['bag', 'Bag', 'explorer-kit'], ['party', 'Party', ''], ['home', 'Camp', 'poke-ball'], ['map', 'Map', 'town-map'], ['dex', 'Dex', 'journal']]
+const TAB_KEY = 'pokedex.at.v1'
+/** A link from Life OS: ?go=garden opens that room, #garden still works, ?go=map a tab. */
+const asked = (): Over | Tab | null => {
+  const go = new URLSearchParams(location.search).get('go') ?? (location.hash === '#garden' ? 'garden' : null)
+  if (!go) return null
+  if (TABS.some(([t]) => t === go)) return go as Tab
+  return ['garden', 'nursery', 'forge', 'lab', 'mart', 'gym', 'boss', 'trainer', 'day', 'frontier'].includes(go) ? { k: 'room', id: go as RoomId } : null
+}
+
+export function Shell() {
+  const view = useView()
+  const { game } = view
+  const boxes = useBoxes()
+  useEffect(() => start(), [])
+  const first = useRef(asked()).current
+  const [tab, setTab] = useState<Tab>(typeof first === 'string' ? first : 'home')
+  const [over, setOver] = useState<Over[]>(first && typeof first !== 'string' ? [first] : [])
+  const [place, setPlaceNow] = useState<Biome>(() => { try { return (localStorage.getItem(TAB_KEY) as Biome) || 'meadow' } catch { return 'meadow' } })
+  const setPlace = useCallback((b: Biome) => { setPlaceNow(b); try { localStorage.setItem(TAB_KEY, b) } catch { /* it starts at the meadow next time */ } }, [])
+  // the phone's Back: one history entry for each thing open over the tabs
+  const depth = useRef(0)
+  const nav = useMemo<Nav>(() => ({
+    open: (o) => { play('tap'); history.pushState({ over: ++depth.current }, ''); setOver((s) => [...s, o]) },
+    swap: (o) => setOver((s) => [...s.slice(0, -1), o]),
+    back: () => { play('tap'); if (depth.current > 0) history.back(); else setOver((s) => s.slice(0, -1)) },
+    go: (t) => { play('tap'); setTab(t); setOver([]); depth.current = 0 },
+  }), [])
+  useEffect(() => {
+    const pop = () => { depth.current = Math.max(0, depth.current - 1); setOver((s) => s.slice(0, -1)) }
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
+  }, [])
+  const loading = view.status === 'connecting'
+  // a fight left half way (the app was closed) is taken up again where it was
+  const resumed = useRef(false)
+  useEffect(() => {
+    if (loading || resumed.current || !game.trips.on) return
+    resumed.current = true
+    const t = keptTrip(game)
+    if (t) nav.open({ k: 'battle', trip: t })
+  }, [loading, game, nav])
+  const busy = useBusy()
+  const top = over[over.length - 1]
+  const here = game.trips.open.includes(place) ? place : 'meadow'
+  if (loading) return <div className="w-shell"><div className="w-load"><img src="/sprites/items/poke-ball.png" width={72} height={72} className="pix" alt="" /><p>Lighting the fire…</p></div></div>
+  const draw = (o: Over): ReactNode => {
+    switch (o.k) {
+      case 'trail': return <Trail view={view} place={o.place} here={Boolean(o.here)} nav={nav} onArrive={setPlace} />
+      case 'battle': return <Battle view={view} trip={o.trip} nav={nav} />
+      case 'mon': return <MonProfile game={game} facts={view.facts} uid={o.uid} nav={nav} />
+      case 'room': return <Room id={o.id} view={view} nav={nav} />
+    }
+  }
+  return (
+    <div className="w-shell" data-tab={tab}>
+      {FIXTURE && <a className="fixturetag" href={location.pathname} title={FIXTURE.note}>Fixture: {FIXTURE.name} ✕</a>}
+      <div className="w-main" role="main" inert={over.length > 0 || undefined}>
+        {tab === 'home' && <Home view={view} place={here} nav={nav} covered={over.length > 0 || busy} />}
+        {tab === 'party' && <PartyTab game={game} place={here} nav={nav} />}
+        {tab === 'map' && <MapTab game={game} here={here} nav={nav} />}
+        {tab === 'bag' && <BagTab game={game} nav={nav} />}
+        {tab === 'dex' && <main className="w-scroll legacy dex-room"><DexTab game={game} /></main>}
+      </div>
+      <nav className="w-nav" role="tablist" aria-label="Places" inert={over.length > 0 || undefined}>
+        {TABS.map(([id, name, icon]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={name} className={`${tab === id ? 'on' : ''} ${id === 'home' ? 'mid' : ''}`} onClick={() => { if (tab !== id) nav.go(id) }}>
+            <span className="w-nav-i">{icon ? <img src={`/sprites/items/${icon}.png`} alt="" width={48} height={48} className="pix" draggable={false} /> : <img src={still(game.partner.form, game.partner.shiny)} alt="" width={48} height={48} className="pix" draggable={false} style={{ transform: fitOf(boxes?.[game.partner.form], 48, 46) }} />}</span>
+            <b>{name}</b>
+          </button>
+        ))}
+      </nav>
+      {over.map((o, i) => <div key={i + o.k} className={`w-over o-${o.k}`} inert={o !== top || undefined}>{draw(o)}</div>)}
+      {/* news waits until you are back at the camp: it never comes between you and what you are doing */}
+      {over.length === 0 && tab === 'home' && <>
+        <Toasts game={game} today={view.today} toldKeys={view.told} />
+        <ChestOpener game={game} toldKeys={view.told} />
+        <HatchOpener game={game} />
+        <Recap game={game} today={view.today} toldKeys={view.told} />
+      </>}
+      <PartyAutoFill game={game} />
+    </div>
+  )
+}

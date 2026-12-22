@@ -1,0 +1,90 @@
+// The party: six Pokemon standing together at the camp, and the storage box under them. Tap one to go to it; Arrange to move them about.
+import { useMemo, useState } from 'react'
+import { nameOf, type Game, type Mon } from '../../core/fold.ts'
+import { SPECIES } from '../../core/species.ts'
+import { bondLevel, levelOf } from '../../core/rules.ts'
+import { ALL_TYPES, effect } from '../../core/types.ts'
+import type { Biome } from '../../core/places.ts'
+import { knows, MOVE_LIST } from '../../core/moves.ts'
+import { useBoxes } from '../Fit.tsx'
+import { fitOf } from '../Fit.tsx'
+import { still } from '../lib/art.ts'
+import { play } from '../lib/sfx.ts'
+import { move } from '../Team.tsx'
+import { TypeSign, typesOf } from './bits.tsx'
+import { paintFire, paintFireflies, paintPath } from './camp.ts'
+import { readyToGrow, soilOf } from './Home.tsx'
+import { called } from './outing.ts'
+import { Place, Stand } from './Place.tsx'
+import type { Nav } from './Shell.tsx'
+
+/** Where each of the six stands: the partner in front, two at its shoulders, three behind. x, y as shares of the scene, and size. */
+const STANDS: [number, number, number][] = [[0.5, 0.95, 152], [0.17, 0.83, 104], [0.83, 0.83, 104], [0.27, 0.6, 78], [0.52, 0.55, 78], [0.77, 0.6, 78]]
+type Sort = 'level' | 'new' | 'type' | 'dex'
+const SORTS: [Sort, string][] = [['level', 'Strongest'], ['new', 'Newest'], ['type', 'Type'], ['dex', 'Number']]
+
+export function PartyTab({ game, place, nav }: { game: Game; place: Biome; nav: Nav }) {
+  const six: (Mon | null)[] = [game.partner, ...game.teamSlots]
+  const [arrange, setArrange] = useState(false), [held, setHeld] = useState<string | null>(null)
+  const [sort, setSort] = useState<Sort>('level'), [find, setFind] = useState('')
+  const boxes = useBoxes()
+  const grow = new Set(readyToGrow(game).map((m) => m.uid))
+  const party = new Set(six.flatMap((m) => (m ? [m.uid] : [])))
+  const box = useMemo(() => {
+    const q = find.trim().toLowerCase()
+    const by: Record<Sort, (a: Mon, b: Mon) => number> = { level: (a, b) => b.xp - a.xp, new: (a, b) => (a.from < b.from ? 1 : -1), type: (a, b) => (SPECIES[a.form].t < SPECIES[b.form].t ? -1 : 1), dex: (a, b) => SPECIES[a.form].d - SPECIES[b.form].d }
+    return [...game.queue, ...game.graduates].filter((m) => !party.has(m.uid) && (!q || `${nameOf(m.form)} ${m.nick ?? ''} ${typesOf(m.form).join(' ')}`.toLowerCase().includes(q))).sort(by[sort])
+  }, [game, sort, find])
+  /** Arrange: the first tap picks one up, the second puts it down (swapping with whoever is there). */
+  const tap = (uid: string | null, slot: number | null) => {
+    if (!arrange) { if (uid) nav.open({ k: 'mon', uid }); return }
+    play('click')
+    if (!held) { if (uid) setHeld(uid); return }
+    if (held === uid) { setHeld(null); return }
+    if (slot !== null) move(game, held, { slot })
+    else if (party.has(held) && uid) { const at = six.findIndex((m) => m?.uid === held); move(game, uid, { slot: at }) }
+    setHeld(null)
+  }
+  // the team against every type: what hits it hard twice over, and what nobody can answer
+  const team = six.filter((m): m is Mon => m !== null)
+  const weak = ALL_TYPES.map((t) => [t, team.filter((m) => effect(t, typesOf(m.form)) > 1).length - team.filter((m) => effect(t, typesOf(m.form)) < 1).length] as const).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4)
+  const hits = new Set(team.flatMap((m) => knows(m.form, levelOf(m.xp)).filter((id) => MOVE_LIST[id].p).map((id) => MOVE_LIST[id].t)))
+  const gaps = ALL_TYPES.filter((t) => ![...hits].some((h) => effect(h, [t]) > 1)).slice(0, 5)
+  return (
+    <div className="w-scroll partytab">
+      <div className="formation">
+        <Place place={place} horizon={0.34} paint={(g, v, t) => { if (place !== 'cliff') paintPath(g, { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }); paintFire(g, Math.round(v.w * 0.5), Math.round(v.h * 0.64), t, v.dark); paintFireflies(g, v.w, v.h, v.lay.horizon, t, v.dark) }}>
+          {(v) => six.map((m, i) => {
+            const [x, y, size] = STANDS[i], X = v.w * v.k * x, Y = v.h * v.k * y
+            if (!m) return <button key={i} type="button" className={`stand hole ${held ? 'can' : ''}`} style={{ left: X, top: Y }} onClick={() => tap(null, i)} aria-label="An open place">＋</button>
+            return (
+              <Stand key={m.uid} className={`pm pm-${i} ${held === m.uid ? 'held' : ''} ${arrange ? 'arr' : ''}`} z={i === 0 ? 4 : i < 3 ? 3 : 2} x={X} y={Y} form={i === 0 ? game.display : m.form} shiny={m.shiny} size={size} label={`${called(m, nameOf(m.form))}, level ${levelOf(m.xp)}${i === 0 ? ', your partner' : ''}`} onClick={() => tap(m.uid, i)}>
+                <span className="pm-tag">{grow.has(m.uid) && <i className="grow">▲</i>}<b>{called(m, nameOf(m.form))}</b><small>{levelOf(m.xp)}</small></span>
+              </Stand>
+            )
+          })}
+        </Place>
+        <h1 className="placard"><span>Your party</span></h1>
+        <button type="button" className={`arrange ${arrange ? 'on' : ''}`} aria-pressed={arrange} onClick={() => { setArrange(!arrange); setHeld(null); play('tap') }}>{arrange ? 'Done' : 'Arrange'}</button>
+        {arrange && <p className="arrange-say">{held ? 'Now tap where it goes.' : 'Tap one to pick it up.'}</p>}
+      </div>
+      <div className="balance">
+        <div><small>Watch for</small><span>{weak.length ? weak.map(([t]) => <TypeSign key={t} t={t} small />) : <em>Nothing shared</em>}</span></div>
+        <div><small>No strong hit on</small><span>{gaps.length ? gaps.map((t) => <TypeSign key={t} t={t} small />) : <em>Every type covered</em>}</span></div>
+      </div>
+      <section className="box24">
+        <header><h2>Storage <small>{game.queue.length + game.graduates.length + 1 - party.size}</small></h2><input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name or type" aria-label="Find a Pokemon" /></header>
+        <div className="box-sort" role="group" aria-label="Order">{SORTS.map(([id, name]) => <button key={id} type="button" aria-pressed={sort === id} onClick={() => { setSort(id); play('tap') }}>{name}</button>)}</div>
+        <div className="box-grid">
+          {box.map((m) => (
+            <button key={m.uid} type="button" className={`bxcell ${held === m.uid ? 'held' : ''} ${m.shiny ? 'shiny' : ''}`} onClick={() => tap(m.uid, null)} aria-label={`${called(m, nameOf(m.form))}, level ${levelOf(m.xp)}`}>
+              <img src={still(m.form, m.shiny)} alt="" width={76} height={76} className="pix" loading="lazy" style={{ transform: fitOf(boxes?.[m.form], 76, 62) }} />
+              <small>{levelOf(m.xp)}</small>{grow.has(m.uid) && <i className="grow">▲</i>}{bondLevel((m.together ?? 0) + (m.fed ?? 0)) >= 3 && <i className="heart">♥</i>}
+            </button>
+          ))}
+          {box.length === 0 && <p className="cmd-none">{find ? 'Nobody by that name or type.' : 'Everyone you have is in the party.'}</p>}
+        </div>
+      </section>
+    </div>
+  )
+}

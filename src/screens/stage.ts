@@ -106,6 +106,8 @@ export interface StageState {
   /** the partner's type colour: its pad is tinted with it */
   partnerTc?: string
   aura?: 'mega' | 'gmax' | null
+  /** the place alone: no discs to stand on (the camp, a page, the trail) */
+  bare?: boolean
   /** frames since the scene opened (8 a second); 0 with reduced motion */
   t: number
 }
@@ -331,8 +333,8 @@ export function paintBack(g: Ctx, s: StageState) {
     return { top: tint(tc ? mix(top, tc, 0.14) : top), rim: tint(shade(low, -0.18)), lip: tint(shade(low, -0.4)), hl: tint(mix(top, '#ffffff', 0.16)), tuft: tint(shade(p.pad, -0.25)), ground: tint(shade(p.ground, -0.22)), rock: tint(mix(p.far, '#6a5a4c', 0.6)) }
   }
   const kind: PadKind | 'cave' = cave ? 'cave' : place.pad
-  pad(g, lay.foe, padColours(), rng(`${s.seed}:foe`), kind, lay.h)
-  pad(g, lay.me, padColours(s.partnerTc), rng(`${s.seed}:me`), kind, lay.h)
+  if (!s.bare) pad(g, lay.foe, padColours(), rng(`${s.seed}:foe`), kind, lay.h)
+  if (!s.bare) pad(g, lay.me, padColours(s.partnerTc), rng(`${s.seed}:me`), kind, lay.h)
 
   // a poor night's gloom over the whole place
   if (wx.gloom > 0) { g.globalAlpha = wx.gloom * 0.3; rect(g, 0, 0, w, h, '#283250'); g.globalAlpha = 1 }

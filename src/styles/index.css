@@ -51,4 +51,7 @@
 @import '../screens/battle.css' layer(screens);
 @import '../screens/special.css' layer(screens);
 @import '../screens/garden.css' layer(screens);
+@import '../world/world.css' layer(screens);
+@import '../world/battle24.css' layer(screens);
+@import '../world/pages.css' layer(screens);
 @import '../screens/presets.css' layer(motion);

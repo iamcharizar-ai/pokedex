@@ -262,7 +262,7 @@ function Scene({ game }: { game: Game }) {
 const pillarIcon = (tag: string): string => (MARKS as Record<string, { icon: string }>)[tag]?.icon ?? 'journal'
 
 /** Under the scene: what the partner says about today, how close a perfect day is, and the pillars as rings that fill. */
-function Talk({ game, pillars, sleepH }: { game: Game; pillars: HabitFact[]; sleepH?: HabitFact }) {
+export function Talk({ game, pillars, sleepH }: { game: Game; pillars: HabitFact[]; sleepH?: HabitFact }) {
   const { today, wild } = game
   const me = nameOf(game.display)
   const left = today.total - today.done
@@ -320,7 +320,7 @@ function Talk({ game, pillars, sleepH }: { game: Game; pillars: HabitFact[]; sle
 /** The pace of things (UI-AUDIT-2026-11-04 T15, T16): momentum as seven pips that fill with the days that counted, its steps
  *  (×1.2 at 3, ×1.35 at 5, ×1.5 at 7) marked on them, the next one ghosted; and the way to the partner's next change as a meter
  *  between the form it is and the form it becomes (or a star for level 100). */
-function Pace({ game }: { game: Game }) {
+export function Pace({ game }: { game: Game }) {
   const { momentum, partner } = game
   // the steps are the rule's own (core/rules.ts), so this and the Life OS card cannot draw different ones
   const steps: [number, number][] = momentum.steps ?? MOMENTUM_OLD_STEPS
@@ -432,7 +432,7 @@ function PowerLine({ game }: { game: Game }) {
 }
 
 /** Who is up in the league, with their HP: worn down by the kind of work you do. */
-function LeaderCard({ game }: { game: Game }) {
+export function LeaderCard({ game }: { game: Game }) {
   const { league } = game
   const t = leaderOf(league.index, league.slot)
   if (!t) return <Win title="League" tone="gold" aside="All beaten"><p className="muted">Every league is beaten.</p></Win>
@@ -496,7 +496,7 @@ function FirstRun({ game, first }: { game: Game; first?: HabitFact }) {
 }
 
 /** The morning after an empty day was settled: what it cost, and what can be done about it. */
-function SlipNote({ game }: { game: Game }) {
+export function SlipNote({ game }: { game: Game }) {
   const s = game.slip
   if (!s) return null
   const cost = [s.leader ? `the leader won back ${s.leader} HP` : '', s.wild ? `the wild Pokemon ${s.wild}` : '', s.xp ? `${s.xp} XP faded` : ''].filter(Boolean).join(', ')
@@ -589,7 +589,7 @@ function PartnerTab({ game, facts, nights, onShop, onForge }: { onForge:()=>void
 // a registered Mega is drawn and which way a branching Pokemon evolves.
 type Choice = 'show' | 'branch'
 
-function Choices({ game }: { game: Game }) {
+export function Choices({ game }: { game: Game }) {
   const [what, setWhat] = useState<Choice | null>(null)
   const [uid, setUid] = useState<string | null>(null)
   const [to, setTo] = useState<string | null>(null)
@@ -738,7 +738,7 @@ function DexEntry({ game, id, owned, onClose }: { game: Game; id: string; owned:
 }
 
 const DEX_SHOW_KEY = 'pokedex.dexshow.v1'
-function DexTab({ game }: { game: Game }) {
+export function DexTab({ game }: { game: Game }) {
   const [region, setRegion] = useState(1)
   const [open, setOpen] = useState<string | null>(null)
   // the filter is remembered on this device, so a Pokedex of mostly silhouettes can stay on what you have
@@ -967,7 +967,7 @@ function HallOfFame({ game }: { game: Game }) {
 }
 
 /** Journey: where you are going, and what is next to earn. Roads first; the log is folded away at the bottom. */
-function TrainerTab({ game }: { game: Game }) {
+export function TrainerTab({ game }: { game: Game }) {
   // choosing who leads is your own tap, so it is not news (a branch choice still is)
   const events = [...game.moments].reverse().filter((m) => m.kind !== 'quest' && !(m.kind === 'use' && m.what === 'lead')).filter((m, i, all) => m.kind !== 'level' || all.findIndex((x) => x.kind === 'level' && x.day === m.day) === i).slice(0, 80)
   const grouped = events.reduce<[string, Moment[]][]>((acc, m) => {
@@ -1049,7 +1049,7 @@ export function Rule({ title, tone, pic, children }: { title: string; tone: stri
   )
 }
 const Arrow = () => <span className="rule-arrow" aria-hidden>▸</span>
-function RulesTab({ onTour, game }: { onTour: () => void; game: Game }) {
+export function RulesTab({ onTour, game }: { onTour: () => void; game: Game }) {
   const boxes = useBoxes()
   const [sound, setSound] = useState(soundOn())
   return (

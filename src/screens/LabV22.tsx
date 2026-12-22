@@ -14,7 +14,7 @@ import { labOf } from '../lib/party.ts'
 import { monCardOf } from '../Team.tsx'
 
 const R = 84, C = 2 * Math.PI * R
-const worthOf = (m: Mon): number => labWorth(levelOf(m.xp), (SPECIES[m.form]?.e?.length ?? 0) === 0, m.shiny)
+const worthOf = (m: Mon): number => labWorth(levelOf(m.xp) - (m.joined ?? 1) + 1, (SPECIES[m.form]?.e?.length ?? 0) === 0, m.shiny)
 /** The picture for one reward of the cycle: its first item, or coins. */
 const giftIcon = (rank: number): string => labReward(rank).items[0]?.[0] ?? (labReward(rank).choice?.[0].items[0]?.[0] ?? 'coin')
 

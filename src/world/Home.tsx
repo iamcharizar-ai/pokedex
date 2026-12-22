@@ -1,0 +1,156 @@
+// The camp: where the game opens. One scene, your partner in the middle of it, whatever is near the camp standing where it stands, and one
+// big button that is always the next thing worth doing. Nothing here scrolls and nothing here has to be read.
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { SPECIES } from '../../core/species.ts'
+import { evolveAt, levelOf } from '../../core/rules.ts'
+import { leaderOf, nameOf, type Game } from '../../core/fold.ts'
+import type { Biome } from '../../core/places.ts'
+import { ROUTES, STEPS_PER_TRIP, STEP_TRIPS, sumTrips } from '../../core/trips.ts'
+import { rhythmOf } from '../../core/fitness.ts'
+import { CollectButton } from '../Claim.tsx'
+import { ItemIcon } from '../Item.tsx'
+import { Count } from '../Play.tsx'
+import { dropIn, react } from '../lib/fx.ts'
+import { play } from '../lib/sfx.ts'
+import type { View as Store } from '../lib/store.ts'
+import { mix } from '../screens/stage.ts'
+import { paintFire, paintFireflies, paintPath, paintPost, paintTent } from './camp.ts'
+import { called, everyone } from './outing.ts'
+import { Place, Stand, type View } from './Place.tsx'
+import type { Nav } from './Shell.tsx'
+
+const SOIL: Partial<Record<Biome, string>> = { shore: '#e2c98c', snow: '#cfd9ec', volcano: '#6a5450', ruins: '#a39db4', steel: '#9aa2b0', cave: '#7a6b5c', canyon: '#c98a55', marsh: '#7d7a4c', plain: '#c9ab62' }
+export const soilOf = (b: Biome): string => SOIL[b] ?? '#c79a63'
+
+export const paintCamp = (place: Biome) => (g: Parameters<typeof paintFire>[0], v: View, t: number): void => {
+  const s = { w: v.w, h: v.h, horizon: v.lay.horizon, dark: v.dark, t, soil: soilOf(place) }
+  if (place !== 'cliff') paintPath(g, s)
+  paintTent(g, Math.round(v.w * 0.81), Math.round(v.h * 0.545), v.dark, v.dark > 0.35)
+  paintPost(g, Math.round(v.w * 0.09), Math.round(v.h * 0.535), v.dark)
+  paintFire(g, Math.round(v.w * 0.17), Math.round(v.h * 0.655), t, v.dark)
+  paintFireflies(g, v.w, v.h, v.lay.horizon, t, v.dark)
+}
+
+/** Who has the level to evolve and is waiting to be told (not the partner: it does it by itself). */
+export const readyToGrow = (g: Game) => everyone(g).filter((m) => {
+  if (m.uid === g.partner.uid) return false
+  const r = SPECIES[m.form], at = evolveAt(SPECIES[m.base]?.x ?? 1, r?.s ?? 1)
+  return at !== null && Boolean(r?.e?.length) && levelOf(m.xp) >= at
+})
+
+/** What the partner has to say, once, as you walk up: about you, never a chore. */
+function greeting(g: Game, name: string, steps: number): string {
+  const last = g.trips.log[g.trips.log.length - 1], quiet = g.days.slice(-8, -1).every((d) => d.pillars === 0)
+  if (!g.days.some((d) => d.xp > 0 || d.ticked > 0)) return `This is ${name}. It has been waiting to meet you.`
+  if (g.wild?.caught) return `${nameOf(g.wild.form)} came with us today!`
+  if (last?.day === g.today.day && last.how === 'fled') return 'That one was quick. There will be another.'
+  if (g.today.pillars > 0) return `${name} can tell you worked today.`
+  if (steps >= 8000) return `${steps.toLocaleString('en-IN')} steps! ${name} is still catching up.`
+  if (quiet && g.trips.n === 0) return `${name} kept the fire going. Good to see you.`
+  if (g.trips.bank > 0) return `${name} is ready when you are.`
+  return `${name} is happy you are here.`
+}
+
+export function Home({ view, place, nav, covered }: { view: Store; place: Biome; nav: Nav; covered: boolean }) {
+  const { game, facts } = view
+  const { partner, wild, trips } = game
+  const name = called(partner, nameOf(partner.form))
+  const steps = facts[facts.length - 1]?.body?.steps ?? 0
+  const rhythm = rhythmOf(facts)
+  const stage = useRef<HTMLDivElement>(null)
+  const taps = useRef(0)
+  const [said, setSaid] = useState(true)
+  useEffect(() => { dropIn(stage.current?.querySelector('.st-partner img.sprite')) }, [])
+  useEffect(() => { if (covered) return; const id = window.setTimeout(() => setSaid(false), 7000); return () => clearTimeout(id) }, [covered, said])
+  const grow = readyToGrow(game)
+  const standing = wild && !wild.caught ? wild : null
+  const act = grow[0] ? { word: 'Evolve', note: nameOf(grow[0].form), tone: 'crystal', go: () => nav.open({ k: 'mon', uid: grow[0].uid }) }
+    : trips.bank > 0 && standing ? { word: 'Encounter', note: `Wild ${nameOf(standing.form)}`, tone: 'red', go: () => nav.open({ k: 'trail', place, here: true }) }
+    : trips.bank > 0 ? { word: 'Explore', note: ROUTES[place].name, tone: 'amber', go: () => nav.open({ k: 'trail', place }) }
+    : { word: 'Rest', note: nextTrip(steps, trips.from.steps ?? 0), tone: 'calm', go: () => nav.open({ k: 'room', id: 'day' }) }
+  const leader = leaderOf(game.league.index, game.league.slot)
+  const egg = game.egg
+  return (
+    <div className="home24" ref={stage}>
+      <Place place={place} horizon={0.4} paint={paintCamp(place)}>
+        {(v) => {
+          const X = (n: number) => v.w * v.k * n, Y = (n: number) => v.h * v.k * n
+          return (
+            <>
+              {standing && (
+                <Stand className="st-wild" x={X(0.34)} y={Y(0.425)} z={1} form={standing.form} shiny={standing.shiny} size={74} label={`A wild ${nameOf(standing.form)} near the camp`} onClick={() => nav.open({ k: 'trail', place, here: true })}>
+                  <span className={`wild-tag r-${standing.rarity}`}><b>{nameOf(standing.form)}</b><i><u style={{ width: `${(standing.hp / standing.max) * 100}%` }} /></i></span>
+                </Stand>
+              )}
+              <Stand className="st-partner" x={X(0.52)} y={Y(v.h * v.k < 520 ? 0.68 : 0.735)} z={3} form={game.display} shiny={partner.shiny} size={188} asleep={game.asleep} label={`Say hello to ${name}`} onClick={(el) => { play('tap'); react(el.querySelector('img.sprite'), el, taps.current++, { shiny: partner.shiny, asleep: game.asleep }); setSaid(true) }}>
+                {said && <span className="bubble" role="status">{greeting(game, name, steps)}</span>}
+              </Stand>
+              {egg && (
+                <button type="button" className="spot" style={{ left: X(0.86), top: Y(0.69) }} onClick={() => nav.open({ k: 'room', id: 'nursery' })} aria-label={`The nursery: ${Math.round((egg.have / egg.need) * 100)} percent warm`}>
+                  <span className={`egg-wobble s${Math.min(4, Math.floor((egg.have / egg.need) * 5))}`}><ItemIcon id={egg.kind} size={48} /></span>
+                  <b>{Math.max(0, egg.need - egg.have).toLocaleString('en-IN')} steps</b>
+                </button>
+              )}
+              {leader && !game.league.waiting && (
+                <button type="button" className="spot post" style={{ left: X(0.105), top: Y(0.545) }} onClick={() => nav.open({ k: 'room', id: 'gym' })} aria-label={`The gym: ${leader.name}, ${Math.round((game.league.hp / game.league.max) * 100)} percent left`}>
+                  <b>{leader.name}</b>
+                </button>
+              )}
+            </>
+          )
+        }}
+      </Place>
+      <Hud view={view} nav={nav} />
+      <h1 className="placard"><span>{ROUTES[place].name}</span></h1>
+      <div className="cdeck">
+        <Dial name="Strength" icon="muscle-band" tone="red" share={rhythm.strength.share} word={rhythm.strength.word} onClick={() => nav.open({ k: 'room', id: 'day' })} />
+        <div className="cdeck-mid">
+          <button type="button" className={`big b-${act.tone}`} onClick={() => { play('click'); act.go() }}><b>{act.word}</b><small>{act.note}</small></button>
+          <Boots n={trips.bank} />
+        </div>
+        <Dial name="Movement" icon="float-stone" tone="green" share={rhythm.movement.share} word={rhythm.movement.word} onClick={() => nav.open({ k: 'room', id: 'day' })} />
+      </div>
+      {act.word === 'Encounter' && <button type="button" className="elsewhere" onClick={() => nav.open({ k: 'trail', place })}>Explore {ROUTES[place].name.split(' ')[0]} instead ›</button>}
+    </div>
+  )
+}
+
+const nextTrip = (steps: number, got: number): string => (got >= STEP_TRIPS ? 'More trips tomorrow' : `${(STEPS_PER_TRIP - (steps % STEPS_PER_TRIP)).toLocaleString('en-IN')} steps to a trip`)
+
+/** Trips waiting, as boots: the ones you have lit, up to six, then a number. */
+export function Boots({ n }: { n: number }) {
+  return (
+    <span className="boots" role="img" aria-label={`${n} ${n === 1 ? 'trip' : 'trips'} ready`}>
+      {Array.from({ length: Math.max(3, Math.min(6, n)) }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}
+      <b>{n === 1 ? '1 trip' : `${n} trips`}</b>
+    </span>
+  )
+}
+
+/** A brass gauge: how steady one kind of training has been, never a score of your body. */
+function Dial({ name, icon, tone, share, word, onClick }: { name: string; icon: string; tone: string; share: number; word: string; onClick: () => void }) {
+  return (
+    <button type="button" className={`dial d-${tone}`} onClick={onClick} aria-label={`${name}: ${word}`} style={{ ['--p' as string]: Math.round(share * 100) } as CSSProperties}>
+      <span className="dial-face"><ItemIcon id={icon} size={24} /></span>
+      <b>{name}</b><small>{word}</small>
+    </button>
+  )
+}
+
+export function Hud({ view, nav }: { view: Store; nav: Nav }) {
+  const { game } = view, t = game.trainer
+  const level = t.level
+  return (
+    <header className="hud">
+      <button type="button" className="hud-me" onClick={() => nav.open({ k: 'room', id: 'trainer' })} aria-label={`Your trainer card, level ${level}`}>
+        <span className="hud-face"><img src="/trainers/red.png" alt="" width={80} height={80} className="pix" /></span>
+        <b className="hud-lv">{level}</b>
+      </button>
+      <span className="hud-gap" />
+      <CollectButton game={game} today={view.today} />
+      <span className="hud-coin" data-reward-target="coins"><ItemIcon id="coin" size={24} /><Count value={game.wallet.coins} /></span>
+      <span className="hud-coin" data-reward-target="gems"><ItemIcon id="gem" size={24} /><Count value={game.wallet.gems} /></span>
+    </header>
+  )
+}
+export { mix, sumTrips }

@@ -101,7 +101,7 @@ test('each edge changes a choice', () => {
 // ── trips, in the ledger ───────────────────────────────────────────────────
 import { foldGame, type Game } from './fold.ts'
 import { addDays, type DayFacts, type HabitFact } from './facts.ts'
-import { V24_START, leadsOf, readTrip, setupOf, SCOUT, STEPS_PER_TRIP, TRIP_BANK, TRIP_WELCOME, tripsOf, type TripRecord } from './trips.ts'
+import { V24_START, joinLevel, leadsOf, readTrip, setupOf, SCOUT, STEPS_PER_TRIP, TRIP_BANK, TRIP_WELCOME, tripsOf, type TripRecord } from './trips.ts'
 import { levelOf } from './rules.ts'
 
 const H = (id: string, tag: HabitFact['tag'], worth: number, frac: number): HabitFact => ({ id, tag, worth, pillar: worth === 100, frac, done: frac >= 1 })
@@ -236,4 +236,16 @@ test('a broken record is no trip', () => {
   assert.equal(readTrip('nope'), null)
   assert.equal(readTrip('{"v":1}'), null)
   assert.equal(readTrip(JSON.stringify({ v: 1, n: 0, place: 'moon', way: 0, squad: [], foes: [], acts: [] })), null)
+})
+
+test('what you catch joins at a level that badges raise, short of evolving, and the Lab counts only what it learns with you', () => {
+  const days = [dayOf(0, { steps: 12000 })]
+  const base = fold(days).lab.strength
+  go(days, { acts: ['b:master-ball'] })
+  const g = fold(days), m = g.queue[0]
+  assert.equal(levelOf(m.xp), 5)
+  assert.equal(m.joined, 5)
+  assert.ok(joinLevel(99) < 16)
+  const inParty = g.team.some((x) => x.uid === m.uid)
+  if (!inParty) assert.ok(g.lab.strength <= base + 11, 'one, or eleven for a line with one stage')
 })
