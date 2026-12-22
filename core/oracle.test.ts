@@ -20,6 +20,8 @@ const run = (name: string) => {
   delete live.v23; delete live.row; delete live.ring; delete live.megas
   // scenes (core/places.ts) add only the flag; the wild Pokemon are gated by it from SCENES_START, which needs version 22 on
   delete live.scenes
+  // version 24 adds expeditions (core/trips.ts), switched off before V24_START
+  delete live.trips
   return { facts, live: JSON.stringify(live), old: JSON.stringify(foldLegacy(facts)) }
 }
 
