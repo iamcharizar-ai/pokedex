@@ -16,7 +16,7 @@ import { deedsFrom, type Deed } from '../world/deeds.ts'
 import { DAY_START_EVENT, dayStartsAt, localDate, wakingDay } from '../../core/day.ts'
 import { createLedger, type LedgerStatus } from './ledger.ts'
 import { measure, planCard } from './boss.ts'
-import { FIXTURE } from './fixture-boot.ts'
+import { FIXTURE, keepPlayed } from './fixture-boot.ts'
 import { TYPES, read } from './ingest.ts'
 import { keyOf } from './eventkey.ts'
 import { note } from './toast.ts'
@@ -228,7 +228,7 @@ const ledger = createLedger({
 })
 
 /** Written to the ledger as something done in the adventure on the screen, and in no other. */
-const act = (type: string, payload: LedgerEvent['payload'], day: string): LedgerEvent => { const s = sealed(view.play.id, type, payload); return ledger.emit(s.type, s.payload, day) }
+const act = (type: string, payload: LedgerEvent['payload'], day: string): LedgerEvent => { const s = sealed(view.play.id, type, payload); const e = ledger.emit(s.type, s.payload, day); keepPlayed(e); return e }
 
 let started = false
 export function start(): void {
@@ -315,7 +315,7 @@ export const canChoose = (): boolean => !view.play.all.waiting && (FIXTURE !== n
 function choose(payload: LedgerEvent['payload']): boolean {
   if (!canChoose()) return false
   const today = todayISO(), ev = ledger.emit(USE_EVENT, payload, today) as LedgerEvent
-  if (FIXTURE) ev.inserted_at = `${today}T12:00:00.000Z`
+  if (FIXTURE) { ev.inserted_at = `${today}T12:00:00.000Z`; keepPlayed(ev) }
   seen.add(keyOf(ev))
   events.push(ev)
   look = null

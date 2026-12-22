@@ -16,6 +16,7 @@ import { journalOf, keepsakesOf, search, type Entry, type Keepsake, type Kind } 
 import type { Deed } from './deeds.ts'
 import { Hatching } from './Nursery.tsx'
 import { called, monOf } from './outing.ts'
+import { Adventures } from './Adventures.tsx'
 import type { Nav } from './Shell.tsx'
 
 type Page = 'shelf' | 'journal' | 'badges' | 'goals'
@@ -38,6 +39,7 @@ export function TrainerRoom({ game, facts, deeds, nav }: { game: Game; facts: Da
             {page === 'shelf' && <Shelf game={game} facts={facts} deeds={deeds} nav={nav} />}
             {page === 'journal' && <Journal game={game} facts={facts} deeds={deeds} nav={nav} />}
             {page === 'badges' && <Badges game={game} />}
+            {page === 'goals' && <div className="goals24"><Adventures nav={nav} /></div>}
             {page === 'goals' && <Goals game={game} />}
           </main>
         </>

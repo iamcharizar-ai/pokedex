@@ -29,7 +29,7 @@ import { addDays, mondayOf } from '../../core/facts.ts'
 import { GAME_START, START_SPECIES, tagOf } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
 
-export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge', 'kit', 'lair', 'mega'] as const
+export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge', 'kit', 'lair', 'mega', 'fresh'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 export interface Fixture {
   name: FixtureName
@@ -39,6 +39,8 @@ export interface Fixture {
   note: string
   config: LedgerEvent
   events: LedgerEvent[]
+  /** `fresh`: which day of the new adventure this is; 0 is the evening before, in the old game */
+  day?: number
 }
 
 const DEVICE = 'fixture'
@@ -159,7 +161,27 @@ function lair(): Fixture {
   const events = [...f.events, { ...use(eve, 'quest', 'blue-orb', 'kyogre', 10), payload: { item: 'blue-orb', uid: '', what: 'quest', to: 'kyogre', n: 'lair' } }, ...[0, 1, 2].map((n) => trip(n, 'krabby', 12, ['run'], 11 + n)), trip(20_000_000_000, 'kyogre', 53, ['m0', 'm1', 'm0', 'run'], 15, { hp: 1 })]
   return { ...f, name: 'lair', events, note: 'Three signs of a legend found, and one try at it made.' }
 }
-const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge, kit, lair, mega }
+/** What a made-up fortnight brings, each day by itself: pillars (in order), chores, steps, minutes of cardio, and last night's score. */
+const FORTNIGHT: [number, number, number, number, number][] = [[2, 0.5, 7600, 0, 78], [1, 0.6, 9100, 22, 84], [1, 0.4, 6300, 0, 66], [0, 0, 3000, 0, 71], [2, 0.7, 8200, 0, 88], [1, 0.5, 10400, 31, 80], [3, 0.6, 7000, 0, 75]]
+export const FRESH_DAYS = 21
+/**
+ * A new adventure over the five months of `late`, to be played: `day` 0 is the evening before, in the old game, with nothing chosen; from day 1 on it is the new
+ * one, begun with `starter` unless `played` (what this page has done so far, kept by lib/fixture-boot.ts) says otherwise.
+ */
+export function freshFixture(day: number, starter: string, played: LedgerEvent[]): Fixture {
+  const f = withJourney(late()), n = Math.max(0, Math.min(FRESH_DAYS, Math.floor(day) || 0)), today = addDays(f.today, n), events = [...f.events]
+  for (let i = 1; i <= n; i++) {
+    const d = addDays(f.today, i), [p, chores, steps, cardioMin, sleepScore] = FORTNIGHT[(i - 1) % FORTNIGHT.length]
+    events.push(ev('vitals', d, { steps, cardioMin, sleepScore, waterMl: 1600, foodLogged: 1 }, 5), ...dayOf(d, p, false, chores))
+    if (p > 1) events.push(ev('workout', d, { gear: JSON.stringify({ id: `fresh-${d}`, finishedAt: at(d, 9), routineId: 'd1-chest-delts', exercises: [{ exerciseId: 'bench', sets: [{ kg: 50 + i, reps: 8 }] }] }), at: at(d, 9) }, 9))
+  }
+  const mine = played.filter((e) => e.day <= today)
+  if (n > 0 && !mine.some((e) => e.type === USE_EVENT && e.payload.what === 'adventure')) events.push({ ...ev(USE_EVENT, f.today, { uid: '', what: 'adventure', to: 'new', prev: 'first', item: starter, tz: 0, n: 'fresh' }, 12), inserted_at: at(f.today, 12) } as LedgerEvent)
+  return { ...f, name: 'fresh', today, day: n, events: [...events, ...mine], note: n ? `Day ${n} of a new adventure. What you do is kept on this page only, for the days after it.` : 'The evening before: choose a new adventure on the trainer card.' }
+}
+const dayOf = day
+const fresh = (): Fixture => freshFixture(1, 'charmander', [])
+const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge, kit, lair, mega, fresh }
 export const isFixture = (x: string | null | undefined): x is FixtureName => typeof x === 'string' && (FIXTURES as readonly string[]).includes(x)
 /** Fourteen nights a band measured, the last (this morning's) scoring `last`: Sleep becomes a pillar paid by the score, and the Last night section has something to show. */
 function withBand(f: Fixture, last: number | null): Fixture {
@@ -193,6 +215,7 @@ function withJourney(f: Fixture): Fixture {
 }
 export const fixture = (name: string | null | undefined, band?: string | null, shelve?: string | null, cardio?: string | null, journey?: string | null): Fixture | null => {
   if (!isFixture(name)) return null
+  if (name === 'fresh') return BUILD.fresh()
   const f0 = journey === 'off' ? BUILD[name]() : withJourney(BUILD[name]())
   const f1 = shelve ? withShelved(f0, shelve) : f0
   const f = cardio ? withCardio(f1, cardio) : f1

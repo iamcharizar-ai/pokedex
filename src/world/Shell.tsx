@@ -26,12 +26,15 @@ import { Room, type RoomId } from './Rooms.tsx'
 import { Raid } from './Raid.tsx'
 import { Trail } from './Trail.tsx'
 import { isRaidTrip } from '../../core/raid.ts'
-import { onNote, type Note } from '../lib/toast.ts'
+import { note, onNote, type Note } from '../lib/toast.ts'
 import { readArenaNumber, type ArenaId } from '../../core/arena.ts'
 import { Arena } from './Frontier.tsx'
 import { keptTrip } from './outing.ts'
 import { TOWNS, type TownId } from '../../core/towns.ts'
 import { Town } from './Town.tsx'
+import { Closed, Resting } from './Adventures.tsx'
+import { FixtureTag } from './FixtureTag.tsx'
+import { isShut } from '../../core/doors.ts'
 import { navStack, type NavStack } from './navstack.ts'
 
 export type Tab = 'bag' | 'party' | 'home' | 'map' | 'dex'
@@ -40,8 +43,11 @@ export interface Nav { open: (o: Over) => void; swap: (o: Over) => void; back: (
 
 const TABS: [Tab, string, string][] = [['bag', 'Bag', 'explorer-kit'], ['party', 'Party', ''], ['home', 'Camp', 'poke-ball'], ['map', 'Map', 'town-map'], ['dex', 'Dex', 'journal']]
 const TAB_KEY = 'pokedex.at.v1'
+/** a link opens its room once: another adventure, looked at or begun, starts at its camp */
+let followed = false
 /** A link from Life OS: ?go=garden opens that room, #garden still works, ?go=map a tab. */
 const asked = (): Over | Tab | null => {
+  if (followed) return null
   const go = new URLSearchParams(location.search).get('go') ?? (location.hash === '#garden' ? 'garden' : null)
   if (!go) return null
   if (TABS.some(([t]) => t === go)) return go as Tab
@@ -62,8 +68,11 @@ export function Shell() {
   // the phone's Back closes the top thing open (navstack.ts)
   const stack = useRef<NavStack<Over> | null>(null)
   if (!stack.current) stack.current = navStack<Over>(history, [...over], setOver)
+  const resting = useRef(false)
+  resting.current = view.play.resting
   const nav = useMemo<Nav>(() => ({
-    open: (o) => { play('tap'); stack.current!.open(o) },
+    // a resting adventure is looked at: nobody goes out in it
+    open: (o) => { if (resting.current && (o.k === 'trail' || o.k === 'battle' || o.k === 'arena')) { note('This adventure is resting. Go back to it to play on.', true); return } play('tap'); stack.current!.open(o) },
     swap: (o) => stack.current!.swap(o),
     back: () => { play('tap'); stack.current!.back() },
     go: (t) => { play('tap'); setTab(t); stack.current!.clear() },
@@ -75,6 +84,7 @@ export function Shell() {
     return () => window.removeEventListener('popstate', pop)
   }, [])
   const loading = view.status === 'connecting'
+  useEffect(() => { if (!loading) followed = true }, [loading])
   // a fight left half way (the app was closed) is taken up again where it was
   const resumed = useRef(false)
   useEffect(() => {
@@ -94,6 +104,8 @@ export function Shell() {
   const here = game.trips.open.includes(place) ? place : 'meadow'
   if (loading) return <div className="w-shell"><div className="w-load"><img src="/sprites/items/poke-ball.png" width={72} height={72} className="pix" alt="" /><p>Lighting the fire…</p></div></div>
   const draw = (o: Over): ReactNode => {
+    const doors = game.trips.doors, at = o.k === 'room' || o.k === 'town' ? o.id : o.k === 'arena' ? 'frontier' : ''
+    if (doors && isShut(doors, at)) return <Closed place={at} doors={doors} onBack={nav.back} />
     switch (o.k) {
       case 'trail': return <Trail view={view} place={o.place} here={Boolean(o.here)} nav={nav} onArrive={setPlace} />
       case 'battle': return isRaidTrip(o.trip.n) ? <Raid view={view} trip={o.trip} nav={nav} /> : <Battle view={view} trip={o.trip} nav={nav} />
@@ -105,7 +117,7 @@ export function Shell() {
   }
   return (
     <div className="w-shell" data-tab={tab}>
-      {FIXTURE && <a className="fixturetag" href={location.pathname} title={FIXTURE.note}>Fixture: {FIXTURE.name} ✕</a>}
+      {FIXTURE && <FixtureTag f={FIXTURE} />}
       <div className="w-main" role="main" inert={over.length > 0 || undefined}>
         {tab === 'home' && <Home view={view} place={here} nav={nav} covered={over.length > 0 || busy} />}
         {tab === 'party' && <PartyTab game={game} place={here} nav={nav} />}
@@ -129,7 +141,8 @@ export function Shell() {
         <HatchShow game={game} />
         <Recap game={game} today={view.today} toldKeys={view.told} />
       </>}
-      {(over.length > 0 || tab !== 'home') && <Notes />}
+      {(over.length > 0 || tab !== 'home' || view.play.resting) && <Notes />}
+      {over.length === 0 && <Resting />}
       {!view.play.resting && <PartyAutoFill game={game} />}
     </div>
   )

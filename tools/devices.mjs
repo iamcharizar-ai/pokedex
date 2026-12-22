@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { fixture } from '../src/lib/fixtures.ts'
-import { ingest } from '../src/lib/ingest.ts'
+import { read } from '../src/lib/ingest.ts'
 import { buildFacts } from '../core/facts.ts'
 import { foldGame } from '../core/fold.ts'
 
@@ -54,7 +54,7 @@ export async function withDevices(name, room, ready, run, journey = null, cardio
       /** wait until that many have reached the ledger: a screen can be ahead of the network */
       sent: async (what, n) => { for (let i = 0; i < 100 && did(what).length < n; i++) await new Promise((r) => setTimeout(r, 100)); if (did(what).length < n) throw new Error(`${did(what).length} of ${n} ${what} sent`) },
       /** the game as the ledger has it now, or as it was before any device touched it */
-      fold: (before) => foldGame(buildFacts(ingest(L.rows.filter((r) => r.type !== 'config' && (!before || r.device === 'fixture')), f.config, f.today))),
+      fold: (before, day = f.today, look = null) => foldGame(buildFacts(read(L.rows.filter((r) => r.type !== 'config' && (!before || r.device === 'fixture')), f.config, day, look).input)),
     })
   } finally { await browser?.close(); await server.close(); L.s.close() }
 }

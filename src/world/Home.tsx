@@ -76,10 +76,10 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   const since = facts.find((f) => f.journey)?.day
   const grew = since ? game.moments.filter((m) => (m.kind === 'evolve' || m.kind === 'itemevo') && m.uid === partner.uid && m.day >= since && m.day >= addDays(game.today.day, -3) && !view.told.has(newsKey(m))).pop() : undefined
   const [seeing, setSeeing] = useState<Change | null>(null)
-  useEffect(() => { if (!covered && !seeing && grew && (grew.kind === 'evolve' || grew.kind === 'itemevo')) { setSeeing({ from: grew.from, to: grew.form, shiny: partner.shiny, lv: levelOf(partner.xp), name: called(partner, nameOf(grew.from)) }); markTold([newsKey(grew)]) } }, [covered, grew && newsKey(grew)])
+  useEffect(() => { if (!view.play.resting && !covered && !seeing && grew && (grew.kind === 'evolve' || grew.kind === 'itemevo')) { setSeeing({ from: grew.from, to: grew.form, shiny: partner.shiny, lv: levelOf(partner.xp), name: called(partner, nameOf(grew.from)) }); markTold([newsKey(grew)]) } }, [covered, grew && newsKey(grew)])
   const grow = readyToGrow(game)
   // the first look at the camp this morning
-  const night = trips.night, morning = !covered && !seeing && !grew && night?.day === game.today.day && !view.told.has(nightKey(night.day)) ? night : null
+  const night = trips.night, morning = !view.play.resting && !covered && !seeing && !grew && night?.day === game.today.day && !view.told.has(nightKey(night.day)) ? night : null
   const standing = wild && !wild.caught ? wild : null
   const leader = leaderOf(game.league.index, game.league.slot)
   const act = grow[0] ? { word: 'Evolve', note: nameOf(grow[0].form), tone: 'crystal', go: () => nav.open({ k: 'mon', uid: grow[0].uid }) }
@@ -92,7 +92,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
   return (
     <div className="home24" ref={stage}>
       {seeing && <Ceremony change={seeing} onDone={() => setSeeing(null)} />}
-      {morning && <Morning game={game} facts={facts} deeds={view.deeds} onDone={() => markTold([nightKey(morning.day)])} />}
+      {morning && <Morning game={game} facts={facts} deeds={view.deeds} onDone={() => markTold([nightKey(morning.day), ...game.moments.filter((m) => m.kind === 'door' && m.day === morning.day).map(newsKey)])} />}
       <Place place={place} horizon={(w, h) => campLayout(w, h).horizon} paint={paintCamp(place)}>
         {(v) => {
           const c = campLayout(v.w * v.k, v.h * v.k)
