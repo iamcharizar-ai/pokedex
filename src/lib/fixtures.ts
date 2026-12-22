@@ -29,7 +29,7 @@ import { addDays, mondayOf } from '../../core/facts.ts'
 import { GAME_START, START_SPECIES, tagOf } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
 
-export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge', 'kit', 'lair'] as const
+export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge', 'kit', 'lair', 'mega'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 export interface Fixture {
   name: FixtureName
@@ -137,6 +137,13 @@ function forge(): Fixture {
   recipeOf(stone).slice(0, 2).forEach((item, i) => events.push({ ...use(addDays(today, -9 + i * 5), 'facet', item), payload: { item, uid, what: 'facet', to: `${stone}#${i}`, n: `facet${i}` } }))
   return { name: 'forge', today, events, config: config(), note: 'A trained Best Friend with a Mega Stone two facets full, and the shard for the third.' }
 }
+/** `forge`, with both of the starter's stones finished yesterday: a Mega to choose, and which. */
+function mega(): Fixture {
+  const f = forge(), eve = addDays(f.today, -1), uid = `${START_SPECIES}.${GAME_START}`, [x, y] = ['charizard-megax', 'charizard-megay']
+  const row = (what: 'facet' | 'forge', to: string, hour: number, item = '') => ({ ...use(eve, what, item, undefined, hour), payload: { item, uid, what, to, n: `mega${hour}` } })
+  const events = [...f.events, row('facet', `${x}#2`, 9, recipeOf(x)[2]), row('forge', x, 10), ...recipeOf(y).map((s, i) => row('facet', `${y}#${i}`, 11 + i, s)), row('forge', y, 15)]
+  return { ...f, name: 'mega', events, note: 'Both of the starter’s Mega Stones finished, and a battle to choose them in.' }
+}
 /** The five months of `late`, gone on for longer and shopped for: things to hold, evolution stones and Rare Candies, and two teams with a name. */
 function kit(): Fixture {
   const n = 210, today = addDays(GAME_START, n), eve = addDays(today, -1), events = days(n, 'fixture:late', (r, i) => (i % 23 === 11 ? [1, false, 0.5] : r < 0.4 ? [3, true, 0.9] : [4, true, 1]))
@@ -152,7 +159,7 @@ function lair(): Fixture {
   const events = [...f.events, { ...use(eve, 'quest', 'blue-orb', 'kyogre', 10), payload: { item: 'blue-orb', uid: '', what: 'quest', to: 'kyogre', n: 'lair' } }, ...[0, 1, 2].map((n) => trip(n, 'krabby', 12, ['run'], 11 + n)), trip(20_000_000_000, 'kyogre', 53, ['m0', 'm1', 'm0', 'run'], 15, { hp: 1 })]
   return { ...f, name: 'lair', events, note: 'Three signs of a legend found, and one try at it made.' }
 }
-const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge, kit, lair }
+const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge, kit, lair, mega }
 export const isFixture = (x: string | null | undefined): x is FixtureName => typeof x === 'string' && (FIXTURES as readonly string[]).includes(x)
 /** Fourteen nights a band measured, the last (this morning's) scoring `last`: Sleep becomes a pillar paid by the score, and the Last night section has something to show. */
 function withBand(f: Fixture, last: number | null): Fixture {

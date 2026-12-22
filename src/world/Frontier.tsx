@@ -58,7 +58,7 @@ export function Arena({ game, id, nav }: { game: Game; id: ArenaId; nav: Nav }) 
   const [slot, setSlot] = useState<number | null>(null)
   const held = dome ? null : s.squad && order.length === 3 && order.every((u) => s.squad!.some((e) => e.uid === u)) ? order.map((u) => s.squad!.find((e) => e.uid === u)!) : s.squad
   const trade = swap.out && swap.in ? s.offer.find((e) => e.uid === swap.in) : undefined
-  const squad: Entrant[] = held ? held.map((e) => (trade && e.uid === swap.out ? trade : e)) : id !== 'factory' ? mine.map((u) => levelled(game, monOf(game, u)!)) : rent.map((u) => shelf.find((e) => e.uid === u)!)
+  const squad: Entrant[] = held ? held.map((e) => (trade && e.uid === swap.out ? trade : e)) : id !== 'factory' ? mine.map((u) => levelled(monOf(game, u)!)) : rent.map((u) => shelf.find((e) => e.uid === u)!)
   const legends = squad.filter((e) => isLegend(e.form)).length, bank = game.trips.bank
   const can = squad.length === 3 && legends <= 1 && (!fresh || bank > 0) && !(swap.out || swap.in) === !trade
   const lead = (uid: string) => { const at = squad.findIndex((e) => e.uid === uid); if (at > 0) { const u = squad.map((e) => e.uid); u.splice(at, 1); if (held && !trade) setOrder([uid, ...u]); play('click') } }

@@ -9,14 +9,14 @@ import { fmtDay, still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
 import { useItem } from '../lib/store.ts'
 import { TopLine, TypeSign, typesOf } from './bits.tsx'
-import { entrant, formNow, hitsHard, keepTrip, monOf, squadOf } from './outing.ts'
+import { entrant, hitsHard, keepTrip, monOf, squadOf } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import { Squad } from './Squad.tsx'
 import type { Nav } from './Shell.tsx'
 
 /** Into the lair with these three. */
 const lairTrip = (g: Game, q: Quest, squad: string[]): TripRecord => ({
-  v: 1, n: lairNumber(q.id, q.tries), place: q.place, way: 0, hp: q.hp, squad: squad.map((id) => { const m = monOf(g, id)!; return entrant(m, formNow(g, m)) }),
+  v: 1, n: lairNumber(q.id, q.tries), place: q.place, way: 0, hp: q.hp, squad: squad.map((id) => entrant(g, monOf(g, id)!)),
   foes: [{ uid: 'wild', form: q.form, lv: lairLevel(g.trips.best) }], edges: g.trips.edges, acts: [], ...(g.dex[q.form]?.own ? { owned: true } : {}),
 })
 export const legendKeys = (g: Game): string[] => Object.keys(LEGEND_KEYS).filter((k) => (g.inv[k] ?? 0) > 0)

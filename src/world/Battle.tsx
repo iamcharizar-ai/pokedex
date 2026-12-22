@@ -5,7 +5,7 @@ import { nameOf, type Game } from '../../core/fold.ts'
 import { itemName, BALLS, BERRY_OF } from '../../core/economy.ts'
 import { levelOf, xpForLevel } from '../../core/rules.ts'
 import { knows, MOVE_LIST } from '../../core/moves.ts'
-import { begin, catchChance, EDGES, expected, statusName, step, TRIP_BALLS, usesLeft, type Battle as Fight, type Beat } from '../../core/battle.ts'
+import { asMega, begin, catchChance, EDGES, expected, statusName, step, TRIP_BALLS, usesLeft, type Battle as Fight, type Beat } from '../../core/battle.ts'
 import { leadsOf, setupOf, type TripRecord } from '../../core/trips.ts'
 import { ItemIcon } from '../Item.tsx'
 import { still } from '../lib/art.ts'
@@ -19,6 +19,7 @@ import { LESSONS } from '../../core/gymfight.ts'
 import { called, campStands, everyone, keepTrip, monOf, stillHeld } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
+import { MegaButton, megaRise, MegaSay, someMega } from './MegaChoice.tsx'
 
 const STEP_WORD = ['Attack', 'Defence', 'Speed']
 /** The balls in the Bag, the plain ones the trip packed first. */
@@ -43,12 +44,14 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const [text, setText] = useState('')
   const [aim, setAim] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  /** the Mega Stone held ready: which of its forms, or none */
+  const [armed, setArmed] = useState<number | null>(null)
   // what is drawn: it lags the engine while a turn is played
-  const [seen, setSeen] = useState(() => ({ me: b.ti, foe: b.fi, mine: b.team.map((f) => f.hp), theirs: b.foes.map((f) => f.hp), st: [b.team[b.ti].status, b.foes[b.fi].status] }))
+  const [seen, setSeen] = useState(() => ({ me: b.ti, form: b.team[b.ti].form, foe: b.fi, mine: b.team.map((f) => f.hp), theirs: b.foes.map((f) => f.hp), st: [b.team[b.ti].status, b.foes[b.fi].status] }))
   const root = useRef<HTMLDivElement>(null), fx = useRef<HTMLDivElement>(null)
   const fig = (who: 0 | 1) => root.current?.querySelector<HTMLElement>(who === 0 ? '.f-me .stand-fig' : '.f-foe .stand-fig') ?? null
   const mid = (who: 0 | 1) => { const e = fig(who)?.getBoundingClientRect(), h = root.current!.getBoundingClientRect(); return e ? { x: e.left - h.left + e.width / 2, y: e.top - h.top + e.height / 2 } : { x: h.width / 2, y: h.height / 3 } }
-  const nm = (who: 0 | 1, x: Fight = now.current) => { const f = who === 0 ? x.team[x.ti] : x.foes[x.fi]; const m = who === 0 ? monOf(before, f.uid) : null; return m ? called(m, nameOf(f.form)) : `${trainer ? '' : 'The wild '}${nameOf(f.form)}` }
+  const nm = (who: 0 | 1, x: Fight = now.current) => { const f = who === 0 ? x.team[x.ti] : x.foes[x.fi]; const m = who === 0 ? monOf(before, f.uid) : null; return m ? called(m, nameOf(f.base ?? f.form)) : `${trainer ? '' : 'The wild '}${nameOf(f.form)}` }
 
   // Record the last turn before playing it. Older clients can leave a completed
   // fight in storage, so a resumed fight uses the same one-shot commit.
@@ -130,11 +133,16 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
       case 'faint': play('thud'); setText(`${nm(who, prev)} is out of the fight.`); await faint(fig(who)); return wait(420)
       case 'send': {
         const f = who === 0 ? next.team[x.i] : next.foes[x.i]
-        setSeen((s) => ({ ...s, ...(who === 0 ? { me: x.i, st: [f.status, s.st[1]] } : { foe: x.i, st: [s.st[0], f.status] }) }))
+        setSeen((s) => ({ ...s, ...(who === 0 ? { me: x.i, form: next.team[x.i].form, st: [f.status, s.st[1]] } : { foe: x.i, st: [s.st[0], f.status] }) }))
         setText(who === 0 ? `Go, ${nm(0, { ...next, ti: x.i })}!` : `${trainer?.name ?? ''} sends out ${nameOf(f.form)}.`)
         await wait(40)
         play('click'); await come(fig(who)); return wait(300)
       }
+      case 'mega':
+        if (!x.on) { setText(`${nm(0, prev)} is itself again.`); setSeen((s) => ({ ...s, form: x.form })); await glow(fig(0), '#bfe9ff', false); return wait(420) }
+        setText(`${nm(0, prev)} answers the Key Stone!`)
+        await megaRise(root, fx.current, mid(0), fig(0), x.form, typesOf(x.form), () => setSeen((s) => ({ ...s, form: x.form, st: [null, s.st[1]] })))
+        return
       case 'worn': setText(`${nm(1, prev)} is worn out. Any ball will hold it now!`); play('level'); await glow(fig(1), '#ffd75a', false); return wait(700)
       case 'berry': setText(`It sniffs at the ${itemName(x.item)}... and settles.`); play('feed'); await glow(fig(1), '#ff9ec4'); return wait(500)
       case 'ball': {
@@ -154,7 +162,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
     const prev = now.current, s = step(prev, a)
     if (!s.ok) { play('thud'); return }
     busyRef.current = true
-    setBusy(true); setTray(null); setAim(null)
+    setBusy(true); setTray(null); setAim(null); setArmed(null)
     acts.current.push(a)
     keepTrip({ ...trip, acts: acts.current })
     now.current = s.next
@@ -171,7 +179,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
       console.warn('Battle animation interrupted', error)
     }
     setB(s.next)
-    setSeen({ me: s.next.ti, foe: s.next.fi, mine: s.next.team.map((f) => f.hp), theirs: s.next.foes.map((f) => f.hp), st: [s.next.team[s.next.ti].status, s.next.foes[s.next.fi].status] })
+    setSeen({ me: s.next.ti, form: s.next.team[s.next.ti].form, foe: s.next.fi, mine: s.next.team.map((f) => f.hp), theirs: s.next.foes.map((f) => f.hp), st: [s.next.team[s.next.ti].status, s.next.foes[s.next.fi].status] })
     if (s.next.over) {
       setDone(true)
       return
@@ -189,7 +197,9 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
   const balls = ballsOf(game, b), wild = b.setup.kind === 'wild'
   const best = balls.reduce<[string, number] | null>((x, y) => (!x || catchChance(b, y[0]) > catchChance(b, x[0]) + 1e-9 ? (y[0] === 'master-ball' && x ? x : y) : x), null)
   const berries = Object.values(BERRY_OF).filter((id) => (game.inv[id] ?? 0) > 0)
-  const ghost = aim ? expected(b, 0, aim).dmg : 0
+  /** the fight as it would be with the stone used: what the moves show while it is held ready */
+  const view24 = armed === null ? b : asMega(b, armed)
+  const ghost = aim ? expected(view24, 0, aim).dmg : 0
   const maxStay = b.setup.kind === 'wild' ? begin(b.setup).stays : 0
   return (
     <div className={`fight ${busy ? 'busy' : ''}`} ref={root}>
@@ -197,7 +207,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
         {(v) => (
           <>
             <Stand key={`f${seen.foe}`} className="f-foe" x={v.lay.foe.x * v.k} y={v.lay.foe.y * v.k + 3} form={foe.form} shiny={foe.shiny} size={148} label={nameOf(foe.form)} />
-            <Stand key={`m${seen.me}`} className="f-me" x={v.lay.me.x * v.k} y={v.lay.me.y * v.k + 5} form={me.form} shiny={me.shiny} size={186} back label={nameOf(me.form)} />
+            <Stand key={`m${seen.me}`} className="f-me" x={v.lay.me.x * v.k} y={v.lay.me.y * v.k + 5} form={seen.form} shiny={me.shiny} size={seen.form === me.form && !me.base ? 186 : 204} back label={nameOf(seen.form)} />
           </>
         )}
       </Place>
@@ -213,7 +223,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
       <div className="plate p-me">
         <div><b>{nm(0, { ...b, ti: seen.me })}</b><span>Lv {me.lv}</span></div>
         <Hp hp={seen.mine[seen.me]} max={me.max} num />
-        <div className="plate-b">{seen.st[0] && <i className={`st st-${seen.st[0]}`}>{statusName(seen.st[0])}</i>}{b.open[0] && <i className="st st-open">open</i>}{me.steps.map((n, i) => n !== 0 && <i key={i} className={`stp ${n > 0 ? 'up' : 'down'}`}>{STEP_WORD[i].slice(0, 3)} {n > 0 ? '+' : ''}{n}</i>)}
+        <div className="plate-b">{me.base && !busy && <i className="st st-mega">{me.mega! < 99 ? `Mega ${me.mega}` : 'Mega'}</i>}{seen.st[0] && <i className={`st st-${seen.st[0]}`}>{statusName(seen.st[0])}</i>}{b.open[0] && <i className="st st-open">open</i>}{me.steps.map((n, i) => n !== 0 && <i key={i} className={`stp ${n > 0 ? 'up' : 'down'}`}>{STEP_WORD[i].slice(0, 3)} {n > 0 ? '+' : ''}{n}</i>)}
           <span className="team-dots">{b.team.map((_, i) => <i key={i} className={seen.mine[i] > 0 ? '' : 'out'} />)}</span></div>
       </div>
       {!busy && !done && <p className={`intent i-${intent.k}`}><i aria-hidden />{intent.t}{b.open[1] && <em> · open</em>}</p>}
@@ -224,7 +234,7 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
       </div>}
       {!done && !rejected && (
         <div className="cmd">
-          <p className="cmd-say" aria-live="polite">{text || (b.mustSwitch ? 'Who goes in?' : b.worn ? 'Throw a ball: it cannot get away.' : prompt || `What will ${nm(0, b)} do?`)}</p>
+          <p className="cmd-say" aria-live="polite">{text || (b.mustSwitch ? 'Who goes in?' : b.worn ? 'Throw a ball: it cannot get away.' : (armed !== null ? 'Which move does it change with?' : prompt) || `What will ${nm(0, b)} do?`)}</p>
           {tray === 'team' ? (
             <div className="ftray">
               {b.team.map((f, i) => { const m = monOf(before, f.uid); return (
@@ -246,11 +256,12 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
             </div>
           ) : (
             <>
-              {!b.worn && <div className="mvs">
+              {armed !== null && !busy && <MegaSay b={b} armed={armed} onArm={setArmed} />}
+              {!b.worn && <div className={`mvs ${armed !== null ? 'mega-on' : ''}`}>
                 {b.team[b.ti].kit.map((id, i) => {
-                  const m = MOVE_LIST[id], left = usesLeft(b, 0, id), e = m.p ? expected(b, 0, id).eff : 1, no = busy || left <= 0 || (id === 'protect' && b.guardedLast[0])
+                  const m = MOVE_LIST[id], left = usesLeft(b, 0, id), e = m.p ? expected(view24, 0, id).eff : 1, no = busy || left <= 0 || (id === 'protect' && b.guardedLast[0])
                   return (
-                    <button key={id} type="button" className={`mv k-${m.kind}`} style={{ ['--tc' as string]: m.kind === 'guard' ? '#7c8fb8' : typeColor(m.t) }} disabled={no} title={m.text} onPointerEnter={() => setAim(id)} onPointerLeave={() => setAim(null)} onFocus={() => setAim(id)} onClick={() => void act(`m${i}`)}>
+                    <button key={id} type="button" className={`mv k-${m.kind}`} style={{ ['--tc' as string]: m.kind === 'guard' ? '#7c8fb8' : typeColor(m.t) }} disabled={no} title={m.text} onPointerEnter={() => setAim(id)} onPointerLeave={() => setAim(null)} onFocus={() => setAim(id)} onClick={() => void act(armed === null ? `m${i}` : `g${i}${armed ? `.${armed}` : ''}`)}>
                       <img src={`/sprites/types/${m.t}.png`} alt="" width={28} height={28} className="mv-t" />
                       <span><b>{m.n}</b><small>{m.kind === 'light' ? 'Light' : m.kind === 'heavy' ? 'Heavy' : m.kind === 'guard' ? 'Block' : m.kind === 'heal' ? 'Heal' : m.kind === 'setup' ? 'Set up' : 'Trick'}{left !== Infinity && <> · {left} left</>}</small></span>
                       {m.p && e !== 1 && <em className={e > 1 ? 'good' : 'bad'}>{e === 0 ? '0' : e >= 4 ? '×4' : e >= 2 ? '×2' : e <= 0.25 ? '¼' : '½'}</em>}
@@ -258,7 +269,8 @@ export function Battle({ view, trip, nav }: { view: Store; trip: TripRecord; nav
                   )
                 })}
               </div>}
-              <div className={`acts ${wild ? '' : 'no-ball'}`}>
+              <div className={`acts ${wild ? '' : 'no-ball'} ${someMega(b) && !b.worn ? 'has-mega' : ''}`}>
+                {someMega(b) && !b.worn && <MegaButton b={b} armed={armed} busy={busy} onArm={setArmed} />}
                 {wild && <button type="button" className={`act a-ball ${b.worn ? 'now' : ''}`} disabled={busy} onClick={() => { setTray('ball'); play('tap') }}><ItemIcon id={best?.[0] ?? 'poke-ball'} size={24} />Ball{best && <em>{Math.round(catchChance(b, best[0]) * 100)}%</em>}</button>}
                 {!b.worn && <button type="button" className="act" disabled={busy} onClick={() => { setTray('team'); play('tap') }}><ItemIcon id="pal-pad" size={24} />Switch{b.freeSwitch && <em>free</em>}</button>}
                 {wild && !b.worn && <button type="button" className="act" disabled={busy || b.calm > 1} onClick={() => { setTray('berry'); play('tap') }}><ItemIcon id="razz-berry" size={24} />Berry</button>}

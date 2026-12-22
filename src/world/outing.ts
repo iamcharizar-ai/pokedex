@@ -8,6 +8,7 @@ import { gymFoes, gymLeader, gymPlace, readGymNumber } from '../../core/gymfight
 import { kitOf, MOVE_LIST } from '../../core/moves.ts'
 import { effect } from '../../core/types.ts'
 import { isGear } from '../../core/gear.ts'
+import { SPECIES } from '../../core/species.ts'
 import { lairNumber } from '../../core/quests.ts'
 import { isRaidTrip, raidNumber } from '../../core/raid.ts'
 
@@ -27,27 +28,32 @@ export const keepSquad = (ids: string[]): void => { try { localStorage.setItem(S
 /** The four it takes into battle: what counts, for a team and against a foe. What it could learn or has put aside is not in the fight. */
 export const kitNow = (m: Mon): string[] => kitOf(m.form, levelOf(m.xp), m.kit)
 export const hitsHard = (m: Mon, types: string[]): boolean => types.length > 0 && kitNow(m).some((id) => MOVE_LIST[id].p && effect(MOVE_LIST[id].t, types) > 1)
-/** As it stands today: a Mega on the days its stone is on the Momentum row (fold.ts megasToday), in battle too. */
+/** As it stands at the camp today: a Mega on the days its stone is on the Momentum row (fold.ts megasToday). In a fight it is up to you (battle.ts MEGA_TURNS). */
 export const formNow = (g: Game, m: Mon): string => g.megas.find((x) => x.uid === m.uid)?.form ?? m.form
 /** What it holds goes into the fight with it, when it does anything there. */
 const gearIn = (m: Mon): { gear?: string } => (m.held && isGear(m.held) ? { gear: m.held } : {})
-export const entrant = (m: Mon, form = m.form): Entrant => ({ uid: m.uid, form, lv: Math.min(100, levelOf(m.xp)), ...(m.shiny ? { shiny: true } : {}), kit: kitNow(m), ...gearIn(m) })
+/** The Mega forms it can take in a fight, the preferred one first. */
+export const megasOf = (m: Mon): string[] => { const own = (SPECIES[m.form]?.m ?? []).filter((f) => m.megas?.includes(f)); return m.preferredMega && own.includes(m.preferredMega) ? [m.preferredMega, ...own.filter((f) => f !== m.preferredMega)] : own }
+/** Its stone shines on the Momentum row today: a Mega of it lasts the whole battle. */
+export const litToday = (g: Game, m: Mon): boolean => g.megas.some((x) => x.uid === m.uid)
+const stonesIn = (m: Mon, lit: boolean): Pick<Entrant, 'megas' | 'lit'> => { const own = megasOf(m); return own.length ? { megas: own, ...(lit ? { lit: true } : {}) } : {} }
+export const entrant = (g: Game, m: Mon): Entrant => ({ uid: m.uid, form: m.form, lv: Math.min(100, levelOf(m.xp)), ...(m.shiny ? { shiny: true } : {}), kit: kitNow(m), ...gearIn(m), ...stonesIn(m, litToday(g, m)) })
 
 export function tripTo(g: Game, squad: string[], place: Biome, way: 0 | 1 | 2 | 'here', lead: Lead | null, pace?: Pace): TripRecord {
   const w = g.wild
   const foes = way === 'here' ? [{ uid: 'wild', form: w!.form, lv: campLevel(g), ...(w!.shiny ? { shiny: true } : {}) }] : lead!.foes
   return {
-    v: 1, n: g.trips.n, place, way, squad: squad.map((id) => { const m = monOf(g, id)!; return entrant(m, formNow(g, m)) }), foes, edges: g.trips.edges, acts: [],
+    v: 1, n: g.trips.n, place, way, squad: squad.map((id) => entrant(g, monOf(g, id)!)), foes, edges: g.trips.edges, acts: [],
     ...(way === 'here' ? { hp: w!.hp / w!.max, since: w!.from } : pace ? { pace } : {}), ...(foes[0] && g.dex[foes[0].form]?.own ? { owned: true } : {}),
   }
 }
 /** A gym leader's challenge, as it stands now. */
 export function gymTrip(g: Game, squad: string[]): TripRecord {
   const key = readGymNumber(g.league.n)!
-  return { v: 1, n: g.league.n, place: gymPlace(gymLeader(key)!), way: 0, squad: squad.map((id) => { const m = monOf(g, id)!; return entrant(m, formNow(g, m)) }), foes: gymFoes(key, g.trips.best, g.league.hp / g.league.max), edges: g.trips.edges, acts: [] }
+  return { v: 1, n: g.league.n, place: gymPlace(gymLeader(key)!), way: 0, squad: squad.map((id) => entrant(g, monOf(g, id)!)), foes: gymFoes(key, g.trips.best, g.league.hp / g.league.max), edges: g.trips.edges, acts: [] }
 }
 /** Yours, as it stands in the Tower: at the level everyone has there. */
-export const levelled = (g: Game, m: Mon): Entrant => { const form = formNow(g, m); return { uid: m.uid, form, lv: ARENA_LV, ...(m.shiny ? { shiny: true } : {}), kit: kitOf(form, ARENA_LV, m.kit), ...gearIn(m) } }
+export const levelled = (m: Mon): Entrant => ({ uid: m.uid, form: m.form, lv: ARENA_LV, ...(m.shiny ? { shiny: true } : {}), kit: kitOf(m.form, ARENA_LV, m.kit), ...gearIn(m), ...stonesIn(m, false) })
 export const arenaKey = (g: Game, id: ArenaId): ArenaKey => ({ id, run: g.trips.arena[id].run, round: g.trips.arena[id].round })
 /** The next fight of a run. Today's work gives no edge here: everyone starts even. */
 export const arenaTrip = (g: Game, id: ArenaId, squad: Entrant[]): TripRecord => { const k = arenaKey(g, id); return { v: 1, n: arenaNumber(k), place: ARENAS[id].place, way: 0, squad, foes: arenaFoes(k), edges: [], acts: [] } }

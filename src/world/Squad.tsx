@@ -7,7 +7,8 @@ import { ItemIcon } from '../Item.tsx'
 import { still } from '../lib/art.ts'
 import { play } from '../lib/sfx.ts'
 import { fill } from './Teams.tsx'
-import { called, everyone, formNow, keepSquad, monOf } from './outing.ts'
+import { called, everyone, keepSquad, litToday, megasOf, monOf } from './outing.ts'
+import { MegaStone, megaStoneName } from '../Ball.tsx'
 
 export function Squad({ game, squad, strong, onChange }: { game: Game; squad: string[]; strong: (uid: string) => boolean; onChange: (squad: string[]) => void }) {
   const { trips } = game
@@ -24,8 +25,8 @@ export function Squad({ game, squad, strong, onChange }: { game: Game; squad: st
         {squad.map((uid, i) => {
           const m = monOf(game, uid)!
           return (
-            <button key={uid} type="button" className={`squad-m ${picking === i ? 'on' : ''} ${strong(uid) ? 'strong' : ''}`} onClick={() => { setPicking(picking === i ? null : i); play('tap') }} aria-label={`${called(m, nameOf(m.form))}, level ${levelOf(m.xp)}${strong(uid) ? ', hits it hard' : ''}. Tap to change`}>
-              <img src={still(formNow(game, m), m.shiny)} alt="" width={96} height={96} className="pix" /><b>{called(m, nameOf(m.form))}</b><small>Lv {levelOf(m.xp)}</small>{formNow(game, m) !== m.form ? <i className="first mega">Mega</i> : i === 0 && <i className="first">First</i>}
+            <button key={uid} type="button" className={`squad-m ${picking === i ? 'on' : ''} ${strong(uid) ? 'strong' : ''}`} onClick={() => { setPicking(picking === i ? null : i); play('tap') }} aria-label={`${called(m, nameOf(m.form))}, level ${levelOf(m.xp)}${strong(uid) ? ', hits it hard' : ''}${megasOf(m).length ? ', can Mega Evolve' : ''}. Tap to change`}>
+              <img src={still(m.form, m.shiny)} alt="" width={96} height={96} className="pix" /><b>{called(m, nameOf(m.form))}</b><small>Lv {levelOf(m.xp)}</small>{i === 0 && <i className="first">First</i>}{megasOf(m)[0] && <span className={`squad-stone ${litToday(game, m) ? 'lit' : ''}`} title={`${megaStoneName(megasOf(m)[0])}${litToday(game, m) ? ', shining today' : ''}`}><MegaStone mega={megasOf(m)[0]} size={24} /></span>}
             </button>
           )
         })}

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { nameOf, type Game } from '../../core/fold.ts'
 import { itemName } from '../../core/economy.ts'
-import { begin, expected, moveNow, statusName, step, usesLeft, type Beat, type Battle as Fight } from '../../core/battle.ts'
+import { asMega, begin, expected, moveNow, statusName, step, usesLeft, type Beat, type Battle as Fight } from '../../core/battle.ts'
 import { GIANT_TURNS, WALLS } from '../../core/dynamax.ts'
 import { denPlace, giantOf, raidFoe, raidNumber, raidPrize, STARS } from '../../core/raid.ts'
 import { MOVE_LIST } from '../../core/moves.ts'
@@ -18,16 +18,17 @@ import { typeColor } from '../screens/types.ts'
 import { Hp, TopLine, TypeSign, typesOf } from './bits.tsx'
 import { nameFor } from './care.ts'
 import { burst, come, faint, flinch, glow, number, shake, strike, wait } from './fight.ts'
-import { entrant, formNow, hitsHard, keepTrip, monOf, squadOf } from './outing.ts'
+import { entrant, hitsHard, keepTrip, monOf, squadOf } from './outing.ts'
 import { Place, Stand } from './Place.tsx'
 import { Squad } from './Squad.tsx'
 import type { Nav } from './Shell.tsx'
+import { MegaButton, megaRise, MegaSay, someMega } from './MegaChoice.tsx'
 
 const Stars = ({ n, size = 24 }: { n: number; size?: number }) => <span className="stars24" role="img" aria-label={`${n} of ${STARS} stars`} style={{ fontSize: size }}>{Array.from({ length: STARS }, (_, i) => <i key={i} className={i < n ? 'on' : ''}>★</i>)}</span>
 /** Into the den with these three. One whose kind has been beaten here, and is fully trained, can take its own giant form. */
 function raidTrip(g: Game, squad: string[]): TripRecord {
   const r = g.trips.raid, k = { week: r.week, star: r.stars }
-  return { v: 1, n: raidNumber(g.today.day, r.stars, r.tries), place: denPlace(giantOf(r.week)), way: 0, squad: squad.map((id) => { const m = monOf(g, id)!, form = formNow(g, m), gm = SPECIES[form]?.gm; return { ...entrant(m, form), ...(gm && m.graduated && r.known.includes(form) ? { giga: gm } : {}) } }), foes: [raidFoe(k, g.trips.best)], edges: g.trips.edges, acts: [] }
+  return { v: 1, n: raidNumber(g.today.day, r.stars, r.tries), place: denPlace(giantOf(r.week)), way: 0, squad: squad.map((id) => { const m = monOf(g, id)!, gm = SPECIES[m.form]?.gm; return { ...entrant(g, m), ...(gm && m.graduated && r.known.includes(m.form) ? { giga: gm } : {}) } }), foes: [raidFoe(k, g.trips.best)], edges: g.trips.edges, acts: [] }
 }
 
 export function Den({ game, nav }: { game: Game; nav: Nav }) {
@@ -69,16 +70,19 @@ function Week({ game }: { game: Game }) {
 export function Raid({ view, trip, nav }: { view: Store; trip: TripRecord; nav: Nav }) {
   const { game } = view, setup = useMemo(() => setupOf(trip, true), [trip])
   const first = useMemo(() => { let x = begin(setup); for (const a of trip.acts) x = step(x, a).next; return x }, [setup])
-  const [b, setB] = useState(first), [busy, setBusy] = useState(true), [text, setText] = useState(''), [tray, setTray] = useState(first.mustSwitch), [aim, setAim] = useState<string | null>(null), [grow, setGrow] = useState(false)
+  const [b, setB] = useState(first), [busy, setBusy] = useState(true), [text, setText] = useState(''), [tray, setTray] = useState(first.mustSwitch), [aim, setAim] = useState<string | null>(null), [grow, setGrow] = useState(false), [armed, setArmed] = useState<number | null>(null)
   const [end, setEnd] = useState<null | 'saved' | 'refused'>(null)
-  const now = useRef(first), acts = useRef([...trip.acts]), lock = useRef(true), sent = useRef(false), root = useRef<HTMLDivElement>(null), fx = useRef<HTMLDivElement>(null), move = useRef('')
+  const now = useRef(first), acts = useRef([...trip.acts]), lock = useRef(true), sent = useRef<boolean | null>(null), root = useRef<HTMLDivElement>(null), fx = useRef<HTMLDivElement>(null), move = useRef('')
   const fig = (who: 0 | 1) => root.current?.querySelector(who === 0 ? '.f-me .stand-fig' : '.f-foe .stand-fig')
   const mid = (who: 0 | 1) => { const h = root.current!.getBoundingClientRect(), r = (fig(who) ?? root.current!).getBoundingClientRect(); return { x: r.left - h.left + r.width / 2, y: r.top - h.top + r.height / 2 } }
   const nm = (who: 0 | 1, x: Fight) => { if (who === 1) return nameOf(giantOf(game.trips.raid.week)); const m = monOf(game, x.team[x.ti].uid); return m ? nameFor(m) : nameOf(x.team[x.ti].form) }
-  /** Written once, as it ends; then what it paid is read from the game. */
-  const commit = () => { if (sent.current) return; sent.current = true; const ok = useItem('', '', 'trip', JSON.stringify({ ...trip, acts: acts.current })); keepTrip(null); setEnd(ok ? 'saved' : 'refused') }
+  /** Written once, before the last turn is played, so closing the app half way through it loses nothing. What it paid is read from the game after. */
+  const commit = (): boolean => {
+    if (sent.current === null) { sent.current = useItem('', '', 'trip', JSON.stringify({ ...trip, acts: acts.current })); if (sent.current) keepTrip(null); else setEnd('refused') }
+    return sent.current
+  }
   useEffect(() => {
-    if (first.over) { commit(); return }
+    if (first.over) { if (commit()) setEnd('saved'); return }
     let live = true
     void (async () => { setText(trip.acts.length ? 'Where were we?' : `The storm closes behind you. ${nm(1, first)} turns round.`); play('throw'); await wait(1100); if (live) { lock.current = false; setBusy(false); setText('') } })()
     return () => { live = false }
@@ -87,6 +91,11 @@ export function Raid({ view, trip, nav }: { view: Store; trip: TripRecord; nav: 
     const show = (f: (d: Fight) => void) => setB((o) => { const d = structuredClone(o); f(d); return d })
     switch (x.b) {
       case 'giant': setText(x.on ? `${nm(0, prev)} grows and grows!` : `${nm(0, prev)} is itself again.`); play(x.on ? 'level' : 'click'); show((d) => { const f = d.team[d.ti]; f.form = x.form; f.hp = x.hp; f.max = x.max; if (x.on) f.giant = prev.team[prev.ti].form; else delete f.giant }); await wait(60); await glow(fig(0), '#ff5a8a', true); return wait(x.on ? 700 : 300)
+      case 'mega':
+        if (!x.on) { setText(`${nm(0, prev)} is itself again.`); show((d) => { d.team[d.ti].form = x.form; delete d.team[d.ti].base }); await glow(fig(0), '#bfe9ff', false); return wait(420) }
+        setText(`${nm(0, prev)} answers the Key Stone!`)
+        return megaRise(root, fx.current, mid(0), fig(0) ?? null, x.form, typesOf(x.form), () => show((d) => { const f = d.team[d.ti]; f.base = f.form; f.form = x.form; f.status = null }))
+      case 'mend': play('feed'); show((d) => d.team.forEach((f, i) => { f.hp = x.hp[i] })); setText('Everyone gets some strength back.'); await glow(fig(0), '#6dff9a'); return wait(420)
       case 'move': { move.current = x.move; const m = moveNow(x.who === 0 ? { ...next, team: next.team.map((f, i) => (i === next.ti && prev.team[i].giant ? { ...f, giant: prev.team[i].giant } : f)) } : next, x.who, x.move); setText(`${nm(x.who, prev)} used ${m.n}!`); await wait(360); if (m.p) { play('throw'); await strike(fig(x.who), x.who, m.kind === 'heavy') } return }
       case 'hit': { const at = mid(x.who); play('hit'); burst(fx.current, MOVE_LIST[move.current]?.t ?? 'Normal', at, x.dmg > 60); if (x.who === 0 || x.crit) void shake(root.current?.querySelector('.wplace')); show((d) => { (x.who === 0 ? d.team[d.ti] : d.foes[0]).hp = x.hp }); number(fx.current, String(x.dmg), at, x.eff > 1 ? 'super' : x.eff < 1 ? 'weak' : ''); await flinch(fig(x.who), x.dmg > 60); const say = [x.crit && 'A critical hit!', x.open && 'It was wide open!', x.eff > 1 ? 'Super effective!' : x.eff === 0 ? 'No effect.' : x.eff < 1 ? 'Not very effective.' : ''].filter(Boolean).join(' '); if (say) { setText(say); return wait(520) } return wait(140) }
       case 'wall': show((d) => { d.raid!.wall = x.n; if (x.up) d.raid!.raised++ }); if (x.up) { setText('It raises a wall!'); play('level'); await glow(fig(1), '#ff7ad0', true); return wait(620) } play('click'); if (x.n === 0) { setText('The wall is down! It reels.'); play('thud'); void shake(root.current?.querySelector('.wplace')); return wait(820) } return wait(260)
@@ -110,23 +119,22 @@ export function Raid({ view, trip, nav }: { view: Store; trip: TripRecord; nav: 
     if (lock.current) return
     const prev = now.current, s = step(prev, a)
     if (!s.ok) { play('thud'); return }
-    lock.current = true; setBusy(true); setTray(false); setAim(null); setGrow(false)
+    lock.current = true; setBusy(true); setTray(false); setAim(null); setGrow(false); setArmed(null)
     acts.current.push(a); keepTrip({ ...trip, acts: acts.current }); now.current = s.next
+    if (s.next.over && !commit()) return
     try { for (const x of s.beats) { if (!root.current) return; await beat(x, s.next, prev) } } catch { /* a cut animation never locks the buttons */ }
     if (!root.current) return
     setB(s.next)
-    if (s.next.over) { commit(); return }
+    if (s.next.over) { setEnd('saved'); return }
     lock.current = false; setBusy(false); setText(''); if (s.next.mustSwitch) setTray(true)
   }
-  // closed or left once it is decided: it is still written
-  useEffect(() => () => { if (now.current.over) commit() }, [])
-  const me = b.team[b.ti], foe = b.foes[0], r = b.raid!, plan = moveNow(b, 1, b.plan), insight = b.setup.edges.includes('code'), ghost = aim ? expected(b, 0, aim).dmg : 0
+  const me = b.team[b.ti], foe = b.foes[0], r = b.raid!, plan = moveNow(b, 1, b.plan), insight = b.setup.edges.includes('code'), view24 = armed === null ? b : asMega(b, armed), ghost = aim ? expected(view24, 0, aim).dmg : 0
   const log = end ? game.trips.log.find((l) => l.n === trip.n) : undefined, won = log?.how === 'won', star = log?.raid ? log.raid.star + 1 : 0, prize = log?.raid ? raidPrize(log.raid) : null
   return (
     <div className={`fight raid24 ${busy ? 'busy' : ''} ${me.giant ? 'mine-giant' : ''}`} ref={root}>
       <Place place={trip.place} horizon={0.4} foe={[0.64, 0.55]} me={[0.24, 0.88]} meType={me.types[0]} seed={`den${foe.form}`} className="den-place">{(v) => <>
         <Stand className="f-foe" x={v.lay.foe.x * v.k} y={v.lay.foe.y * v.k + 8} form={foe.form} size={Math.min(250, v.h * v.k * 0.37)} label={nameOf(foe.form)} />
-        <Stand key={`${b.ti}${me.form}`} className="f-me" x={v.lay.me.x * v.k} y={v.lay.me.y * v.k + 5} form={me.form} shiny={me.shiny} size={me.giant ? 250 : 156} back label={nameOf(me.form)} />
+        <Stand key={`${b.ti}${me.giant ? 'g' : ''}`} className="f-me" x={v.lay.me.x * v.k} y={v.lay.me.y * v.k + 5} form={me.form} shiny={me.shiny} size={me.giant ? 250 : me.base ? 178 : 156} back label={nameOf(me.form)} />
       </>}</Place>
       <div className="fx" ref={fx} aria-hidden />
       <div className="raid-top">
@@ -137,12 +145,12 @@ export function Raid({ view, trip, nav }: { view: Store; trip: TripRecord; nav: 
       <div className="plate p-me">
         <div><b>{nm(0, b)}</b><span>Lv {me.lv}</span></div>
         <Hp hp={me.hp} max={me.max} num />
-        <div className="plate-b">{me.status && <i className={`st st-${me.status}`}>{statusName(me.status)}</i>}{me.giant && <i className="st st-max">Max {r.giant}</i>}<span className="team-dots">{b.team.map((f, i) => <i key={i} className={f.hp > 0 ? '' : 'out'} />)}</span></div>
+        <div className="plate-b">{me.status && <i className={`st st-${me.status}`}>{statusName(me.status)}</i>}{me.giant && <i className="st st-max">Max {r.giant}</i>}{me.base && <i className="st st-mega">{me.mega! < 99 ? `Mega ${me.mega}` : 'Mega'}</i>}<span className="team-dots">{b.team.map((f, i) => <i key={i} className={f.hp > 0 ? '' : 'out'} />)}</span></div>
       </div>
       {!busy && !end && <p className={`intent i-${plan.kind === 'heavy' ? 'heavy' : plan.kind === 'light' ? 'light' : 'other'}`}><i aria-hidden />{insight ? plan.n : plan.kind === 'heavy' ? 'About to shake the den' : plan.kind === 'light' ? 'About to strike' : plan.kind === 'guard' ? 'Bracing itself' : 'Up to something'}{b.open[1] && <em> · open</em>}</p>}
       {!end && (
         <div className="cmd">
-          <p className="cmd-say" aria-live="polite">{text || (b.mustSwitch ? 'Who goes in?' : grow ? 'Which move does it grow with?' : r.wall > 0 ? 'Behind the wall it is hardly hurt. Take it down.' : plan.kind === 'heavy' ? 'Block it, or everyone is shaken.' : `What will ${nm(0, b)} do?`)}</p>
+          <p className="cmd-say" aria-live="polite">{text || (b.mustSwitch ? 'Who goes in?' : grow ? 'Which move does it grow with?' : armed !== null ? 'Which move does it change with?' : r.wall > 0 ? 'Behind the wall it is hardly hurt. Take it down.' : plan.kind === 'heavy' ? 'Block it, or everyone is shaken.' : `What will ${nm(0, b)} do?`)}</p>
           {tray ? (
             <div className="ftray">
               {b.team.map((f, i) => <button key={f.uid} type="button" className="tray-m" disabled={busy || f.hp <= 0 || i === b.ti} onClick={() => void act(`s${i}`)}><img src={still(f.form, f.shiny)} alt="" width={64} height={64} className="pix" /><span><b>{nm(0, { ...b, ti: i })}</b><Hp hp={f.hp} max={f.max} num /></span></button>)}
@@ -150,12 +158,14 @@ export function Raid({ view, trip, nav }: { view: Store; trip: TripRecord; nav: 
             </div>
           ) : (
             <>
-              <div className="mvs">{me.kit.map((id, i) => {
-                const m = moveNow(grow ? { ...b, team: b.team.map((f, k) => (k === b.ti ? { ...f, giant: f.giant ?? f.form } : f)) } : b, 0, id), left = usesLeft(b, 0, id), eff = m.p ? expected(b, 0, id).eff : 1, no = busy || left <= 0 || (m.kind === 'guard' && b.guardedLast[0])
-                return <button key={id} type="button" className={`mv k-${m.kind} ${grow || me.giant ? 'maxed' : ''}`} style={{ ['--tc' as string]: m.kind === 'guard' ? '#7c8fb8' : typeColor(m.t) } as CSSProperties} disabled={no} onPointerEnter={() => setAim(id)} onPointerLeave={() => setAim(null)} onClick={() => void act(`${grow ? 'd' : 'm'}${i}`)}><img src={`/sprites/types/${m.t}.png`} alt="" width={28} height={28} className="mv-t" /><span><b>{m.n}</b><small>{m.kind === 'light' ? 'Light' : m.kind === 'heavy' ? 'Heavy' : m.kind === 'guard' ? 'Block' : m.kind === 'heal' ? 'Heal' : m.kind === 'setup' ? 'Set up' : 'Trick'}{left !== Infinity && ` · ${left} left`}</small></span>{m.p && eff !== 1 && <em className={eff > 1 ? 'good' : 'bad'}>{eff === 0 ? '0' : eff >= 4 ? '×4' : eff >= 2 ? '×2' : eff <= 0.25 ? '¼' : '½'}</em>}</button>
+              {armed !== null && !busy && <MegaSay b={b} armed={armed} onArm={setArmed} />}
+              <div className={`mvs ${armed !== null ? 'mega-on' : ''}`}>{me.kit.map((id, i) => {
+                const m = moveNow(grow ? { ...b, team: b.team.map((f, k) => (k === b.ti ? { ...f, giant: f.giant ?? f.form } : f)) } : b, 0, id), left = usesLeft(b, 0, id), eff = m.p ? expected(view24, 0, id).eff : 1, no = busy || left <= 0 || (m.kind === 'guard' && b.guardedLast[0])
+                return <button key={id} type="button" className={`mv k-${m.kind} ${grow || me.giant ? 'maxed' : ''}`} style={{ ['--tc' as string]: m.kind === 'guard' ? '#7c8fb8' : typeColor(m.t) } as CSSProperties} disabled={no} onPointerEnter={() => setAim(id)} onPointerLeave={() => setAim(null)} onClick={() => void act(armed === null ? `${grow ? 'd' : 'm'}${i}` : `g${i}${armed ? `.${armed}` : ''}`)}><img src={`/sprites/types/${m.t}.png`} alt="" width={28} height={28} className="mv-t" /><span><b>{m.n}</b><small>{m.kind === 'light' ? 'Light' : m.kind === 'heavy' ? 'Heavy' : m.kind === 'guard' ? 'Block' : m.kind === 'heal' ? 'Heal' : m.kind === 'setup' ? 'Set up' : 'Trick'}{left !== Infinity && ` · ${left} left`}</small>{m.g && <small className="gmax-say">{m.text}</small>}</span>{m.p && eff !== 1 && <em className={eff > 1 ? 'good' : 'bad'}>{eff === 0 ? '0' : eff >= 4 ? '×4' : eff >= 2 ? '×2' : eff <= 0.25 ? '¼' : '½'}</em>}</button>
               })}</div>
-              <div className="acts no-ball raid-acts">
-                <button type="button" className={`act a-max ${grow ? 'on' : ''}`} disabled={busy || r.used} aria-pressed={grow} onClick={() => { setGrow(!grow); play('click') }}><ItemIcon id="power-band" size={24} />{r.used ? 'Used' : 'Dynamax'}{!r.used && <em>{GIANT_TURNS} turns</em>}</button>
+              <div className={`acts no-ball raid-acts ${someMega(b) ? 'has-mega' : ''}`}>
+                {someMega(b) && <MegaButton b={b} armed={armed} busy={busy} onArm={(w) => { setArmed(w); setGrow(false) }} />}
+                <button type="button" className={`act a-max ${grow ? 'on' : ''}`} disabled={busy || r.used || Boolean(me.base)} aria-pressed={grow} onClick={() => { setGrow(!grow); setArmed(null); play('click') }}><ItemIcon id="power-band" size={24} />{r.used ? 'Used' : 'Dynamax'}{!r.used && <em>{GIANT_TURNS} turns</em>}</button>
                 <button type="button" className="act" disabled={busy} onClick={() => { setTray(true); play('tap') }}><ItemIcon id="pal-pad" size={24} />Switch</button>
                 <button type="button" className="act" disabled={busy} onClick={() => void act('run')}><ItemIcon id="escape-rope" size={24} />Leave</button>
               </div>
