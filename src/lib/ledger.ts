@@ -85,7 +85,7 @@ const newId = (): string | undefined => globalThis.crypto?.randomUUID?.()
 // One record per app and set of types. The ledger is append-only, so the copy plus "everything
 // inserted after its cursor" is the whole history. Once a week the whole history is read again
 // anyway, which bounds anything the overlap window could have missed.
-const CACHE_DB = 'ledger-cache', CACHE_STORE = 'rows', CACHE_VERSION = 1
+const CACHE_DB = 'ledger-cache', CACHE_STORE = 'rows', CACHE_VERSION = 2
 const CACHE_FULL_MS = 7 * 86_400_000
 const CACHE_SAVE_MS = 2_000
 interface Cached { v: number; cursor: string; full: number; rows: LedgerEvent[] }
