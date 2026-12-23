@@ -52,7 +52,7 @@ export function journalOf(g: Game, facts: readonly DayFacts[], deeds: readonly D
       case 'door': put(m.day, { kind: 'find', icon: 'town-map', text: `${DOORS[m.id].name} is open to you.`, big: true }); break
       case 'symbol': { const f = FACILITIES.find((x) => x.id === m.facility); put(m.day, { kind: 'fight', icon: 'rainbow-pass', text: `The ${m.tier === 'gold' ? 'Gold' : 'Silver'} Symbol of the ${f?.name ?? 'Frontier'}.`, big: true }); break }
       case 'boss': if (m.what === 'kill') put(m.day, { kind: 'fight', icon: 'master-ball', text: `The week’s quest is done: ${nameOf(m.form)}.`, form: m.form, big: true }); break
-      case 'feat': put(m.day, { kind: 'find', icon: m.items[0] ?? 'star-piece', text: `Earned: ${m.name}.` }); break
+      case 'feat': put(m.day, { kind: 'find', icon: m.id.startsWith('ribbon-') ? 'soothe-bell' : m.items[0] ?? 'star-piece', text: m.id.startsWith('ribbon-') ? `Won at a contest: the ${m.name}.` : `Earned: ${m.name}.` }); break
       case 'pickup': put(m.day, { kind: 'find', icon: m.item, text: `${nameOf(m.form)} came back with something: ${itemName(m.item)}.`, form: m.form }); break
       case 'dream': put(m.day, { kind: 'mon', icon: 'lunar-wing', text: `A good night. ${m.n} of the party dreamt of you.` }); break
       default: break

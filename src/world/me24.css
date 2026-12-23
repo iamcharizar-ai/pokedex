@@ -123,3 +123,5 @@ body:has(.fixturetag) :is(.me24, .case24) .me-top, body:has(.fixturetag) .dress2
 .sw24 i { position: relative; flex: none; width: 56px; height: 30px; background: #2b1a10; border: 2px solid #20120a; border-radius: 8px; }
 .sw24 i::before { content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; background: linear-gradient(#e6dcc8, #b3a48a); border-radius: 5px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); transition: translate 0.14s cubic-bezier(0.3, 1.5, 0.5, 1); }
 .sw24[aria-checked='true'] i { background: #2f7d4a; } .sw24[aria-checked='true'] i::before { translate: 26px 0; background: linear-gradient(#fff6d0, #ffc93a); }
+/* contests */
+.contest-stage { height: 184px; border-radius: 4px; box-shadow: 0 0 0 2px #2a1230, 0 5px 0 #2a1230; } .contest-stage > canvas { position: absolute; inset: 0; } .contest-stage > div { position: absolute; inset: 0; display: grid; } .contest-stage button { min-width: 0; background: none; border: 0; } .contest-stage button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; } .contest24 > p { margin: 10px 0 0; text-align: center; font-size: 15px; color: #e6dbf5; }

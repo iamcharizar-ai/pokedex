@@ -1,0 +1,6 @@
+{"kind":"stand","breath":2,"eyes":[[37,28,43,34],[30,45,36,51],[49,44,55,50]],"parts":[
+{"n":"left magnet","poly":[[11,12],[30,12],[31,22],[36,27],[35.5,33],[32,38],[11,41]],"at":[36,31],"move":"swing","amp":6,"beat":1,"phase":0,"lag":0.1,"exact":true},
+{"n":"right magnet","poly":[[49.5,33],[49.5,25],[53,20],[55,9],[73,9],[73,33],[62,33.5],[56,35]],"at":[50,30],"move":"swing","amp":6,"beat":1,"phase":0.4,"lag":0.1,"exact":true},
+{"n":"top filings","poly":[[34,15],[46,6],[56,10],[55,18],[50,25],[41,25]],"at":[44,26],"move":"sway","amp":2.2,"beat":2,"phase":0.2,"lag":0.1,"exact":true},
+{"n":"low filings","poly":[[72,58],[81,58],[81,74],[72,74]],"at":[71,66],"move":"swing","amp":7,"beat":2,"phase":0.6,"lag":0.1,"exact":true},
+{"n":"side filings","poly":[[61,42],[68,40],[69,51],[62,51]],"at":[61,47],"move":"swing","amp":7,"beat":2,"phase":0.8,"lag":0.1,"exact":true}]}

@@ -2,7 +2,7 @@
 // blocks). Mirrors how Life OS folds the same events, so both apps hand the
 // core the same days.
 import type { FactsInput, HabitLite, TickMap } from '../../core/facts.ts'
-import { BODY_EVENT, LIST_EVENT, USE_EVENT, bodyOf, listsOf, usesOf } from '../../core/events.ts'
+import { BODY_EVENT, LIST_EVENT, USE_EVENT, bodyOf, careOf, listsOf, usesOf } from '../../core/events.ts'
 import { DAY_START_EVENT } from '../../core/day.ts'
 import { BOSS_DAY_EVENT, CARD_EVENT, bossOf } from '../../core/boss.ts'
 import { playing, type Playing } from '../../core/adventure.ts'
@@ -69,6 +69,7 @@ export function read(all: LedgerEvent[], config: LedgerEvent | undefined, now: s
     shed,
     marks: marksOf(sorted, shed, play.journey),
     lists: listsOf(sorted),
+    care: careOf(sorted),
     body: bodyOf(sorted),
     uses: usesOf(sorted),
     boss: bossOf(sorted),

@@ -1,0 +1,5 @@
+{"kind":"heavy","breath":2,"fill":12,"eyes":[[40,43,43,46]],"parts":[
+{"n":"fringe far l","poly":[[16,57],[20,50],[21,40],[25,41],[25,53],[21,56]],"at":[23,42],"move":"sway","amp":2.5,"beat":2,"lag":0.1,"exact":true},
+{"n":"fringe l","poly":[[28,43],[38,43],[38,60],[33,67],[28,58]],"at":[33,42],"move":"sway","amp":2.5,"beat":2,"phase":0.25,"lag":0.1,"exact":true},
+{"n":"fringe r","poly":[[46,43],[60,42],[60,68],[56,66],[53,56],[51,62],[46,52]],"at":[54,42],"move":"sway","amp":2.5,"beat":2,"phase":0.5,"lag":0.1,"exact":true},
+{"n":"fringe far r","poly":[[70,42],[75,38],[81,54],[81,57],[74,57],[70,52]],"at":[73,40],"move":"sway","amp":2.5,"beat":2,"phase":0.75,"lag":0.1,"exact":true}]}

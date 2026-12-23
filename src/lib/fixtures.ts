@@ -29,7 +29,7 @@ import { addDays, mondayOf } from '../../core/facts.ts'
 import { GAME_START, START_SPECIES, tagOf } from '../../core/rules.ts'
 import type { LedgerEvent } from '../linked/arbor-model.ts'
 
-export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge', 'kit', 'lair', 'mega', 'fresh'] as const
+export const FIXTURES = ['empty', 'week', 'late', 'boss', 'max', 'forge', 'kit', 'lair', 'mega', 'fresh', 'care'] as const
 export type FixtureName = (typeof FIXTURES)[number]
 export interface Fixture {
   name: FixtureName
@@ -154,6 +154,11 @@ function kit(): Fixture {
   events.push(...day(today, 3, true, 0.8))
   return { name: 'kit', today, note: 'Seven months in, with things to hold, stones and candies in the Bag.', config: config(), events }
 }
+/** `kit`, with two months of looking after yourself behind it, for the contests. */
+function care(): Fixture {
+  const f = kit()
+  return { ...f, name: 'care', note: 'Two months of looking after yourself, and the ribbons for it.', events: [...f.events, ...Array.from({ length: 60 }, (_, i) => { const d = addDays(f.today, -i), n = 60 - i; return { device: 'fixture', type: 'day_list', day: d, at: at(d, 22), payload: { care: JSON.stringify({ skin: n % 11 ? 1 : 0, smile: n % 3 ? 1 : 0.5, body: n % 9 ? 0.8 : 0.3, ...(n % 7 === 0 || n % 7 === 3 || n % 7 === 5 ? { hair: 1 } : {}) }) } } })] }
+}
 /** `kit`, on the trail of a legend: its three signs found and one try made, so it stands wounded in its lair. */
 function lair(): Fixture {
   const f = kit(), eve = addDays(f.today, -1), uid = `${START_SPECIES}.${GAME_START}`, squad = [{ uid, form: 'charizard', lv: 50 }]
@@ -181,7 +186,7 @@ export function freshFixture(day: number, starter: string, played: LedgerEvent[]
 }
 const dayOf = day
 const fresh = (): Fixture => freshFixture(1, 'charmander', [])
-const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge, kit, lair, mega, fresh }
+const BUILD: Record<FixtureName, () => Fixture> = { empty, week, late, boss, max, forge, kit, lair, mega, fresh, care }
 export const isFixture = (x: string | null | undefined): x is FixtureName => typeof x === 'string' && (FIXTURES as readonly string[]).includes(x)
 /** Fourteen nights a band measured, the last (this morning's) scoring `last`: Sleep becomes a pillar paid by the score, and the Last night section has something to show. */
 function withBand(f: Fixture, last: number | null): Fixture {

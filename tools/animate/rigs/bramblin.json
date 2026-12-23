@@ -1,0 +1,5 @@
+{"kind":"coil","breath":1,"eyes":[[38,61,38,63],[49,62,49,64]],"parts":[
+{"n":"left twig","poly":[[25,57],[31.5,57],[31.5,61],[29,62],[25,61]],"at":[32,60],"move":"swing","amp":16,"beat":2,"phase":0.1,"lag":0,"exact":true},
+{"n":"right twig","poly":[[63.5,60],[68,60],[68,63],[65,66],[63.5,65]],"at":[62,63],"move":"swing","amp":16,"beat":2,"phase":0.5,"lag":0,"exact":true},
+{"n":"top twigs","poly":[[35,48],[47,46],[47,52],[41,55],[36,55]],"at":[41,62],"move":"sway","amp":2,"beat":1,"phase":0.2,"lag":0.1,"exact":true},
+{"n":"top right twigs","poly":[[49,47],[57,47],[58,53],[50,54]],"at":[54,62],"move":"sway","amp":2,"beat":1,"phase":0.6,"lag":0.1,"exact":true}]}

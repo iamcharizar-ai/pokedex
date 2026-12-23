@@ -1,6 +1,13 @@
 # Version 24 progress
 
-23 Dec 2026. Claude leads the whole project since today, art included; Astra has left it. Everything is on `v24-journey` in all five repos, **in local commits only**: nothing was pushed, merged or deployed, no real ledger was read or written, and every test uses made-up data. `VITE_JOURNEY` is not set anywhere. The rules are in [RULES-V24.md](RULES-V24.md). What stood here before is kept below, as it was written for Astra.
+**Released 23 Dec 2026.** All five apps run it (live since that day; `v24-journey` and each default branch are the same). The journey is offered in every build (`vite.config.ts`; `VITE_JOURNEY=0` builds without it). Notes further down that say “local commits only” or “before a release” are from before that.
+
+## Since the release: what each new thing is, and where
+
+**Everybody moves.** 238 Pokémon had only a still picture from the front (67 of them Mega or Gigantamax; those moved a little in battle and nowhere else), 5 shiny ones had none at all (a 404), and 239 were still from behind. `tools/animate/` puts them in motion part by part from rigs written by hand (its README says how). `make.py --all`, `--backs`, `--shiny`. The files travel with the app build (`ownSprites` in `vite.config.ts`), because the separate sprite library cannot be deployed from this PC. `tools/animate.test.mjs` fails if any form is ever still again.
+**Ground you walk.** Zoom in on the map and it is a world from above: `src/world/over/` (`land.ts` the tiles, pure; `ground.ts`, `art.ts`, `walker.ts` the art, all of it ours; `scene.ts` what stands where; `Walk.tsx` the screen). It is made from the region's own shape (`region.ts`), so the two maps always agree. Nothing on it is free: stirring grass opens a trip, which still has to be earned. `tools/over.test.mjs`, `tools/walk-room.mjs`.
+**Contests.** `core/contest.ts`: looking after yourself in Life OS wins ribbons (four contests, four ranks, by days all told), and a day with all of it is one heart for the partner. Never power. Only from the journey on.
+**Not verified:** the walking world on a real phone (60 frames a second here), and the new loops beyond a look at four frames of each.
 
 ## See day one
 

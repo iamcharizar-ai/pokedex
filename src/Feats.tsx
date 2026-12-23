@@ -9,8 +9,8 @@ import { KMedal } from './Kit.tsx'
 import { Meter } from './Meter.tsx'
 import { fmtDay } from './lib/art.ts'
 
-const GROUP: Record<Feat['group'], string> = { run: 'Runs', total: 'For life', perfect: 'Perfect days', collect: 'Collection', raise: 'Raising', league: 'Leagues' }
-const ORDER: Feat['group'][] = ['run', 'total', 'perfect', 'collect', 'raise', 'league']
+const GROUP: Record<Feat['group'], string> = { run: 'Runs', total: 'For life', perfect: 'Perfect days', collect: 'Collection', raise: 'Raising', league: 'Leagues', contest: 'Contests' }
+const ORDER: Feat['group'][] = ['run', 'total', 'perfect', 'collect', 'raise', 'league', 'contest']
 
 function Reward({ f, day }: { f: Feat; day: string }) {
   const reward = featReward(f, day)
@@ -39,7 +39,7 @@ function FeatRow({ f, game }: { f: Feat; game: Game }) {
 /** What is nearly earned, nearest first, and what has been, newest last. */
 export function feats(game: Game): { next: { f: Feat; have: number }[]; earned: Feat[] } {
   const got = new Set(game.feats.map((f) => f.id)), shown = FEATS_LIVE(game.today.day).filter((f) => featShown(game, f))
-  return { next: shown.filter((f) => !got.has(f.id)).map((f) => ({ f, have: Math.min(f.n, game.counters[f.key] ?? 0) })).sort((a, b) => b.have / b.f.n - a.have / a.f.n), earned: shown.filter((f) => got.has(f.id)) }
+  return { next: shown.filter((f) => !got.has(f.id) && f.group !== 'contest').map((f) => ({ f, have: Math.min(f.n, game.counters[f.key] ?? 0) })).sort((a, b) => b.have / b.f.n - a.have / a.f.n), earned: shown.filter((f) => got.has(f.id)) }
 }
 export function FeatsWin({ game }: { game: Game }) {
   const earned = new Set(game.feats.map((f) => f.id))

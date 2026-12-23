@@ -29,13 +29,19 @@ const woods = [
   { b:'#ffefc1', l:'#ffa6af', m:'#ef739a', s:'#b45987', d:'#795078', t:'#754b4a' },
 ]
 
+const COURSE = [[90,323],[78,343],[80,368],[91,378],[87,398],[68,416],[64,433],[58,451],[43,460],[25,451],[2,467]]
+/** The middle of the river, spring to sea, for the ground you walk (over/land.ts). */
+export function brookLine(): [number, number][] {
+  const out: [number, number][] = []
+  for (let i = 1; i < COURSE.length; i++) { const [a, b] = COURSE[i - 1], [x, y] = COURSE[i]; for (let j = 0; j < 48; j++) { const u = j / 48; out.push([a + (x - a) * u + 1.7 * Math.sin(6 * u), b + (y - b) * u]) } }
+  return out
+}
 export function brook(g: Ctx) {
   const wet = new Set<number>()
   // The spring at the foot of the canyon bends around Dewfall and runs to sea.
-  const course = [[90,323],[78,343],[80,368],[91,378],[87,398],[68,416],[64,433],[58,451],[43,460],[25,451],[2,467]]
   for (const [width,c] of [[6,'#548b60'],[5,'#ebdc9c'],[4,'#347fa0'],[3,'#46bed4']] as const) {
-    for (let i = 1; i < course.length; i++) {
-      const [a,b] = course[i-1], [x,y] = course[i]
+    for (let i = 1; i < COURSE.length; i++) {
+      const [a,b] = COURSE[i-1], [x,y] = COURSE[i]
       for (let j = 0; j < 48; j++) {
         const u = j/48, xx = Math.round(a+(x-a)*u+1.7*Math.sin(6*u)), yy = Math.round(b+(y-b)*u)
         for (let v=-width; v<=width; v++) {

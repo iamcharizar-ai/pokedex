@@ -1,0 +1,6 @@
+{"kind":"float","breath":2,"fill":10,"parts":[
+{"n":"left ribbon","poly":[[3,6],[16,6],[30,18],[36,27],[36,36],[20,37],[3,26]],"at":[37,32],"move":"swing","amp":6,"beat":1,"lag":0.18},
+{"n":"right ribbon","poly":[[45,28],[55,15],[70,3],[90,10],[90,28],[70,37],[46,37]],"at":[44,32],"move":"swing","amp":6,"beat":1,"phase":0.4,"lag":0.18},
+{"n":"clapper","poly":[[37,54],[47,54],[47,82],[36,80]],"at":[42,54],"move":"swing","amp":5,"beat":2,"phase":0.2,"lag":0},
+{"n":"left tassel","poly":[[6,59],[16,59],[16,84],[4,84]],"at":[12,59],"move":"swing","amp":10,"beat":2,"phase":0.45,"lag":0.2},
+{"n":"right tassel","poly":[[78,65],[89,65],[93,92],[78,92]],"at":[83,65],"move":"swing","amp":10,"beat":2,"phase":0.7,"lag":0.2}]}

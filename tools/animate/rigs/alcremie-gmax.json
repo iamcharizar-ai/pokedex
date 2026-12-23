@@ -1,0 +1,6 @@
+{"kind":"heavy","breath":2,"eyes":[[42,17,44,20],[48,18,50,21]],"parts":[
+{"n":"swirl","poly":[[46,-1],[56,-1],[59,5],[58,13],[50,14],[45,12],[45,7],[51,6],[46,4]],"at":[51,15],"move":"sway","amp":3,"beat":1,"lag":0.15,"exact":true},
+{"n":"left curl","poly":[[36,15],[40,17],[41,24],[39,30],[36,33],[32,32],[32,22]],"at":[39,17],"move":"swing","amp":6,"beat":1,"phase":0.3,"lag":0.2,"exact":true},
+{"n":"right curl","poly":[[53,14],[59,14],[65,24],[62,32],[56,33],[52,28],[52,18]],"at":[54,16],"move":"swing","amp":5,"beat":1,"phase":0.55,"lag":0.2,"exact":true},
+{"n":"left skirt","poly":[[7,90],[18,81],[22,85],[18,90],[14,92],[7,92]],"at":[22,86],"move":"swing","amp":8,"beat":1,"phase":0.1,"lag":0.2,"exact":true,"behind":true},
+{"n":"right skirt","poly":[[88,90],[78,81],[72,84],[70,89],[78,92],[88,92]],"at":[72,87],"move":"swing","amp":7,"beat":1,"phase":0.7,"lag":0.2,"exact":true,"behind":true}]}

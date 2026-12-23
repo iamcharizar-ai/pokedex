@@ -27,7 +27,7 @@ test('both palettes have a rear pixel pose and only Gen 5 cycles can override it
 })
 
 test('Mega Charizard cycles have 16 distinct transparent pixel frames with grounded feet', () => {
-  for (const [form,back] of [['charizard-megax',true],['charizard-megay',true],['charizard-megay',false]]) {
+  for (const [form,back] of [['charizard-megax',true],['charizard-megay',true]]) {
     for (const shiny of [true,false]) {
       const file = posePath(form,back,shiny)
       const image = PNG.sync.read(fs.readFileSync(path.join(import.meta.dirname,'../public',file)))

@@ -4,4 +4,4 @@
 import { featDomain, type Feat } from '../../core/economy.ts'
 import { isShelved, type Game } from '../../core/fold.ts'
 
-export const featShown = (game: Game, f: Feat): boolean => game.feats.some((x) => x.id === f.id) || !isShelved(game, featDomain(f) ?? '')
+export const featShown = (game: Game, f: Feat): boolean => game.feats.some((x) => x.id === f.id) || (f.group !== 'contest' || (game.counters[f.key] ?? 0) > 0) && !isShelved(game, featDomain(f) ?? '')

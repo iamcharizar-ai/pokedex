@@ -1,0 +1,5 @@
+{"kind":"heavy","breath":2,"eyes":[[33,40,34,44],[40,39,43,44]],"fill":20,"parts":[
+{"n":"coal","poly":[[48,14],[53,14],[60,24],[62,31],[36,31],[38,26]],"at":[49,36],"move":"swing","amp":4,"beat":1,"phase":0,"lag":0,"exact":true},
+{"n":"left claw","poly":[[25,63],[30,63],[32,69],[34,72],[32,77],[25,72]],"at":[30,65],"move":"swing","amp":9,"beat":2,"phase":0.1,"lag":0,"exact":true},
+{"n":"mid claw","poly":[[55,62],[63,62],[64,72],[60,77],[55,70]],"at":[59,63],"move":"swing","amp":5,"beat":2,"phase":0.4,"lag":0,"exact":true},
+{"n":"right claw","poly":[[64,61],[69,61],[73,68],[69,75],[64,70]],"at":[66,61],"move":"swing","amp":7,"beat":2,"phase":0.75,"lag":0,"exact":true}]}

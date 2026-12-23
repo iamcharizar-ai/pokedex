@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "[ \"$VERCEL_PROJECT_ID\" = \"prj_lXBfwKXqZsrPVLU7Dwv44UV0vXaQ\" ] || { git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- src core public sprites/back-ani index.html *.json *.ts 2>/dev/null; test $? -eq 0; }",
+  "ignoreCommand": "[ \"$VERCEL_PROJECT_ID\" = \"prj_lXBfwKXqZsrPVLU7Dwv44UV0vXaQ\" ] || { git diff --quiet \"${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}\" HEAD -- src core public sprites/back-ani tools/animate index.html *.json *.ts 2>/dev/null; test $? -eq 0; }",
   "rewrites": [
     { "source": "/ai/:token", "destination": "https://redesign-life-os-ui.vercel.app/api/ai/:token?sections=today,habits,months,game" },
     { "source": "/sprites/:path*", "destination": "https://iamcharizar-pokedex-sprites.vercel.app/:path*" },

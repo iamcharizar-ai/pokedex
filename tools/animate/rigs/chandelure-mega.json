@@ -1,0 +1,9 @@
+{"kind":"float","breath":2,"fill":10,"parts":[
+{"n":"crown flame","poly":[[42,4],[55,4],[55,30],[52,34],[44,34],[42,26]],"at":[48,34],"move":"flicker","amp":4,"beat":4,"exact":true},
+{"n":"flame l","poly":[[22,45],[31,45],[31,59],[22,59]],"at":[27,60],"move":"flicker","amp":3,"beat":5,"phase":0.2,"exact":true},
+{"n":"flame l2","poly":[[33,41],[41,41],[41,54],[33,54]],"at":[37,55],"move":"flicker","amp":3,"beat":5,"phase":0.55,"exact":true},
+{"n":"flames r","poly":[[59,42],[71,42],[71,55],[67,60],[59,60]],"at":[64,60],"move":"flicker","amp":3,"beat":4,"phase":0.75,"exact":true},
+{"n":"flame low l","poly":[[18,68],[25,68],[25,76],[18,76]],"at":[21,77],"move":"flicker","amp":2,"beat":5,"phase":0.9,"exact":true},
+{"n":"flame low r","poly":[[70,63],[78,63],[78,76],[70,76]],"at":[74,77],"move":"flicker","amp":2,"beat":4,"phase":0.35,"exact":true},
+{"n":"flame in l","poly":[[29,72],[34,72],[34,81],[29,81]],"at":[32,82],"move":"flicker","amp":2,"beat":5,"phase":0.1,"exact":true},
+{"n":"flame in r","poly":[[51,74],[58,74],[58,82],[51,82]],"at":[55,83],"move":"flicker","amp":2,"beat":4,"phase":0.6,"exact":true}]}

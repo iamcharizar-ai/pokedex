@@ -1,0 +1,6 @@
+{"kind":"heavy","breath":2,"eyes":[],"parts":[
+{"n":"staff fire up","poly":[[58,3],[78,3],[78,13],[74,14],[74,31],[63,31],[61,27],[64,14],[58,14]],"at":[67,32],"move":"flicker","amp":4,"beat":4,"dir":[0,-1],"exact":true},
+{"n":"staff fire down","poly":[[64,60],[70,60],[70,92],[62,92],[62,76],[64,73]],"at":[67,60],"move":"flicker","amp":2.5,"beat":4,"phase":0.4,"dir":[0,1],"exact":true},
+{"n":"left ear","poly":[[18,24],[36,31],[36,37],[30,42],[27,40],[26,32],[18,28]],"at":[33,40],"move":"swing","amp":9,"beat":2,"phase":0.2,"lag":0.2,"exact":true},
+{"n":"topknot","poly":[[38,21],[54,21],[54,26],[50,28],[50,34],[42,34],[41,28]],"at":[45,35],"move":"swing","amp":8,"beat":2,"phase":0.6,"lag":0.15,"exact":true},
+{"n":"left arm","poly":[[22,47],[25,47],[27,52],[30,54],[30,63],[29,70],[27,73],[21,72]],"at":[28,57],"move":"swing","amp":3,"beat":2,"phase":0.4,"lag":0.05,"behind":true,"exact":true}]}

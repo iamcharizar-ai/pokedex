@@ -39,9 +39,17 @@ const named = (): Plugin => ({
 // The animations made or gathered here travel with the app, at the address every sprite has: the host looks among a site's own files before it follows
 // the /sprites rewrite in vercel.json, so what is copied here wins over the sprite library, and nothing has to be deployed by itself.
 const OWN = ['back-ani']
+/** and the front ones drawn here, one for every rig in tools/animate/rigs */
+const MOVED = path.resolve(import.meta.dirname, 'tools/animate/rigs')
+/** moving in the library, but not in their shiny colours: made here (make.py --shiny) */
+const SHINY = ['appletun-gmax', 'chesnaught', 'falinks', 'flapple-gmax', 'noivern']
 const ownSprites = (): Plugin => {
   let out = ''
-  return { name: 'own-sprites', apply: 'build', configResolved: (c) => { out = path.resolve(c.root, c.build.outDir) }, closeBundle: () => { for (const d of OWN) fs.cpSync(path.join(SPRITES, d), path.join(out, 'sprites', d), { recursive: true }) } }
+  return { name: 'own-sprites', apply: 'build', configResolved: (c) => { out = path.resolve(c.root, c.build.outDir) }, closeBundle: () => {
+    for (const d of OWN) fs.cpSync(path.join(SPRITES, d), path.join(out, 'sprites', d), { recursive: true })
+    for (const d of ['ani', 'ani-shiny']) { fs.mkdirSync(path.join(out, 'sprites', d), { recursive: true }); for (const f of fs.readdirSync(MOVED)) { const gif = f.replace('.json', '.gif'); fs.copyFileSync(path.join(SPRITES, d, gif), path.join(out, 'sprites', d, gif)) } }
+    for (const f of SHINY) fs.copyFileSync(path.join(SPRITES, 'ani-shiny', f + '.gif'), path.join(out, 'sprites', 'ani-shiny', f + '.gif'))
+  } }
 }
 
 // The journey (version 24) is offered in every build since its release on 23 Dec 2026. VITE_JOURNEY=0 builds one without it.

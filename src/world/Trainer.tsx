@@ -1,8 +1,9 @@
 // You: your room, the road of hearts, the journal, the badges, and what is nearly earned. Opened from your face at the top of the camp.
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { Fragment, lazy, Suspense, useMemo, useState } from 'react'
 import { nameOf, type Game } from '../../core/fold.ts'
 import type { DayFacts } from '../../core/facts.ts'
 import { itemName } from '../../core/economy.ts'
+import { CARES, CONTESTS, RANKS, contestKey, ribbonId } from '../../core/contest.ts'
 import { LEAGUES } from '../../core/gyms.ts'
 import { TRIAL_BADGES, TRIAL_IDS } from '../../core/trials.ts'
 import { feats } from '../Feats.tsx'
@@ -25,6 +26,7 @@ import { called, monOf } from './outing.ts'
 import { arranged, EMPTY, ownedOf, SPOT_NAME } from './room.ts'
 import { readBadge, SPOTS } from '../../core/room.ts'
 import { Scene } from './Scene.tsx'
+import { stage } from './ribbonart.ts'
 import type { Nav } from './Shell.tsx'
 // the long page of rules is with the older screens: fetched when it is opened
 const RulesTab = lazy(() => import('../App.tsx').then((m) => ({ default: m.RulesTab })))
@@ -99,19 +101,37 @@ function Badges({ game, nav }: { game: Game; nav: Nav }) {
   const met = LEAGUES.flatMap((l, li) => l.gyms.filter((_, i) => badgeWon(game.league, li, i))).slice(-3)
   return (
     <div className="badges24">
-      {LEAGUES.map((l, li) => ({ l, li, got: l.gyms.map((_, i) => badgeWon(game.league, li, i)) })).filter((x) => x.got.some(Boolean) || game.league.index === x.li).reverse().map(({ l, li, got }) => {
+      {LEAGUES.map((l, li) => ({ l, li, got: l.gyms.map((_, i) => badgeWon(game.league, li, i)) })).filter((x) => x.got.some(Boolean) || game.league.index === x.li).reverse().map(({ l, li, got }, at) => {
         const n = got.filter(Boolean).length, cols = 4, rows = Math.ceil(l.gyms.length / cols), sel = on?.startsWith(`${li}-`) ? Number(on.split('-')[1]) : null, full = n === l.gyms.length
         return (
-          <section key={l.name} aria-label={`${l.name}: ${n} of ${l.gyms.length}`}>
+          <Fragment key={l.name}>
+          <section aria-label={`${l.name}: ${n} of ${l.gyms.length}`}>
             <Scene className={`b-case rows-${rows}`} k={2} keyed={`${li}/${got.map(Number).join('')}/${sel}`} paint={velvet(li, got, cols, rows, sel, full)}>{() => <div className="b-rows" style={{ gridTemplateRows: `repeat(${rows}, 1fr)` }}>{l.gyms.map((t, i) => { const id = `${li}-${i}`, art = badgeArt(li, i); return got[i] ? <button key={i} type="button" aria-pressed={on === id} aria-label={`${badgeName(t)}, from ${t.name}`} onClick={() => { setOn(on === id ? null : id); play('tap') }}>{art ? <img src={art} alt="" width={48} height={48} className="pix" draggable={false} /> : <Thing o={{ art: `b${li}-${i}` }} k={3} bare />}</button> : <span key={i}>{art && <img src={art} alt="" width={48} height={48} className="pix" draggable={false} />}</span> })}</div>}</Scene>
             <h2>{sel !== null ? <><span>{badgeName(l.gyms[sel])}</span><small>{l.gyms[sel].name}{day.get(on!) ? `, ${date(day.get(on!)!, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</small></> : <><span>{l.name}</span><small>{full ? 'Complete' : `${n} of ${l.gyms.length}`}</small></>}</h2>
           </section>
+          {/* under the league being played: a side road, not the main one */}
+          {at === 0 && <Ribbons game={game} />}
+          </Fragment>
         )
       })}
       {game.trips.badges >= TRIAL_BADGES && <button type="button" className="challenge24" onClick={() => nav.open({ k: 'room', id: 'trials' })}><span aria-hidden>{met.map((t) => <img key={t.name} src={leaderArt(t)} alt="" width={80} height={80} className="pix" />)}</span><b>Leaders’ challenges</b><small>{won} of {TRIAL_IDS.length} won</small></button>}
     </div>
   )
 }
+/** Contests: looking after yourself, one curtain. Only the parts Life OS has ever spoken of hang here. */
+function Ribbons({ game }: { game: Game }) {
+  const won = new Set(game.feats.map((f) => f.id)), list = CARES.filter((c) => (game.counters[contestKey(c)] ?? 0) > 0).map((c) => ({ c, days: game.counters[contestKey(c)], rank: RANKS.filter((_, i) => won.has(ribbonId(c, i))).length - 1 }))
+  const [i, setI] = useState(0), s = list[Math.min(i, list.length - 1)]; if (!s) return null
+  const { name, what, days } = CONTESTS[s.c], next = days[s.rank + 1]
+  return (
+    <section className="contest24" aria-label="Contest ribbons">
+      <Scene className="contest-stage" k={2} keyed={list.map((x) => x.c + x.rank).join() + i} paint={stage(list.map((x) => [x.c, x.rank]), Math.min(i, list.length - 1))}>{() => <div style={{ gridTemplateColumns: `repeat(${list.length}, 1fr)` }}>{list.map((x, n) => <button key={x.c} type="button" aria-pressed={n === i} onClick={() => { setI(n); play('tap') }} aria-label={`${CONTESTS[x.c].name} Contest${x.rank >= 0 ? `, ${RANKS[x.rank]} Ribbon` : ''}`} />)}</div>}</Scene>
+      <h2><span>{name}</span><small>{s.rank >= 0 ? `${RANKS[s.rank]} Ribbon` : 'No ribbon yet'}</small></h2>
+      <p>{what} looked after on {s.days} {s.days === 1 ? 'day' : 'days'}{next ? `. ${RANKS[s.rank + 1]} Ribbon at ${next}.` : '.'}</p>
+    </section>
+  )
+}
+
 /** What is nearly earned, pinned to a board, the nearest first. */
 function Goals({ game }: { game: Game }) {
   const { next, earned } = useMemo(() => feats(game), [game]), [n, setN] = useState(6)
@@ -140,8 +160,10 @@ function Rules() {
     ['power-band', 'Raids', 'A new giant every Monday. Break its walls, block its heavy hits, and Dynamax once when it counts.'],
     ['rainbow-pass', 'The Frontier', 'Seven halls, everyone at level 50, and one trip buys a whole run. Win a hall for silver; it is harder then, and winning it again is gold.'],
     ['expert-belt', 'Challenges', 'With eight badges, ten leaders each ask for a team made a certain way. Yours stand at level 50 and theirs a little above. They are on your Badges page.'],
+    ['town-map', 'Walking', 'Tap Walk on the map to go there on foot. Doors open towns, signposts talk, and grass that stirs is a trip waiting there.'],
     ['town-map', 'Towns', 'Somebody in each would like a favour. Your trips do it by themselves, there is no hurry, and the next is asked in the morning.'],
     ['lunar-wing', 'The night', 'Something small is left by the camp every night, however you slept. A good night adds a berry.'],
+    ['soothe-bell', 'Contests', 'Looking after yourself in Life OS wins ribbons: skin for Beauty, hair for Coolness, body for Toughness, teeth for Cuteness. A day with all of it is a heart for your partner. None of it changes a battle.'],
     ['mystery-egg', 'Home', 'Steps warm the eggs. Water ripens the garden. A logged meal opens a picnic. More than enough of any of them pays nothing more.'],
   ]
   return <ul className="rules24">{R.map(([icon, name, text]) => <li key={name}><ItemIcon id={icon} size={48} /><div><b>{name}</b><p>{text}</p></div></li>)}</ul>

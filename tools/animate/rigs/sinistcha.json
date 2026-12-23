@@ -1,0 +1,6 @@
+{"kind": "float", "breath": 2,"parts":[
+{"n":"whisk","poly":[[37,16],[50,16],[51,33],[37,34]],"at":[44,35],"move":"swing","amp":6,"beat":1,"phase":0,"lag":0,"exact":true},
+{"n":"tea drip left","poly":[[26,50],[33,51],[33,57],[31,61],[26,57]],"at":[32,52],"move":"swing","amp":9,"beat":2,"phase":0.2,"lag":0.15},
+{"n":"tea drip front","poly":[[37,56],[44,54],[45,58],[42,62],[38,60]],"at":[41,55],"move":"sway","amp":1.5,"beat":2,"phase":0.6},
+{"n":"left foot","poly":[[42,79],[48,79],[48,83],[43,83]],"at":[45,78],"move":"swing","amp":12,"beat":2,"phase":0.1,"lag":0},
+{"n":"right foot","poly":[[51,79],[57,79],[56,85],[52,85]],"at":[54,78],"move":"swing","amp":12,"beat":2,"phase":0.5,"lag":0}]}

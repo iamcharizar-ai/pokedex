@@ -1,0 +1,5 @@
+{"kind":"stand","breath":1,"fill":10,"eyes":[[46,42,49,46]],"parts":[
+{"n":"plume","poly":[[46,25],[50,21],[59,20],[59,33],[52,35],[47,31]],"at":[51,34],"move":"flicker","amp":4,"beat":5,"exact":true},
+{"n":"cape fire","poly":[[53,45],[56,40],[61,40],[61,50],[53,53]],"at":[53,50],"move":"flicker","amp":2,"beat":4,"phase":0.4,"dir":[1,-1],"exact":true},
+{"n":"hand l","poly":[[34,49],[41,49],[41,55],[43,57],[36,58]],"at":[43,54],"move":"swing","amp":12,"beat":2,"phase":0.2,"lag":0},
+{"n":"hand r","poly":[[53,52],[61,52],[61,60],[53,61]],"at":[52,54],"move":"swing","amp":7,"beat":2,"phase":0.6,"lag":0}]}

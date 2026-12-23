@@ -16,5 +16,6 @@ const FACE: Record<string, [number, number]> = {
   'victor-dojo': [42, 20], 'gloria-dojo': [41, 15], 'lucas-contest': [43, 25], 'dawn-contest': [38, 25], 'victor-tundra': [41, 23], 'gloria-tundra': [40, 24], urbain: [42, 21], taunie: [42, 23], 'florian-festival': [45, 25], 'juliana-festival': [42, 25], 'victor-league': [41, 23],
   'gloria-league': [40, 24], 'red-gen7': [39, 16], kris: [37, 28], 'hero-conquest': [44, 20], 'heroine-conquest': [36, 21], 'nate-pokestar': [41, 19], 'rosa-pokestar2': [40, 24], rei: [46, 16], akari: [40, 17], chase: [43, 27], elaine: [29, 33],
 }
+export const faceOf = (id: string): [number, number] => FACE[id] ?? FACE.red
 /** Where to put the picture, `size` pixels wide, so its face is in the middle of a round `box` across. */
 export const faceAt = (id: string, size: number, box: number): { left: number; top: number } => { const [x, y] = FACE[id] ?? FACE.red, k = size / 80; return { left: Math.round(box / 2 - x * k), top: Math.round(box / 2 - (y - 1) * k) } }

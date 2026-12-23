@@ -29,7 +29,7 @@ No date in the code. The player chooses to begin, and that is one row in the sha
 - Only a row the server has stamped counts. One that waited in an offline phone opens the journey after it arrives, never back over days already played. The first row stands.
 - Badges, coins, gems, items, Pokémon and rewards waiting in Collect all carry over: old days are never folded by new rules.
 - Correcting an old day after the cutover can no longer strand later badges: a leader fought from a place the player had reached counts whoever stood before them as beaten (three at most).
-- Until it opens, the screens are the ones from before. The invitation is only shown when the build has `VITE_JOURNEY=1` (or on a fixture, or in development). **It is not set anywhere.**
+- Until it opens, the screens are the ones from before. The invitation is shown in every build since the release on 23 Dec 2026 (`VITE_JOURNEY=0` builds without it).
 - `?fixture=late&journey=off` shows the old game and the invitation.
 
 ## Endurance and the second wind (`core/fitness.ts`, `core/trips.ts`)
@@ -166,6 +166,14 @@ An island with seven halls. Everyone is at level 50. A run is seven steps, costs
 - A Pokemon's own Gigantamax form does one thing growing alone cannot: keeps hurting for three turns, takes four pieces off a wall, heals everyone a sixth, always lands its status,
   goes through a wall undimmed, or stops the next heavy hit (`GMAX`, one for every form that has one).
 - The last turn is written to the ledger before it is played, as in every other battle.
+
+## Contests (`core/contest.ts`)
+
+Life OS says how much of each part of looking after yourself was done on a day (skin, hair, body, smile: 0 to 1), never what it was. A part done to 0.6 or more is a day for its contest: Beauty, Coolness, Toughness, Cuteness. Ribbons come at 7, 21, 50 and 100 days (hair: 3, 9, 21, 43), counted all told, never in a row, and pay coins, gems and a small thing. A day with everything that was due is one heart for the partner. No battle, trip or level is touched. Chores (cleaning, charging) are not in it and stay at the smallest reward.
+
+## The ground you walk (`src/world/over/`)
+
+The map from near to. Walking on it is free and pays nothing. Only open places can be entered. About one tile of tall grass in forty stirs each day while a trip is waiting: stepping in opens that place's trail, where the trip is spent as always.
 
 ## Home (`src/world/{Nursery,Garden,Lab,Mart,Trainer}.tsx`)
 

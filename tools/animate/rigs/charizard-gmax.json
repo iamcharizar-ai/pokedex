@@ -1,0 +1,7 @@
+{"kind":"heavy","breath":2,"eyes":[[32,13,34,15]],"parts":[
+{"n":"left wing","poly":[[0,8],[21,12],[28,22],[35,24],[34,36],[28,40],[14,42],[2,38]],"at":[31,38],"move":"flicker","amp":4,"beat":4,"dir":[-1,-0.6],"behind":true,"exact":true},
+{"n":"right wing","poly":[[49,24],[56,12],[76,9],[96,20],[96,32],[72,40],[56,42],[46,36],[47,26]],"at":[52,38],"move":"flicker","amp":4,"beat":4,"phase":0.3,"dir":[1,-0.6],"behind":true,"exact":true},
+{"n":"crest","poly":[[38,17],[46,8],[50,0],[60,0],[58,8],[49,17],[42,19]],"at":[41,17],"move":"flicker","amp":4,"beat":5,"phase":0.1,"dir":[1,-1],"exact":true,"behind":true},
+{"n":"horns","poly":[[31,0],[58,0],[50,3],[43,7],[39,8],[34,6],[31,7]],"at":[38,7],"move":"flicker","amp":2,"beat":5,"phase":0.6,"dir":[0.4,-1],"exact":true},
+{"n":"tail flame","poly":[[73,57],[73,52],[85,38],[94,34],[96,46],[86,58],[78,58]],"at":[76,58],"move":"flicker","amp":4,"beat":5,"phase":0.4,"dir":[0.6,-1],"exact":true},
+{"n":"left arm","poly":[[0,42],[14,40],[24,40],[28,44],[22,55],[14,57],[0,54]],"at":[25,45],"move":"swing","amp":5,"beat":2,"phase":0.25,"lag":0.1}]}

@@ -50,6 +50,8 @@ test('the first the server took stands, in whatever order they are read, and non
 const foldAt = (f: Fixture, events: LedgerEvent[], today = f.today): Game => foldGame(buildFacts(ingest(events, f.config, today)))
 test('before the journey every history is, to the letter, what the live game makes of it', () => {
   const live = JSON.parse(fs.readFileSync(new URL('../tests/before/live.json', import.meta.url), 'utf8')).games
+  // looking after yourself (contest.ts) counts from the journey on: before it, that game is `kit` to the letter
+  live.care = live.kit
   for (const { id, f } of HISTORIES) {
     const g = asBefore(foldAt(f!, f!.events))
     assert.equal(createHash('sha256').update(JSON.stringify(g)).digest('hex'), live[id].sha, `${id}: ${JSON.stringify(gist(g))} was ${JSON.stringify(live[id])}`)

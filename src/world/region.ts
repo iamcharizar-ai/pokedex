@@ -13,7 +13,7 @@ export const AT: Record<Biome, [number, number]> = {
 }
 /** The three towns (core/towns.ts), and the roofs each shows from up here. */
 export const TOWN_AT: Record<TownId, [number, number]> = { dewfall: [86, 486], halt: [74, 296], gate: [150, 158] }
-const ROOFS: Record<TownId, [number, number, string][]> = {
+export const ROOFS: Record<TownId, [number, number, string][]> = {
   dewfall: [[-13, -9, '#8fa3b8'], [9, -11, '#3f7fe0'], [-6, 3, '#e58ab8'], [14, 2, '#57b05c']], halt: [[-8, -4, '#d8452f'], [10, 0, '#7a4aa8']], gate: [[-9, 0, '#4a4550'], [9, -3, '#e0b040']],
 }
 const GROUND: Record<Biome, [string, string]> = {
@@ -56,12 +56,30 @@ export function regionPixels(open: readonly Biome[], near: readonly Biome[]): Ui
 }
 
 /** Smooth noise, 0 to 1. */
-function noise(seed: string): (x: number, y: number) => number {
+export function noise(seed: string): (x: number, y: number) => number {
   const r = rng(seed), T = Array.from({ length: 4096 }, () => r())
   const at = (x: number, y: number) => T[(((x & 63) << 6) | (y & 63)) & 4095]
   const s = (t: number) => t * t * (3 - 2 * t)
   return (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = s(x - X), v = s(y - Y); return (at(X, Y) * (1 - u) + at(X + 1, Y) * u) * (1 - v) + (at(X, Y + 1) * (1 - u) + at(X + 1, Y + 1) * u) * v }
 }
+/** The land's own shape, the same for the map and for the ground you walk (over/land.ts): how far out to sea a point is (land up to 0.86), whose ground it is, and the line each road takes. */
+const n = noise('region'), n2 = noise('warp')
+export const SEA = 0.86
+export const seaAt = (x: number, y: number): number => { const ex = Math.abs(x - 98) / 98, ey = Math.abs(y - 290) / 270, bay = Math.hypot((x - 196) / 40, (y - 420) / 34) < 1 ? 0.6 : 0; return ex ** 3 + ey ** 7 + bay + (n(x / 17, y / 17) - 0.5) * 0.55 + (n2(x / 6, y / 6) - 0.5) * 0.12 }
+/** The nearest place, its border bent by the noise: its number in PLACE_IDS. */
+export function ownerAt(x: number, y: number): number {
+  const wx = x + (n(x / 11, y / 11) - 0.5) * 34, wy = y + (n2(x / 11, y / 11) - 0.5) * 34
+  let best = 0, d = 1e9
+  for (let i = 0; i < PLACE_IDS.length; i++) { const at = AT[PLACE_IDS[i]], q = (wx - at[0]) ** 2 + ((wy - at[1]) * 1.05) ** 2; if (q < d) { d = q; best = i } }
+  return best
+}
+/** A road from one place to the next, `t` of the way along. */
+export function roadLine(a: Biome, b: Biome): { len: number; at: (t: number) => [number, number] } {
+  const [x0, y0] = AT[a], [x1, y1] = AT[b], bow = (rng(`${a}${b}`)() - 0.5) * 22, len = Math.hypot(x1 - x0, y1 - y0)
+  return { len, at: (t) => { const k = Math.sin(t * Math.PI) * bow; return [x0 + (x1 - x0) * t - ((y1 - y0) / len) * k, y0 + (y1 - y0) * t + ((x1 - x0) / len) * k] } }
+}
+/** The footpath into a town, `u` of the way from its square. */
+export function townLine(t: TownId, u: number): [number, number] { const [x, y] = TOWN_AT[t], [a, b] = AT[t === 'dewfall' ? 'meadow' : t === 'halt' ? 'canyon' : 'pass'], v = u * u * (3 - 2 * u); return [x + (a - x) * v, y + (b - y) * u] }
 const mountain = (g: Ctx, x: number, y: number, s: number, c: string, cap: string | null) => {
   for (let i = 0; i < s; i++) { const h = Math.round(i * 0.8); px(g, x - h, y - s + i, h, 1, mix(c, '#ffffff', 0.14)); px(g, x, y - s + i, h + 1, 1, mix(c, '#101830', 0.28)); if (cap && i < s * 0.36) { px(g, x - h, y - s + i, h, 1, cap); px(g, x, y - s + i, Math.max(1, h), 1, mix(cap, '#5a78b8', 0.3)) } }
   px(g, x - Math.round(s * 0.8), y, Math.round(s * 1.6), 1, mix(c, '#101830', 0.4))
@@ -79,11 +97,10 @@ export function house(g: Ctx, x: number, y: number, roof: string): void {
 }
 
 export function paintRegion(g: Ctx, open: readonly Biome[], near: readonly Biome[]): void {
-  const n = noise('region'), n2 = noise('warp'), r = rng('grow')
+  const r = rng('grow')
   const blend: Record<string, string> = {}
   const mx = (a: string, b: string, t: number): string => (blend[a + b + t] ??= mix(a, b, t))
   const owner = new Uint8Array(MAP_W * MAP_H).fill(255)
-  const seaAt = (x: number, y: number) => { const ex = Math.abs(x - 98) / 98, ey = Math.abs(y - 290) / 270, bay = Math.hypot((x - 196) / 40, (y - 420) / 34) < 1 ? 0.6 : 0; return ex ** 3 + ey ** 7 + bay + (n(x / 17, y / 17) - 0.5) * 0.55 + (n2(x / 6, y / 6) - 0.5) * 0.12 }
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const v = seaAt(x, y)
     if (v > 0.86) {
@@ -92,10 +109,7 @@ export function paintRegion(g: Ctx, open: readonly Biome[], near: readonly Biome
       if (v > 0.98 && (y * 3 + Math.floor(n(x / 9, y / 5) * 9)) % 13 === 0 && (x + y) % 3 !== 0) px(g, x, y, 1, 1, mx('#6cc3e2', '#2b6fae', band))
       continue
     }
-    // whose ground: the nearest place, its border bent by the noise
-    const wx = x + (n(x / 11, y / 11) - 0.5) * 34, wy = y + (n2(x / 11, y / 11) - 0.5) * 34
-    let best = 0, d = 1e9
-    PLACE_IDS.forEach((b, i) => { const q = (wx - AT[b][0]) ** 2 + ((wy - AT[b][1]) * 1.05) ** 2; if (q < d) { d = q; best = i } })
+    const best = ownerAt(x, y)
     owner[y * MAP_W + x] = best
     const [a, b2] = GROUND[PLACE_IDS[best]]
     px(g, x, y, 1, 1, v > 0.8 ? '#efdca6' : v > 0.77 ? mx('#efdca6', a, 0.6) : n(x / 5, y / 5) > 0.56 ? b2 : a)
@@ -105,19 +119,18 @@ export function paintRegion(g: Ctx, open: readonly Biome[], near: readonly Biome
   // Footpaths branch off the roads toward the village squares.
   for (const t of TOWN_IDS) {
     const [x,y] = TOWN_AT[t]
-    const [a,b] = AT[t === 'dewfall' ? 'meadow' : t === 'halt' ? 'canyon' : 'pass']
     for (let i=0; i<=64; i++) {
-      const u=i/64, v=u*u*(3-2*u)
-      px(g,x+(a-x)*v-1,y+(b-y)*u,3,2,'#e4c581')
+      const [rx,ry]=townLine(t,i/64)
+      px(g,rx-1,ry,3,2,'#e4c581')
     }
     px(g,x-13,y-4,28,5,'#e4c581')
   }
   // the roads
   for (const a of PLACE_IDS) for (const b of ROUTES[a].to) {
     if (a > b) continue
-    const [x0, y0] = AT[a], [x1, y1] = AT[b], bow = (rng(`${a}${b}`)() - 0.5) * 22, len = Math.hypot(x1 - x0, y1 - y0)
+    const { len, at } = roadLine(a, b)
     for (let i = 0; i <= len; i++) {
-      const t = i / len, k = Math.sin(t * Math.PI) * bow, x = x0 + (x1 - x0) * t - ((y1 - y0) / len) * k, y = y0 + (y1 - y0) * t + ((x1 - x0) / len) * k
+      const [x, y] = at(i / len)
       const wet = !on(x, y) || river(x, y)
       if (wet) {
         px(g, x - 2, y - 2, 5, 5, '#81513c')
