@@ -3,6 +3,7 @@
 // core the same days.
 import type { FactsInput, HabitLite, TickMap } from '../../core/facts.ts'
 import { BODY_EVENT, LIST_EVENT, USE_EVENT, bodyOf, careOf, listsOf, usesOf } from '../../core/events.ts'
+import { CARDIO_EVENT, CARDIO_GONE, CARDIO_ITEM, cardioDays } from '../../core/cardio.ts'
 import { DAY_START_EVENT } from '../../core/day.ts'
 import { BOSS_DAY_EVENT, CARD_EVENT, bossOf } from '../../core/boss.ts'
 import { playing, type Playing } from '../../core/adventure.ts'
@@ -17,7 +18,7 @@ const SLEEP = 'sleep-before-10'
 const BED_BY = '22:30'
 const EPOCH = '1970-01-01'
 
-export const TYPES = ['tick', 'untick', 'workout', 'workout_clear', 'workout_delete', 'skill', 'plan', 'lesson', 'guitar', 'guitar_plan', BODY_EVENT, USE_EVENT, LIST_EVENT, CARD_EVENT, BOSS_DAY_EVENT, DAY_START_EVENT]
+export const TYPES = ['tick', 'untick', 'workout', 'workout_clear', 'workout_delete', 'skill', 'plan', 'lesson', 'guitar', 'guitar_plan', BODY_EVENT, USE_EVENT, LIST_EVENT, CARD_EVENT, BOSS_DAY_EVENT, DAY_START_EVENT, CARDIO_EVENT, CARDIO_GONE]
 
 const ARBOR = new Set(['skill', 'plan', 'lesson', 'workout', 'workout_delete'])
 
@@ -61,6 +62,8 @@ export function read(all: LedgerEvent[], config: LedgerEvent | undefined, now: s
       if (time >= '18:00' && time <= BED_BY) (ticks[date] ??= {})[SLEEP] ??= ev.at
     }
   }
+  // cardio done in Strong ticks its row in Life OS; it only pays when that day's list has it
+  for (const [day, c] of Object.entries(cardioDays(sorted))) (ticks[day] ??= {})[CARDIO_ITEM] ??= c.at
   const shed = foldShed(emptyShed(), sorted.filter((e) => e.type === 'guitar' || e.type === 'guitar_plan'))
   return { play, input: {
     habits: habitsFrom(config),

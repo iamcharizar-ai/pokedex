@@ -34,7 +34,7 @@ No date in the code. The player chooses to begin, and that is one row in the sha
 
 ## Endurance and the second wind (`core/fitness.ts`, `core/trips.ts`)
 
-Cardio is read from Google Health by Life OS (`lifeos/bridge/cardio.ts`). It is kept apart from Strength (Strong) and Movement (steps): steps never make cardio.
+Cardio is read from Google Health by Life OS (`lifeos/bridge/cardio.ts`), or done in Strong (`core/cardio.ts`). A session both of them saw is one: the day has the larger of the two readings, never the sum. It is kept apart from Strength (Strong) and Movement (steps): steps never make cardio.
 
 A second wind is spent as you set out, and makes you say what the trip is for:
 

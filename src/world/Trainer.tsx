@@ -149,7 +149,7 @@ function Goals({ game }: { game: Game }) {
 function Rules() {
   const R: [string, string, string][] = [
     ['float-stone', 'Trips', 'Every 5,000 steps earns one, twice a day. So does each pillar, and ticking half your habits. Six wait for you overnight; a day off costs nothing.'],
-    ['swift-wing', 'Second wind', '15 minutes of cardio gives one. Spend it to go far, for rarer Pokémon, or to find every road out of a place.'],
+    ['swift-wing', 'Second wind', '15 minutes of cardio, in Strong or on the band, gives one. Spend it to go far, for rarer Pokémon, or to find every road out of a place.'],
     ['choice-band', 'Battles', 'You see what the foe is about to do. Block a heavy hit and it is left open. A wild one leaves when its turns run out.'],
     ['expert-belt', 'Things to hold', 'There is one of each. Whoever holds it takes it into every fight.'],
     ['scope-lens', 'Your day helps', 'The gym, a long walk, code, Arbor, guitar and good sleep each give your team one small edge for the day.'],
