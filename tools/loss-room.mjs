@@ -101,11 +101,11 @@ if (!only || only === 'apps') {
     const rows = [...seed]; for (let i = 0; i < 6; i++) rows.push({ id: `l${i}`, device: 'phone', type: 'item_use', day: T, at: `${T}T10:0${i}:00.000Z`, inserted_at: `${T}T10:0${i}:00.500Z`, payload: { item: '', uid: '', what: 'trip', to: JSON.stringify(lost(game(rows), fair)), n: `l${i}` } })
     const g = game(rows), xp = g.trips.log.slice(-6).map((l) => l.xp); lv[fair] = g.partner.xp
     await withApps(['pokedex', 'lifeos'], { today: T, seed: rows }, async ({ device, url }) => {
-      const life = await device({ clock: `${T}T15:00:00` }); await life.page.goto(url.lifeos, { timeout: 60000 }); const card = life.page.locator('.dex-lv').first(); await card.waitFor({ timeout: 25000 }); let text = ''; for (let i = 0; i < 60 && !text.endsWith(`Lv ${g.level}`); i++) { text = (await card.innerText()).replace(/\s+/g, ' ').trim(); await life.page.waitForTimeout(250) } assert.ok(text.endsWith(`Lv ${g.level}`), `Life OS says ${text}, not Lv ${g.level}`)
+      const life = await device({ clock: `${T}T15:00:00` }); await life.page.goto(url.lifeos, { timeout: 60000 }); await life.page.locator('main, #root > *').first().waitFor({ timeout: 25000 }); await life.page.waitForTimeout(600); assert.equal(await life.page.locator('.dex-lv').count(), 0, 'Life OS is only the work: the game is not in it')
       const theirs = await life.page.evaluate(async (now) => { const m = await import('/src/game-core/fold.ts'), f = await import('/src/game-core/facts.ts'); void now; return Boolean(m.foldGame && f.buildFacts) }, T); assert.ok(theirs)
       const dex = await device({ clock: `${T}T15:30:00` }); await dex.page.goto(`${url.pokedex}/?go=party`, { timeout: 60000 }); await dex.page.locator('.w-shell').waitFor({ timeout: 25000 }); await dex.page.waitForFunction((x) => new RegExp(`\\b${x}\\b`).test(document.querySelector('.w-shell').innerText), g.level, { timeout: 15000 }).catch(async () => { throw new Error(`the Pokedex does not show ${g.level}: ${(await dex.page.locator('.w-shell').innerText()).replace(/\s+/g, ' ').slice(0, 300)}`) }); assert.deepEqual([...life.errors, ...dex.errors], [])
       if (process.env.SHOT) await life.page.screenshot({ path: `${process.env.SHOT}/lifeos-${fair ? 'new' : 'old'}.png` })
-      ok(`${fair ? 'losses by the new rule' : 'losses from before'} (${xp.join(', ')} XP): both apps show Lv ${g.level}`)
+      ok(`${fair ? 'losses by the new rule' : 'losses from before'} (${xp.join(', ')} XP): the Pokedex shows Lv ${g.level}, and Life OS folds it the same without a word`)
     })
   }
   assert.ok(lv.false > lv.true, 'the older losses keep what they paid')

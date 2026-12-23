@@ -1,5 +1,5 @@
 // A town: one street at the hour it is. Every house is a door to somewhere, and somebody in the road would like a favour.
-import { useState, type CSSProperties } from 'react'
+import { Suspense, useState, type CSSProperties } from 'react'
 import { manyOf } from '../../core/economy.ts'
 import { leaderOf, type Game } from '../../core/fold.ts'
 import { FRIEND_AT, favourId, TOWNS, type Favour, type Service, type TownId } from '../../core/towns.ts'
@@ -13,6 +13,8 @@ import { nightAt } from './Nursery.tsx'
 import { Figure } from './Place.tsx'
 import { Scene } from './Scene.tsx'
 import { paintTown, planOf, TOWN_K } from './townart.ts'
+import { storied } from '../story/first.ts'
+import { InTown } from '../story/near.ts'
 import type { Nav } from './Shell.tsx'
 
 export const SERVICE: Record<Service, string> = { mart: 'Poké Mart', lab: 'Lab', nursery: 'Nursery', garden: 'Garden', gym: 'Gym', boss: 'Max Den', forge: 'Forge', frontier: 'Frontier Gate' }
@@ -51,6 +53,7 @@ export function Town({ game, id, nav }: { game: Game; id: TownId; nav: Nav }) {
           return (
             <>
               {p.strays.map((x) => <span key={x.form} className="town-stray" aria-hidden style={{ left: x.x * k, top: x.y * k, ['--walk' as string]: `${x.walk * k}px` } as CSSProperties}><i className="stand-shadow" /><span className="stand-fig"><Figure form={x.form} size={x.size} max={2} /></span></span>)}
+              {storied(game) && <Suspense fallback={null}><InTown game={game} town={id} nav={nav} w={w * k} h={h * k} /></Suspense>}
               {p.houses.map((x) => {
                 const note = waiting(game, x.room)
                 return (

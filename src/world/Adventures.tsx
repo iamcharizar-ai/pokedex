@@ -1,11 +1,10 @@
 // The adventures there are, on your trainer card: which is being played, the ones that rest, and a new one. What each of them is: core/adventure.ts.
 import { Scene } from './Scene.tsx'
-import { Figure } from './Place.tsx'
 import { gate } from './Pass.ts'
 import { sunrise } from './sunrise.ts'
 import { useEffect, useState } from 'react'
 import { roomRow, STARTS } from '../../core/room.ts'
-import { FIRST, STARTERS, type Adventure, type Starter } from '../../core/adventure.ts'
+import { FIRST, type Adventure, type Starter } from '../../core/adventure.ts'
 import { nameOf } from '../../core/fold.ts'
 import { DOORS, doorOf, opensWhen, type Doors } from '../../core/doors.ts'
 import type { Nav } from './Shell.tsx'
@@ -38,34 +37,19 @@ function useNextYou() {
 
 /** Asked twice: what it does, then who comes along. */
 export function BeginNew({ onDone }: { onDone: () => void }) {
-  const { play: now, game } = useView(), mine = youOf(game), [who, setWho] = useState<Starter | null>(null), [you, setYou] = useState<string>((STARTS as readonly string[]).includes(mine) ? mine : 'red')
+  const { play: now, game } = useView(), mine = youOf(game), who: Starter = 'charmander', [you, setYou] = useState<string>((STARTS as readonly string[]).includes(mine) ? mine : 'red')
   return (
     <div className="threshold-ask arrival" role="dialog" aria-modal="true" aria-labelledby="new-h">
       <div>
-        <h2 id="new-h">{who ? `Begin with ${nameOf(who)}?` : 'A new adventure'}</h2>
-        {!who && <p>Who comes with you?</p>}
+        <h2 id="new-h">A new adventure</h2>
+        <p>Professor Oak will be at your door. Who are you?</p>
         <Scene className="arrival-lake" k={2} keyed="dawn" paint={sunrise}>
-          {({w,h,k}) => who
-            ? <div className="arrival-two"><img key={you} src={youPath(you)} alt="" width={160} height={160} className="pix" draggable={false} /><span><Figure form={who} size={Math.min(96,h*k*0.5)} /></span></div>
-            : <div className="arrival-pick">{STARTERS.map((s) => (
-              <button key={s} type="button" className={'choose-' + s} onClick={() => { play('tap'); setWho(s) }}>
-                <span><Figure form={s} size={Math.min(82, w*k*0.266)} /></span>
-                <b>{nameOf(s)}</b>
-              </button>
-            ))}</div>}
+          {() => <div className="arrival-two"><img key={you} src={youPath(you)} alt="" width={160} height={160} className="pix" draggable={false} /></div>}
         </Scene>
-        {who ? (
-          <>
             <div className="arrival-you" role="group" aria-label="Who are you?" data-noswipe>{STARTS.map((id) => <button key={id} type="button" aria-pressed={you === id} aria-label={youName(id)} onClick={() => { play('tap'); setYou(id) }}><img src={youPath(id)} alt="" width={80} height={80} className="pix" draggable={false} /></button>)}</div>
             <ul className="arrival-info"><li>Start tomorrow with one Pokémon and an empty Bag. Unlock places as you play.</li><li>Your current game stays saved. You can return to it later.</li><li>Your real-life records stay intact. Each day counts toward one adventure.</li></ul>
             <button type="button" className="big b-amber" onClick={() => { const from = now.id; if (beginAdventure(who)) { willBe(from, you === 'red' ? null : you); play('level') } onDone() }}><b>Begin tomorrow</b></button>
-            <button type="button" className="mini wide" onClick={() => setWho(null)}>Somebody else</button>
-          </>
-        ) : (
-          <>
             <button type="button" className="mini wide" onClick={onDone}>Not now</button>
-          </>
-        )}
       </div>
     </div>
   )
@@ -85,7 +69,7 @@ export function Adventures({ nav }: { nav: Nav }) {
             <li key={a.id} className={playing ? 'on' : ''}>
               <span className={`tome t-${a.starter ?? 'first'}`} aria-hidden>{a.id === FIRST ? <ItemIcon id="poke-ball" size={48} /> : <img src={still(a.starter ?? 'charmander')} alt="" width={96} height={96} className="pix" />}</span>
               <div>
-                <b>{titleOf(a)}</b>
+                <b>{opens && a.id !== FIRST ? 'A new adventure' : titleOf(a)}</b>
                 <small>{opens ? `Opens ${fmtDay(next!.day)}` : playing ? (next ? `Until ${fmtDay(next.day)}` : 'You are here') : 'Resting, as you left it'}</small>
                 {opens && current && <button type="button" className="mini" disabled={!canChoose()} onClick={() => { if (returnTo(current.id)) play('click') }}>Stay in this one instead</button>}
                 {!opens && !playing && a.spans[0].from <= today && <span className="saves-do">

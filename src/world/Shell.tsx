@@ -1,7 +1,7 @@
 // Version 24's frame: five places to be, and whatever is open over them. No page of cards anywhere: Home is a scene that fills the screen, and
 // everything reached from it opens as a place of its own with a way back (the phone's Back button works too).
 import { mine } from '../lib/mine.ts'
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Biome } from '../../core/places.ts'
 import type { TripRecord } from '../../core/trips.ts'
 import { ChestOpener } from '../Reveal.tsx'
@@ -32,9 +32,13 @@ import { FixtureTag } from './FixtureTag.tsx'
 import { isShut } from '../../core/doors.ts'
 import { useAir } from './Sounds.tsx'
 import { navStack, type NavStack } from './navstack.ts'
+import { begins, FIRST_SCENE, storied } from '../story/first.ts'
+import { Look, TalkOver } from '../story/near.ts'
+const Stall = lazy(() => import('../story/Stall.tsx'))
+const Road = lazy(() => import('../story/Road.tsx'))
 
 export type Tab = 'bag' | 'party' | 'home' | 'map' | 'dex'
-export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string; /** come to see it grow */ grow?: boolean } | { k: 'room'; id: RoomId } | { k: 'arena'; id: ArenaId } | { k: 'town'; id: TownId }
+export type Over = { k: 'trail'; place: Biome; here?: boolean } | { k: 'battle'; trip: TripRecord } | { k: 'mon'; uid: string; /** come to see it grow */ grow?: boolean } | { k: 'room'; id: RoomId } | { k: 'arena'; id: ArenaId } | { k: 'town'; id: TownId } | { k: 'talk'; id: string; again?: boolean } | { k: 'look'; place: Biome } | { k: 'stall' } | { k: 'road'; to: Biome; /** what is opened there; nothing: you are just there */ then?: Over }
 export interface Nav { open: (o: Over) => void; swap: (o: Over) => void; back: () => void; go: (t: Tab) => void }
 
 const TABS: [Tab, string, string][] = [['bag', 'Bag', 'explorer-kit'], ['party', 'Party', ''], ['home', 'Camp', 'poke-ball'], ['map', 'Map', 'town-map'], ['dex', 'Dex', 'journal']]
@@ -48,7 +52,7 @@ const asked = (): Over | Tab | null => {
   if (!go) return null
   if (TABS.some(([t]) => t === go)) return go as Tab
   if (go in TOWNS) return { k: 'town', id: go as TownId }
-  return ['garden', 'nursery', 'forge', 'lab', 'mart', 'gym', 'boss', 'trainer', 'day', 'frontier', 'quests', 'trials', 'collect'].includes(go) ? { k: 'room', id: go as RoomId } : null
+  return ['garden', 'nursery', 'forge', 'lab', 'mart', 'gym', 'boss', 'trainer', 'day', 'frontier', 'quests', 'trials', 'collect', 'story'].includes(go) ? { k: 'room', id: go as RoomId } : null
 }
 
 export function Shell() {
@@ -64,14 +68,19 @@ export function Shell() {
   const [place, setPlaceNow] = useState<Biome>(() => { try { return (localStorage.getItem(mine(TAB_KEY)) as Biome) || 'meadow' } catch { return 'meadow' } })
   const setPlace = useCallback((b: Biome) => { setPlaceNow(b); try { localStorage.setItem(mine(TAB_KEY), b) } catch { /* it starts at the meadow next time */ } }, [])
   // the phone's Back closes the top thing open (navstack.ts)
+  const here = game.trips.open.includes(place) ? place : 'meadow'
   const stack = useRef<NavStack<Over> | null>(null)
   if (!stack.current) stack.current = navStack<Over>(history, [...over], setOver)
   const resting = useRef(false)
   resting.current = view.play.resting
+  // a trip to somewhere else is walked to first, where there is a story (Road.tsx)
+  const by = useRef((o: Over): Over => o)
+  by.current = (o) => (o.k === 'trail' && !o.here && storied(game) && o.place !== here && game.trips.open.includes(o.place) ? { k: 'road', to: o.place, then: o }
+    : o.k === 'town' && storied(game) && TOWNS[o.id].near !== here && game.trips.open.includes(TOWNS[o.id].near) && !isShut(game.trips.doors, o.id) ? { k: 'road', to: TOWNS[o.id].near, then: o } : o)
   const nav = useMemo<Nav>(() => ({
     // a resting adventure is looked at: nobody goes out in it
-    open: (o) => { if (resting.current && (o.k === 'trail' || o.k === 'battle' || o.k === 'arena')) { note('This adventure is resting. Go back to it to play on.', true); return } play('tap'); stack.current!.open(o) },
-    swap: (o) => stack.current!.swap(o),
+    open: (o) => { if (resting.current && (o.k === 'trail' || o.k === 'battle' || o.k === 'arena')) { note('This adventure is resting. Go back to it to play on.', true); return } play('tap'); stack.current!.open(by.current(o)) },
+    swap: (o) => stack.current!.swap(by.current(o)),
     back: () => { play('tap'); stack.current!.back() },
     go: (t) => { play('nav'); setTab(t); stack.current!.clear() },
   }), [])
@@ -82,6 +91,10 @@ export function Shell() {
     return () => window.removeEventListener('popstate', pop)
   }, [])
   const loading = view.status === 'connecting'
+  // the Professor comes before everything else, once: the scene stays up until it is over, though the game has it by then
+  const [oak, setOak] = useState(false), dawn = !loading && !view.play.resting && begins(game)
+  const wrote = useRef(false)
+  useEffect(() => { if (!dawn) { if (!wrote.current) setOak(false); return } const id = window.setTimeout(() => setOak(true), 350); return () => clearTimeout(id) }, [dawn])
   useEffect(() => { if (!loading) followed = true }, [loading])
   // a fight left half way (the app was closed) is taken up again where it was
   const resumed = useRef(false)
@@ -99,7 +112,6 @@ export function Shell() {
   }, [loading, game, nav])
   const busy = useBusy()
   const top = over[over.length - 1]
-  const here = game.trips.open.includes(place) ? place : 'meadow'
   useAir(here, top)
   if (loading) return <div className="w-shell"><div className="w-load"><img src="/sprites/items/poke-ball.png" width={72} height={72} className="pix" alt="" /><p>Lighting the fire…</p></div></div>
   const draw = (o: Over): ReactNode => {
@@ -111,14 +123,19 @@ export function Shell() {
       case 'mon': return <MonProfile game={game} facts={view.facts} uid={o.uid} grow={o.grow} nav={nav} />
       case 'town': return <Town game={game} id={o.id} nav={nav} />
       case 'arena': return <Arena game={game} id={o.id} nav={nav} />
+      case 'talk': return <TalkOver game={game} id={o.id} again={o.again || view.play.resting} onDone={nav.back} />
+      case 'stall': return <Stall onBack={nav.back} />
+      case 'look': return <Look game={game} place={o.place} nav={nav} />
+      // you are where you walked to before the trail is drawn, so it is not walked again
+      case 'road': return <Road game={game} from={here} to={o.to} onArrive={() => { setPlace(o.to); if (o.then) stack.current!.swap(o.then); else stack.current!.back() }} />
       case 'room': return <Room id={o.id} view={view} nav={nav} />
     }
   }
   return (
     <div className="w-shell" data-tab={tab}>
       {FIXTURE && <FixtureTag f={FIXTURE} />}
-      <div className="w-main" role="main" inert={over.length > 0 || undefined}>
-        {tab === 'home' && <Home view={view} place={here} nav={nav} covered={over.length > 0 || busy} />}
+      <div className="w-main" role="main" inert={over.length > 0 || oak || undefined}>
+        {tab === 'home' && <Home view={view} place={here} nav={nav} covered={over.length > 0 || busy || oak || dawn} />}
         {tab === 'party' && <PartyTab game={game} place={here} nav={nav} />}
         {tab === 'map' && <MapTab game={game} here={here} nav={nav} />}
         {tab === 'bag' && <BagTab game={game} nav={nav} />}
@@ -134,7 +151,8 @@ export function Shell() {
       </nav>
       {over.map((o, i) => <div key={i + o.k} className={`w-over o-${o.k}`} inert={o !== top || undefined}><Suspense fallback={null}>{draw(o)}</Suspense></div>)}
       {/* news waits until you are back at the camp: it never comes between you and what you are doing */}
-      {over.length === 0 && tab === 'home' && !view.play.resting && <>
+      {oak && <div className="w-over o-talk"><Suspense fallback={null}><TalkOver game={game} id={FIRST_SCENE} must onWrite={() => { wrote.current = true }} onDone={() => setOak(false)} /></Suspense></div>}
+      {over.length === 0 && tab === 'home' && !view.play.resting && !oak && !dawn && <>
         <Toasts game={game} today={view.today} toldKeys={view.told} wait={game.trips.night?.day === game.today.day && !view.told.has(nightKey(game.today.day))} />
         <ChestOpener game={game} toldKeys={view.told} />
         <Suspense fallback={null}><HatchShow game={game} /></Suspense>

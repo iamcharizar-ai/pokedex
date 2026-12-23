@@ -18,11 +18,26 @@ const ball = (p: Pix, cx: number, cy: number, a: number, b: number, t: Tones, se
   }
 }
 const shade = (p: Pix, cx: number, y: number, a: number): void => { for (let j = -2; j <= 2; j++) for (let i = -a; i <= a; i++) if ((i / a) ** 2 + (j / 2.6) ** 2 <= 1) p.set(cx + i, y + j, 0x55201408) }
-/** Trees are 32 wide and 44 high; they stand on two tiles by two, their feet on the last row but two. */
-function broad(t: Tones, seed: number): Pix {
-  const p = new Pix(34, 46); p.box(14, 33, 6, 9, hex('#7a4f34')).box(14, 33, 2, 9, hex('#a4714a')).box(18, 33, 2, 9, hex('#53331f')); p.box(13, 41, 8, 1, hex('#53331f'))
-  ball(p, 17, 25, 15, 11, t, seed); for (let x = 5; x < 30; x++) for (let y = 31; y < 37; y++) if (p.get(x, y) && y > 33) p.dim(x, y, hex(t[4]), 0.35)
-  ball(p, 17, 17, 13, 10, t, seed + 1); ball(p, 17, 10, 9, 8, t, seed + 2); p.edge(hex(t[4])); return p
+function cell(x: number, y: number, k: number, s: number): [number, number, number, number] { const u = x / s, v = y / (s * 0.8), i = Math.floor(u), j = Math.floor(v); let best = 9, who = 0, dx = 0, dy = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const px = i + a + grain(i + a, j + b, k), py = j + b + grain(i + a, j + b, k + 1), d = Math.hypot(u - px, v - py); if (d < best) { best = d; who = grain(i + a, j + b, k + 2); dx = u - px; dy = v - py } } return [best, who, dx, dy] }
+/** Rounded masses of leaves, back to front, each leaf taking the light by itself. */
+function foliage(p: Pix, blobs: readonly (readonly [number, number, number, number])[], tones: readonly string[], k: number, size = 3.6): void {
+  const c = tones.map(hex)
+  for (const [cx, cy, a, b] of blobs) for (let y = Math.floor(cy - b - 2); y <= cy + b + 2; y++) for (let x = Math.floor(cx - a - 2); x <= cx + a + 2; x++) {
+    const u = (x - cx) / a, v = (y - cy) / b, [, who, dx, dy] = cell(x + 60, y + 60, k, size), r = Math.hypot(u, v) + (who - 0.5) * 0.24; if (r > 1) continue
+    const lit = 0.5 - (u * 0.55 + v * 0.8) * 0.42 + (who - 0.5) * 0.3 - (dx + dy) * 0.26 - Math.max(0, r - 0.72) * (v > 0 ? 1.1 : 0.2); p.set(x, y, c[Math.max(0, Math.min(5, Math.floor(lit * 6)))])
+  }
+}
+/** Dark to light, for leaves that take the light one by one. */
+const CROWN = {
+  oak: ['#0f3a3a', '#1a5a40', '#2c7d46', '#4fa24a', '#86c94f', '#cdee72'], deep: ['#0c2f3a', '#144a42', '#1f6846', '#35864a', '#5fa94e', '#a3d162'], lime: ['#1c4a34', '#2f7038', '#4c9640', '#7bbb48', '#b2da58', '#ecf68c'], rose: ['#5a2350', '#8f3a6c', '#c85a86', '#ee8aa8', '#ffb9c8', '#ffe6e4'],
+  gold: ['#5a3220', '#8f5228', '#c67c34', '#e8a744', '#fbd068', '#fff2a8'], swamp: ['#16302e', '#24473a', '#3a6444', '#567f4e', '#7ea25e', '#b2c983'], dusk: ['#231c42', '#3a2f63', '#574a88', '#7a6bab', '#a294cd', '#d3c8ee'],
+} as const
+/** A broad tree is 46 by 60; it stands on two tiles by two and leans over its neighbours, its feet on the last row but two. */
+function broad(kind: keyof typeof CROWN, k: number): Pix {
+  const p = new Pix(46, 60), j = (n: number) => (grain(k, n, 77) - 0.5) * 5
+  for (let y = 38; y < 57; y++) { const w = 3 + Math.max(0, y - 51) * 0.6; for (let x = -Math.ceil(w); x <= w; x++) p.set(23 + x, y, hex(x < -w * 0.4 ? '#a87850' : x < w * 0.4 ? '#7d5238' : '#4d2f2c')) }
+  foliage(p, [[23, 31 + j(1), 19, 13], [11 + j(2), 27, 11, 10], [35 + j(3), 27, 11, 10], [23 + j(4), 21, 16, 12], [16 + j(5), 13, 11, 9], [30 + j(6), 14, 11, 9], [23, 9 + j(7) * 0.4, 9, 7]], CROWN[kind], 100 + k * 7)
+  p.edge(hex(CROWN[kind][0])); return p
 }
 function pine(t: Tones, snow: boolean): Pix {
   const p = new Pix(34, 46), c = t.map(hex); p.box(15, 36, 4, 7, hex('#6d4a35')).box(15, 36, 1, 7, hex('#96694a'))
@@ -40,7 +55,7 @@ function palm(): Pix {
 }
 export const TREES: Partial<Record<Biome, Pix[]>> = {}
 export function treesOf(b: Biome): Pix[] {
-  return (TREES[b] ??= b === 'flowers' ? [broad(LEAF.blossom, 1), broad(LEAF.oak, 2), broad(LEAF.blossom, 4)] : b === 'shore' ? [palm()] : b === 'plain' ? [broad(LEAF.gold, 2), broad(LEAF.oak, 5)] : b === 'marsh' ? [broad(LEAF.swamp, 1), pine(LEAF.swamp, false)] : b === 'snow' ? [pine(['#9fc4c4', '#6d9ba6', '#4a7689', '#33566f', '#1d3352'], true)] : b === 'ruins' ? [broad(LEAF.dusk, 3)] : b === 'cliff' || b === 'pass' ? [pine(['#8fd07a', '#58a964', '#37845a', '#235d4b', '#143a36'], false)] : [broad(LEAF.oak, 1), broad(LEAF.oak, 3)])
+  return (TREES[b] ??= b === 'flowers' ? [broad('rose', 1), broad('oak', 2), broad('rose', 4)] : b === 'shore' ? [palm()] : b === 'plain' ? [broad('gold', 2), broad('oak', 5)] : b === 'marsh' ? [broad('swamp', 1), pine(LEAF.swamp, false)] : b === 'snow' ? [pine(['#9fc4c4', '#6d9ba6', '#4a7689', '#33566f', '#1d3352'], true)] : b === 'ruins' ? [broad('dusk', 3)] : b === 'cliff' || b === 'pass' ? [pine(['#8fd07a', '#58a964', '#37845a', '#235d4b', '#143a36'], false)] : [broad('oak', 1), broad('oak', 3)])
 }
 /** A low bush, one tile, where a whole tree has no room. */
 export function bush(b: Biome): Pix { const p = new Pix(18, 18), t = b === 'flowers' ? LEAF.blossom : b === 'plain' ? LEAF.gold : b === 'marsh' ? LEAF.swamp : b === 'snow' ? (['#ffffff', '#dfeafa', '#a9bede', '#6d86b0', '#33466f'] as Tones) : b === 'ruins' ? LEAF.dusk : LEAF.oak; ball(p, 9, 10, 7.6, 6.6, t, 2); p.edge(hex(t[4])); return p }

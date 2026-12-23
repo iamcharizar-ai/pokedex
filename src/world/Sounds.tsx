@@ -20,6 +20,6 @@ const TOWN_AIR: Record<string, string> = { dewfall: 'meadow', halt: 'canyon', ga
 /** What the place on the screen sounds like. A battle sets its own (Battle.tsx, Raid.tsx). */
 export function useAir(camp: string, top: Over | undefined): void {
   const dark = darkAt(useClock()) > 0.5
-  const at = !top ? camp : top.k === 'battle' ? null : top.k === 'trail' ? top.place : top.k === 'town' ? TOWN_AIR[top.id] ?? null : top.k === 'room' ? ROOM_AIR[top.id] ?? '' : ''
+  const at = !top ? camp : top.k === 'battle' ? null : top.k === 'trail' || top.k === 'look' ? top.place : top.k === 'road' ? top.to : top.k === 'town' ? TOWN_AIR[top.id] ?? null : top.k === 'room' ? ROOM_AIR[top.id] ?? '' : ''
   useEffect(() => { if (at !== null) ambience(at || null, dark) }, [at, dark])
 }

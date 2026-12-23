@@ -4,7 +4,7 @@ import http from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
+import { createServer, preview } from 'vite'
 import { fixture } from '../src/lib/fixtures.ts'
 import { read } from '../src/lib/ingest.ts'
 import { buildFacts } from '../core/facts.ts'
@@ -24,14 +24,17 @@ const ledger = (f) => {
     const o = Number(p.get('offset') ?? 0)
     r.writeHead(200, H); r.end(JSON.stringify(out.slice(o, o + Number(p.get('limit') ?? 1000))))
   })
-  return new Promise((done) => s.listen(0, '127.0.0.1', () => done({ s, rows, url: `http://127.0.0.1:${s.address().port}` })))
+  return new Promise((done) => s.listen(process.env.ROOM_BUILT ? 47913 : 0, '127.0.0.1', () => done({ s, rows, url: `http://127.0.0.1:${s.address().port}` })))
 }
 /** A device's clock starts when its page opens, so one that acts after another needs a later `clock`: the game replays by the time on each row.
  *  (A clock with a date in it is another day.) `room`: what opens first. `cardio`: a day's exercise, water and a meal in the fixture. `run` gets { device, rows, fold, did }. */
 export async function withDevices(name, room, ready, run, journey = null, cardio = null) {
   const f = fixture(name, null, null, cardio, journey), L = await ledger(f)
   Object.assign(process.env, { VITE_SUPABASE_URL: L.url, VITE_SUPABASE_ANON_KEY: 'made-up', VITE_SUPABASE_DISABLE: '' })
-  const server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), cacheDir: process.env.ROOM_CACHE || undefined, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
+  // ROOM_BUILT=<folder>: against a finished build of the app, which is far lighter on the computer. One at a time, for its ledger is always at the same address:
+  //   VITE_SUPABASE_URL=http://127.0.0.1:47913 VITE_SUPABASE_ANON_KEY=made-up npx vite build --outDir <folder>
+  const root = fileURLToPath(new URL('..', import.meta.url)), built = process.env.ROOM_BUILT, prev = built && await preview({ root, build: { outDir: built }, preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+  const server = prev ? { listen: async () => {}, resolvedUrls: prev.resolvedUrls, close: () => prev.close() } : await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), cacheDir: process.env.ROOM_CACHE || undefined, server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, logLevel: 'error' })
   let browser
   try {
     await server.listen()

@@ -14,6 +14,8 @@ import { placeState } from '../../core/quests.ts'
 import { legendKeys } from './Quests.tsx'
 import { AT, MAP_H, MAP_W, regionPixels, TOWN_AT } from './region.ts'
 import { TOWN_IDS, TOWNS } from '../../core/towns.ts'
+import { flies, roadTo, storied } from '../story/first.ts'
+import { AtPlace, useWaiting } from '../story/near.ts'
 import type { Nav } from './Shell.tsx'
 const Walk = lazy(() => import('./over/Walk.tsx').then((m) => ({ default: m.Walk })))
 
@@ -45,6 +47,8 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
     el.scrollLeft = AT[sel][0] * k - el.clientWidth / 2
     el.scrollTop = AT[sel][1] * k - el.clientHeight * 0.46
   }, [k, sel, close])
+  // the story: who waits where, and how far it is from here on foot
+  const tale = storied(game), who = useWaiting(game), far = tale && sel !== here && open.includes(sel) ? flies(game, here, sel) ? 0 : (roadTo(here, sel, open)?.length ?? 1) - 1 : null
   const r = ROUTES[sel], isOpen = open.includes(sel), isNear = near.includes(sel), done = trips.at[sel] ?? 0
   const folk = placeFolk(sel).filter((id) => (SPECIES[id].g ?? 9) <= game.regions), met = folk.filter((id) => game.dex[id])
   const quest = trips.quests.now, keys = legendKeys(game).length
@@ -64,12 +68,13 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
             return (
               <button key={b} type="button" className={`pin s-${st} ${sel === b ? 'on' : ''} ${b === here ? 'here' : ''}`} style={{ left: x * k, top: y * k }} onClick={() => { setSel(b); play('tap') }} aria-label={st === 'far' ? 'Under the mist' : `${ROUTES[b].name}${b === here ? ', you are here' : ''}`} aria-pressed={sel === b}>
                 <i>{b === here && <img src={youArt(game)} alt="" className="pix" width={80} height={80} />}</i>
+                {who.has(b) && <span className="sy-mark" role="img" aria-label="Somebody is here">!</span>}
                 {quest?.place === b && <span className="legend-at"><ItemIcon id={quest.key} size={32} /></span>}
                 {st !== 'far' && <b>{ROUTES[b].name}{trips.done[b] ? ' ✓' : ''}</b>}
               </button>
             )
           })}
-          {TOWN_IDS.map((t) => { const [x, y] = TOWN_AT[t], f = trips.towns[t].now, closed = isShut(trips.doors, t), ready = !closed && f?.kind === 'give' && (game.inv[f.item!] ?? 0) >= f.need; return <button key={t} type="button" className="town-pin" data-closed={closed || undefined} style={{ left: x * k, top: y * k }} onClick={() => nav.open({ k: 'town', id: t })} aria-label={`${TOWNS[t].name}${closed ? ', ' + opensWhen(t) : ''}${ready ? ', you have what they asked for' : ''}`}><b>{TOWNS[t].name}{ready && <i aria-hidden>!</i>}</b></button> })}
+          {TOWN_IDS.map((t) => { const [x, y] = TOWN_AT[t], f = trips.towns[t].now, closed = isShut(trips.doors, t), ready = !closed && f?.kind === 'give' && (game.inv[f.item!] ?? 0) >= f.need; return <button key={t} type="button" className="town-pin" data-closed={closed || undefined} style={{ left: x * k, top: y * k }} onClick={() => nav.open({ k: 'town', id: t })} aria-label={`${TOWNS[t].name}${closed ? ', ' + opensWhen(t) : ''}${ready ? ', you have what they asked for' : ''}`}><b>{TOWNS[t].name}{(ready || (!closed && who.has(t))) && <i aria-hidden>!</i>}</b></button> })}
         </div>
       </div>}
       <section className={`map-card ${isOpen ? '' : 'shut'} ${close ? 'is-near' : ''}`} aria-live="polite">
@@ -85,9 +90,10 @@ export function MapTab({ game, here, nav }: { game: Game; here: Biome; nav: Nav 
         )}
         {isOpen && !trips.done[sel] && <ul className="asks" aria-label="What is left to do here">{asks.map((a) => <li key={a.id} className={a.have >= a.need ? 'on' : ''}><i aria-hidden>{a.have >= a.need ? '✓' : a.have}</i><span>{a.id === 'walk' ? `${a.need} trips` : a.id === 'duel' ? 'Beat a trainer' : `Meet ${a.need} kinds`}</span></li>)}</ul>}
         {isNear && <div className="scout" role="img" aria-label={`${scouted(sel, trips.reach)} of ${SCOUT}`}>{Array.from({ length: SCOUT }, (_, i) => <i key={i} className={i < scouted(sel, trips.reach) ? 'on' : ''} />)}<span>{PLACE_INFO[sel].kin}</span></div>}
+        {tale && isOpen && <Suspense fallback={null}><AtPlace place={sel} scene={who.get(sel)} nav={nav} far={far !== null} /></Suspense>}
         <div className="map-go">
           <Boots n={trips.bank} wind={trips.wind.bank} />
-          <button type="button" className="big b-amber" disabled={!isOpen || trips.bank < 1} onClick={() => nav.open({ k: 'trail', place: sel })}><b>{!isOpen ? 'Closed' : trips.bank < 1 ? 'No trips left' : 'Set out'}</b></button>
+          <button type="button" className="big b-amber" disabled={!isOpen || trips.bank < 1} onClick={() => nav.open({ k: 'trail', place: sel })}><b>{!isOpen ? 'Closed' : trips.bank < 1 ? 'No trips left' : 'Set out'}</b>{isOpen && trips.bank > 0 && far !== null && <small>{far === 0 ? 'Fennimore will take you' : `${far} ${far === 1 ? 'road' : 'roads'} on foot`}</small>}</button>
         </div>
       </section>
     </div>

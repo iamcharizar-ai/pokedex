@@ -53,7 +53,8 @@ export function readyFor(g) {
   return !last || g.trips.best > last.gym.best || addDays(last.day, 2) <= g.today.day
 }
 /** One day played: everything waiting is collected, every trip spent, the leader tried when ready. Returns the rows it wrote. */
-export function playDay(rows, config, day, id = FIRST, stop = Infinity) {
+/** `roam`: goes round every open place in turn. */
+export function playDay(rows, config, day, id = FIRST, stop = Infinity, roam = false) {
   const mine = []; let min = 600
   const game = () => foldGame(buildFacts(ingest([...rows, ...mine], config, day)))
   const act = (payload) => { const s = sealed(id, 'item_use', { uid: '', ...payload, n: `${day}-${min}` }); mine.push(row(s.type, day, s.payload, min++)) }
@@ -67,7 +68,7 @@ export function playDay(rows, config, day, id = FIRST, stop = Infinity) {
     let trip
     if (!tried && readyFor(g)) { tried = true; trip = gymTrip(g, squad); trip.acts = fight(setupOf(trip, true), false, true) }
     else {
-      const f = Object.values(t.towns).map((x) => x.now).find((x) => x?.place && t.open.includes(x.place)), place = f?.place ?? t.open[(t.n * 7) % t.open.length]
+      const f = Object.values(t.towns).map((x) => x.now).find((x) => x?.place && t.open.includes(x.place)), place = f?.place ?? t.open[(t.n * (roam ? 1 : 7)) % t.open.length]
       const leads = leadsOf(place, t.n, { regions: g.regions, badges: t.badges, own: (x) => Boolean(g.dex[x]?.own), best: t.best })
       const way = Math.max(0, [0, 1, 2].find((w) => leads[w].kind === 'wild' && !g.dex[leads[w].foes[0]?.form]?.own) ?? [0, 1, 2].find((w) => leads[w].kind === 'trainer') ?? 0), lead = leads[way]
       trip = tripTo(g, squad, place, way, lead)
@@ -81,12 +82,12 @@ export function playDay(rows, config, day, id = FIRST, stop = Infinity) {
 export const NO_PAST = '2026-12-28'
 export const pastOf = (name) => { const f = fixture(name); if (name === 'empty') return { ...f, today: NO_PAST }; if (f.today < NO_PAST) throw new Error(`${name} ends before today's rules`); return f }
 /** `n` days of a new adventure begun over `past` (a fixture's whole ledger), day by day. */
-export function newcomer({ life = 'steady', starter = 'charmander', n = 14, past = 'late', plays = true } = {}) {
+export function newcomer({ life = 'steady', starter = 'charmander', n = 14, past = 'late', plays = true, roam = false } = {}) {
   const f = pastOf(past), eve = f.today, id = 'fresh', rows = [...f.events.map((e, i) => ({ id: `past-${String(i).padStart(5, '0')}`, inserted_at: e.at, ...e })), row('item_use', eve, { uid: '', what: 'adventure', to: 'new', prev: FIRST, item: starter, tz: 0, n: id }, 700)], days = []
   for (let i = 0; i < n; i++) {
     const day = addDays(eve, i + 1)
     rows.push(...lived(day, (typeof life === 'function' ? life : LIVES[life])(i)))
-    if (plays) rows.push(...playDay(rows, f.config, day, id))
+    if (plays) rows.push(...playDay(rows, f.config, day, id, Infinity, roam))
     days.push({ day, game: foldGame(buildFacts(ingest(rows, f.config, day))) })
   }
   return { rows, config: f.config, days, eve, id }

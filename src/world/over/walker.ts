@@ -6,9 +6,9 @@ export type Way = 'down' | 'up' | 'left' | 'right'
 export interface Look { hat: string; hair: string; coat: string; legs: string; skin: string }
 export const PLAIN: Look = { hat: '#e2413a', hair: '#5b3a2a', coat: '#e2413a', legs: '#4a6cb8', skin: '#ffd9b0' }
 const HEAD: Record<'down' | 'up' | 'side', string[]> = {
-  down: ['.....oooooo.....', '...oohhhhhhoo...', '..ohhhwwhhhhho..', '..ohhwwwwhhhHo..', '.ohhhhwwhhhhHHo.', '.oHHHHHHHHHHHHo.', '.orHooooooooHro.', '.orrsssssssSrro.', '.orsesssssesSro.', '..oseessseesso..', '..ossssssssSSo..', '...oosssssSoo...'],
+  down: ['.....oooooo.....', '...oohhhhhhoo...', '..ohhhwwhhhhho..', '..ohhwwwwhhhHo..', '.ohhhhwwhhhhHHo.', '.oHHHHHHHHHHHHo.', '.orHooooooooHro.', '.orrsssssssSrro.', '.orssessssesSro.', '..ossessssesso..', '..ossssssssSSo..', '...oosssssSoo...'],
   up: ['.....oooooo.....', '...oohhhhhhoo...', '..ohhhhhhhhhho..', '..ohhhhhhhhhHo..', '.ohhhhhhhhhhHHo.', '.ohhhhhhhhhHHHo.', '.oHHHhhhhHHHHHo.', '.orrHHHHHHHHrro.', '.orrrrrrrrrrrRo.', '..orrrrrrrrrRo..', '..oRrrrrrrrRRo..', '...ooRRRRRRoo...'],
-  side: ['.....oooooo.....', '...oohhhhhhoo...', '..ohwwhhhhhhho..', '..owwwwhhhhhHo..', '.oohwwhhhhhhHHo.', 'oHHHHHHHHhhhHHo.', 'oooooosHHHHHHro.', '..osssssrrrrrRo.', '..osesssSrrrrRo.', '..oseesssSrrRo..', '...ossssssSRo...', '....oosssSoo....'],
+  side: ['.....oooooo.....', '...oohhhhhhoo...', '..ohwwhhhhhhho..', '..owwwwhhhhhHo..', '.oohwwhhhhhhHHo.', 'oHHHHHHHHhhhHHo.', 'oooooosHHHHHHro.', '..osssssrrrrrRo.', '..osesssSrrrrRo.', '..osessssSrrRo..', '...ossssssSRo...', '....oosssSoo....'],
 }
 const BODY: Record<'down' | 'up' | 'side', string[][]> = {
   down: [['...ojjwwwwjjo...', '..osjjjwwjjJso..', '..osjjjjjjjJSo..', '...ojjjjjjJJo...', '...ottttttTTo...', '...ottto.otTo...', '...obbbo.obbo...', '....ooo...oo....'], ['...ojjwwwwjjo...', '..osjjjwwjjJoo..', '..osjjjjjjjJso..', '...ojjjjjjJJso..', '...ottttttTToo..', '...ottttootbo...', '...obbbo..oo....', '....ooo.........']],

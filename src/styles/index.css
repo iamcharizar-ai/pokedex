@@ -69,3 +69,5 @@
 @import '../world/news24.css' layer(screens);
 @import '../world/gifts24.css' layer(screens);
 @import '../screens/presets.css' layer(motion);
+@import '../story/story.css' layer(screens);
+@import '../world/wide.css' layer(screens);

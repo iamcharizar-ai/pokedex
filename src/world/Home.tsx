@@ -1,6 +1,6 @@
 // The camp: where the game opens. One scene, your partner in the middle of it, whatever is near the camp standing where it stands, and one
 // big button that is always the next thing worth doing. Nothing here scrolls and nothing here has to be read.
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { SPECIES } from '../../core/species.ts'
 import { evolveAt, levelOf } from '../../core/rules.ts'
 import { leaderOf, nameOf, type Game, type Mon } from '../../core/fold.ts'
@@ -27,6 +27,8 @@ import { called, everyone, whereNext } from './outing.ts'
 import { Place, Stand, type View } from './Place.tsx'
 import type { Nav } from './Shell.tsx'
 import { Morning, nightKey } from './Morning.tsx'
+import { storied } from '../story/first.ts'
+import { Caller } from '../story/near.ts'
 import { faceAt, youArt, youOf } from './you.ts'
 
 const SOIL: Partial<Record<Biome, string>> = { shore: '#efcf93', snow: '#cfd9ec', volcano: '#6a5450', ruins: '#a39db4', steel: '#8a7a68', cave: '#8a7fae', canyon: '#c98a55', pass: '#b8a08c', marsh: '#7d7a4c', plain: '#c9ab62' }
@@ -136,6 +138,7 @@ export function Home({ view, place, nav, covered }: { view: Store; place: Biome;
         }}
       </Place>
       <Hud view={view} nav={nav} />
+      {storied(game) && !view.play.resting && !covered && <Suspense fallback={null}><Caller game={game} nav={nav} /></Suspense>}
       <h1 className="placard"><span>{ROUTES[place].name}</span></h1>
       {goal && (
         <button type="button" className="aim24" onClick={() => { play('tap'); nav.open({ k: 'room', id: 'forge' }) }} aria-label={`The stone you are working towards: ${nameOf(goal.form)}, ${goal.have} of ${goal.need} shards set${goal.next ? `. ${goal.next.what}, ${goal.next.how}` : ''}`}>

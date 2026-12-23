@@ -1,0 +1,25 @@
+/* On a computer the game has the whole window. Places fill it; what is read or chosen stands beside the place, not under it; and anything that is only a list keeps
+   the width of a page in the middle. A screen not named here is a list. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .w-shell { max-width: none; }
+  .w-over > *, .w-main > * { max-width: 780px; margin-inline: auto; }
+  :is(.w-over, .w-main) > :is(.home24, .maptab, .town24, .trail, .fight, .talk24, .look24, .roadway24, .partytab, .room, .raid24) { max-width: none; }
+  :is(.w-over, .w-main) > .room > * { max-width: 780px; margin-inline: auto; width: 100%; }
+  :is(.w-over, .w-main) > .room > .topline, .w-over > .gym24 > *, .w-over .nurs24, .w-over .me24, .w-over .quest24 { max-width: none; }
+  .w-main > .dex24, .w-main > .bag24 { max-width: 1080px; }
+  .w-over { background: radial-gradient(circle at 50% 40%, #2b2450, #12102a 75%); }
+  /* the place on the left, the paper on the right */
+  .maptab, .trail, .town24 { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 420px; }
+  .gym24 { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 440px; } .gym24 > .topline, .gym24 > header { grid-column: 1 / -1; }
+  .map-card, .trail-panel, .town-panel, .gym-panel { box-sizing: border-box; height: 100% !important; max-height: none !important; align-self: stretch; align-content: center; overflow: auto; border-top: 0; border-left: 5px solid var(--w-wood-lo); box-shadow: -16px 0 26px rgba(6, 14, 36, 0.35); padding-inline: 22px; }
+  .map-card { padding-bottom: calc(var(--w-navh) + 22px); }
+  .town-face { margin-top: 0; }
+  .trail > .topline { right: 420px; }
+  /* a fight: the whole window is the place, and what you can do is under your hand */
+  .fight .cmd { padding-inline: max(12px, calc(50vw - 450px)); }
+  /* the camp's deck and the ways between tabs, in the middle of the window */
+  .cdeck { inset: auto auto 34px 50%; width: 560px; translate: -50% 0; }
+  .w-nav { justify-content: center; grid-template-columns: repeat(5, 148px); }
+  .home24 .sy-caller { left: 26px; bottom: 40px; }
+  .threads { grid-template-columns: minmax(0, 1fr); }
+}
